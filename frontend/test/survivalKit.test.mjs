@@ -215,3 +215,16 @@ test('AttendanceCalculator.jsx source code declares the 3 distinct semester inpu
   assert.match(source, /Attended Today/, 'Must have Attended Today button');
   assert.match(source, /Missed Today/, 'Must have Missed Today button');
 });
+
+test('MarksCalculator.jsx source code validates negative marks, zero max, exceeding marks, and caps CGPA to 10', () => {
+  const source = fs.readFileSync(
+    path.join(projectRoot, 'src', 'components', 'survivalKit', 'MarksCalculator.jsx'),
+    'utf-8'
+  );
+
+  assert.match(source, /Obtained marks cannot be negative/, 'Must reject negative marks');
+  assert.match(source, /Maximum marks must be greater than zero/, 'Must reject maximum marks of zero or negative');
+  assert.match(source, /cannot exceed maximum marks/, 'Must reject obtained marks greater than max');
+  assert.match(source, /Math\.min\(10\.0/, 'Must prevent CGPA values above 10');
+  assert.match(source, /Cannot Calculate Percentage/, 'Must show understandable error message in UI');
+});

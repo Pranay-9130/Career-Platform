@@ -24,10 +24,12 @@ test('job seekers receive the correct default headline', () => {
 test('RegisterPage source code declares and initializes errorMessage state', async () => {
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
-  const registerPageSource = await fs.readFile(
+  const syncFs = await import('node:fs');
+  const registerPath = [
     path.resolve(process.cwd(), 'src/pages/auth/RegisterPage.jsx'),
-    'utf-8'
-  );
+    path.resolve(process.cwd(), 'frontend/src/pages/auth/RegisterPage.jsx'),
+  ].find((p) => syncFs.existsSync(p));
+  const registerPageSource = await fs.readFile(registerPath, 'utf-8');
 
   assert.match(
     registerPageSource,

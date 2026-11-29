@@ -56,7 +56,6 @@ const PrivacyPage = lazyWithRetry(() => import('./pages/public/PrivacyPage'));
 const PublicProfilePage = lazyWithRetry(() => import('./pages/public/PublicProfilePage'));
 const PublicAtsAnalyzerPage = lazyWithRetry(() => import('./pages/public/features/PublicAtsAnalyzerPage'));
 const PublicSkillIntelligencePage = lazyWithRetry(() => import('./pages/public/features/PublicSkillIntelligencePage'));
-const PublicResumeBuilderPage = lazyWithRetry(() => import('./pages/public/features/PublicResumeBuilderPage'));
 const PublicPlacementPrepPage = lazyWithRetry(() => import('./pages/public/features/PublicPlacementPrepPage'));
 const PublicCollegeSurvivalKitPage = lazyWithRetry(() => import('./pages/public/features/PublicCollegeSurvivalKitPage'));
 const CollegeSurvivalKitPage = lazyWithRetry(() => import('./pages/public/CollegeSurvivalKitPage'));
@@ -75,7 +74,6 @@ const ProjectSubmissionPage = lazyWithRetry(() => import('./pages/student/Projec
 const MyProjectsPage = lazyWithRetry(() => import('./pages/student/MyProjectsPage'));
 const ApplicationsPage = lazyWithRetry(() => import('./pages/student/ApplicationsPage'));
 const SavedWorkspacePage = lazyWithRetry(() => import('./pages/student/SavedWorkspacePage'));
-const ResumeBuilderPage = lazyWithRetry(() => import('./pages/student/ResumeBuilderPage'));
 const AtsAnalyzerPage = lazyWithRetry(() => import('./pages/student/AtsAnalyzerPage'));
 const SkillIntelligencePage = lazyWithRetry(() => import('./pages/student/SkillIntelligencePage'));
 const CareerDiscoveryPage = lazyWithRetry(() => import('./pages/student/CareerDiscoveryPage'));

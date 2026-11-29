@@ -38,29 +38,94 @@ export default function MarksCalculator() {
   const [externalMax, setExternalMax] = useState('60');
   const [targetPercent, setTargetPercent] = useState('80');
 
-  // Calculations for Mode 1
-  const obtainedNum = Math.max(0, parseFloat(singleObtained) || 0);
-  const maxNum = Math.max(1, parseFloat(singleMax) || 100);
-  const singlePercentage = Math.min(100, (obtainedNum / maxNum) * 100);
-  const singleCgpaEq = (singlePercentage / 9.5).toFixed(2);
+  // Calculations & Validation for Mode 1
+  const rawObtained = parseFloat(singleObtained);
+  const rawMax = parseFloat(singleMax);
+
+  const isSingleEmpty = singleObtained.trim() === '' || singleMax.trim() === '';
+  const isNegativeObtained = !isNaN(rawObtained) && rawObtained < 0;
+  const isMaxZeroOrNegative = !isNaN(rawMax) && rawMax <= 0;
+  const isObtainedExceedingMax =
+    !isNaN(rawObtained) && !isNaN(rawMax) && rawMax > 0 && rawObtained > rawMax;
+
+  const singleValidationError = isNegativeObtained
+    ? 'Obtained marks cannot be negative.'
+    : isMaxZeroOrNegative
+    ? 'Maximum marks must be greater than zero.'
+    : isObtainedExceedingMax
+    ? `Obtained marks (${rawObtained}) cannot exceed maximum marks (${rawMax}).`
+    : null;
+
+  const obtainedNum = Math.max(0, isNaN(rawObtained) ? 0 : rawObtained);
+  const maxNum = Math.max(1, isNaN(rawMax) ? 100 : rawMax);
+
+  const singlePercentage =
+    singleValidationError || isSingleEmpty
+      ? 0
+      : Math.min(100, (obtainedNum / maxNum) * 100);
+
+  // Prevent CGPA values above 10.00
+  const singleCgpaEq = Math.min(10.0, Math.max(0, singlePercentage / 9.5)).toFixed(2);
 
   const getDivision = (pct) => {
-    if (pct >= 75) return { label: 'Distinction / First Class with Distinction', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
-    if (pct >= 60) return { label: 'First Class / Grade A', color: 'text-blue-700 bg-blue-50 border-blue-200' };
-    if (pct >= 50) return { label: 'Second Class / Grade B', color: 'text-amber-700 bg-amber-50 border-amber-200' };
-    if (pct >= 40) return { label: 'Pass Class / Third Class', color: 'text-orange-700 bg-orange-50 border-orange-200' };
-    return { label: 'Need Improvement / Below Passing Threshold', color: 'text-red-700 bg-red-50 border-red-200' };
+    if (pct >= 75)
+      return {
+        label: 'Distinction / First Class with Distinction',
+        color: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+      };
+    if (pct >= 60)
+      return {
+        label: 'First Class / Grade A',
+        color: 'text-blue-700 bg-blue-50 border-blue-200',
+      };
+    if (pct >= 50)
+      return {
+        label: 'Second Class / Grade B',
+        color: 'text-amber-700 bg-amber-50 border-amber-200',
+      };
+    if (pct >= 40)
+      return {
+        label: 'Pass Class / Third Class',
+        color: 'text-orange-700 bg-orange-50 border-orange-200',
+      };
+    return {
+      label: 'Need Improvement / Below Passing Threshold',
+      color: 'text-red-700 bg-red-50 border-red-200',
+    };
   };
 
-  // Calculations for Mode 2 (Multi-subject)
-  const totalSubObtained = subjects.reduce((sum, s) => sum + (parseFloat(s.obtained) || 0), 0);
-  const totalSubMax = subjects.reduce((sum, s) => sum + (parseFloat(s.max) || 0), 0);
-  const multiPercentage = totalSubMax > 0 ? (totalSubObtained / totalSubMax) * 100 : 0;
-  const multiAverage = subjects.length > 0 ? totalSubObtained / subjects.length : 0;
+  // Calculations & Validation for Mode 2 (Multi-subject)
+  const totalSubObtained = subjects.reduce(
+    (sum, s) => sum + (parseFloat(s.obtained) || 0),
+    0
+  );
+  const totalSubMax = subjects.reduce(
+    (sum, s) => sum + (parseFloat(s.max) || 0),
+    0
+  );
 
-  const validSubjects = subjects.filter((s) => (parseFloat(s.max) || 0) > 0);
+  const multiSubjectErrors = subjects.some(
+    (s) =>
+      parseFloat(s.obtained) < 0 ||
+      parseFloat(s.max) <= 0 ||
+      parseFloat(s.obtained) > parseFloat(s.max)
+  );
+
+  const multiPercentage =
+    totalSubMax > 0 && !multiSubjectErrors
+      ? Math.min(100, (totalSubObtained / totalSubMax) * 100)
+      : 0;
+  const multiAverage =
+    subjects.length > 0 && !multiSubjectErrors
+      ? totalSubObtained / subjects.length
+      : 0;
+
+  const validSubjects = subjects.filter(
+    (s) => (parseFloat(s.max) || 0) > 0 && (parseFloat(s.obtained) || 0) >= 0
+  );
   const sortedByPct = [...validSubjects].sort(
-    (a, b) => ((b.obtained || 0) / (b.max || 1)) - ((a.obtained || 0) / (a.max || 1))
+    (a, b) =>
+      (b.obtained || 0) / (b.max || 1) - (a.obtained || 0) / (a.max || 1)
   );
   const bestSubject = sortedByPct[0];
   const lowestSubject = sortedByPct[sortedByPct.length - 1];
@@ -68,7 +133,12 @@ export default function MarksCalculator() {
   const handleAddSubject = () => {
     setSubjects((prev) => [
       ...prev,
-      { id: Date.now().toString(), name: `Subject ${prev.length + 1}`, obtained: 80, max: 100 },
+      {
+        id: Date.now().toString(),
+        name: `Subject ${prev.length + 1}`,
+        obtained: 80,
+        max: 100,
+      },
     ]);
   };
 
@@ -83,17 +153,45 @@ export default function MarksCalculator() {
     );
   };
 
-  // Calculations for Mode 3 (Target score finder)
-  const intObt = parseFloat(internalObtained) || 0;
-  const intMx = parseFloat(internalMax) || 0;
-  const extMx = parseFloat(externalMax) || 0;
-  const tgtPct = parseFloat(targetPercent) || 0;
+  // Calculations & Validation for Mode 3 (Target score finder)
+  const intObt = parseFloat(internalObtained);
+  const intMx = parseFloat(internalMax);
+  const extMx = parseFloat(externalMax);
+  const tgtPct = parseFloat(targetPercent);
 
-  const totalCourseMax = intMx + extMx;
-  const totalMarksNeeded = (tgtPct / 100) * totalCourseMax;
-  const externalMarksNeeded = Math.ceil(totalMarksNeeded - intObt);
-  const isTargetAchievable = externalMarksNeeded <= extMx;
-  const externalNeededPct = extMx > 0 ? ((externalMarksNeeded / extMx) * 100).toFixed(1) : 0;
+  const isIntNegative = !isNaN(intObt) && intObt < 0;
+  const isIntMaxInvalid = !isNaN(intMx) && intMx <= 0;
+  const isIntExceeding =
+    !isNaN(intObt) && !isNaN(intMx) && intMx > 0 && intObt > intMx;
+  const isExtMaxInvalid = !isNaN(extMx) && extMx <= 0;
+  const isTgtInvalid = !isNaN(tgtPct) && (tgtPct <= 0 || tgtPct > 100);
+
+  const targetValidationError = isIntNegative
+    ? 'Internal marks obtained cannot be negative.'
+    : isIntMaxInvalid
+    ? 'Internal maximum marks must be greater than zero.'
+    : isIntExceeding
+    ? `Internal obtained marks (${intObt}) cannot exceed maximum internal marks (${intMx}).`
+    : isExtMaxInvalid
+    ? 'End-semester maximum marks must be greater than zero.'
+    : isTgtInvalid
+    ? 'Target percentage must be between 1% and 100%.'
+    : null;
+
+  const validIntObt = Math.max(0, isNaN(intObt) ? 0 : intObt);
+  const validIntMx = Math.max(0, isNaN(intMx) ? 0 : intMx);
+  const validExtMx = Math.max(1, isNaN(extMx) ? 60 : extMx);
+  const validTgtPct = Math.min(100, Math.max(1, isNaN(tgtPct) ? 80 : tgtPct));
+
+  const totalCourseMax = validIntMx + validExtMx;
+  const totalMarksNeeded = (validTgtPct / 100) * totalCourseMax;
+  const externalMarksNeeded = Math.ceil(totalMarksNeeded - validIntObt);
+  const isTargetAchievable =
+    !targetValidationError && externalMarksNeeded <= validExtMx;
+  const externalNeededPct =
+    validExtMx > 0
+      ? ((Math.max(0, externalMarksNeeded) / validExtMx) * 100).toFixed(1)
+      : 0;
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -139,9 +237,12 @@ export default function MarksCalculator() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Card className="lg:col-span-6 p-6 space-y-6">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Marks to Percentage Converter</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                Marks to Percentage Converter
+              </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Calculate overall percentage, division classification, and standard 9.5x CGPA equivalence.
+                Calculate overall percentage, division classification, and
+                standard 9.5x CGPA equivalence.
               </p>
             </div>
 
@@ -154,10 +255,13 @@ export default function MarksCalculator() {
                   <input
                     type="number"
                     min="0"
-                    max={singleMax || 1000}
                     value={singleObtained}
                     onChange={(e) => setSingleObtained(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary"
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 ${
+                      isNegativeObtained || isObtainedExceedingMax
+                        ? 'border-rose-300 focus:ring-rose-200 focus:border-rose-500'
+                        : 'border-slate-200 focus:ring-brand-primary/20 focus:border-brand-primary'
+                    }`}
                     placeholder="e.g. 465"
                   />
                   <span className="absolute right-3.5 top-2.5 text-xs font-semibold text-slate-400">
@@ -176,7 +280,11 @@ export default function MarksCalculator() {
                     min="1"
                     value={singleMax}
                     onChange={(e) => setSingleMax(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary"
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-lg text-slate-900 font-semibold focus:outline-none focus:ring-2 ${
+                      isMaxZeroOrNegative
+                        ? 'border-rose-300 focus:ring-rose-200 focus:border-rose-500'
+                        : 'border-slate-200 focus:ring-brand-primary/20 focus:border-brand-primary'
+                    }`}
                     placeholder="e.g. 500 or 600"
                   />
                   <span className="absolute right-3.5 top-2.5 text-xs font-semibold text-slate-400">
@@ -184,6 +292,17 @@ export default function MarksCalculator() {
                   </span>
                 </div>
               </div>
+
+              {/* Understandable Validation Error Notice */}
+              {singleValidationError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-xs text-rose-800 animate-in fade-in duration-150">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Input Error: </span>
+                    <span>{singleValidationError}</span>
+                  </div>
+                </div>
+              )}
 
               {/* Quick Presets */}
               <div>
@@ -217,7 +336,7 @@ export default function MarksCalculator() {
                   Percentage = <code className="bg-white px-1 py-0.5 rounded text-brand-primary font-mono">(Obtained / Maximum) × 100</code>
                 </p>
                 <p>
-                  AICTE / CBSE Equivalent CGPA ≈ <code className="bg-white px-1 py-0.5 rounded text-brand-primary font-mono">Percentage ÷ 9.5</code>
+                  AICTE / CBSE Equivalent CGPA ≈ <code className="bg-white px-1 py-0.5 rounded text-brand-primary font-mono">min(10.0, Percentage ÷ 9.5)</code>
                 </p>
               </div>
             </div>
@@ -228,38 +347,58 @@ export default function MarksCalculator() {
             <div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <h3 className="text-base font-bold text-slate-900">Academic Standing</h3>
-                <Badge variant="outline" className="text-xs font-semibold">
-                  Result Overview
+                <Badge
+                  variant={singleValidationError ? 'danger' : 'outline'}
+                  className="text-xs font-semibold"
+                >
+                  {singleValidationError ? 'Correction Needed' : 'Result Overview'}
                 </Badge>
               </div>
 
-              <div className="mt-6 text-center py-4 bg-white rounded-2xl border border-slate-100 shadow-sm">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Calculated Percentage
-                </p>
-                <div className="text-5xl font-black text-brand-primary mt-1 tracking-tight">
-                  {singlePercentage.toFixed(2)}
-                  <span className="text-2xl text-slate-400 font-bold ml-1">%</span>
+              {singleValidationError ? (
+                <div className="mt-6 text-center py-8 bg-rose-50/60 rounded-2xl border border-rose-200">
+                  <AlertCircle className="w-8 h-8 text-rose-500 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-rose-900">Cannot Calculate Percentage</p>
+                  <p className="text-xs text-rose-700 mt-1 max-w-sm mx-auto">
+                    {singleValidationError} Please correct the marks entered on the left to see accurate results.
+                  </p>
                 </div>
-                <div className="mt-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${getDivision(singlePercentage).color}">
-                  {getDivision(singlePercentage).label}
+              ) : (
+                <div className="mt-6 text-center py-4 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Calculated Percentage
+                  </p>
+                  <div className="text-5xl font-black text-brand-primary mt-1 tracking-tight">
+                    {singlePercentage.toFixed(2)}
+                    <span className="text-2xl text-slate-400 font-bold ml-1">%</span>
+                  </div>
+                  <div
+                    className={`mt-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+                      getDivision(singlePercentage).color
+                    }`}
+                  >
+                    {getDivision(singlePercentage).label}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4 mt-6">
                 <div className="p-4 bg-white rounded-xl border border-slate-100 shadow-xs">
                   <p className="text-xs text-slate-500 font-medium">Marks Gap</p>
                   <p className="text-xl font-bold text-slate-900 mt-0.5">
-                    {Math.max(0, maxNum - obtainedNum)}
+                    {singleValidationError
+                      ? '—'
+                      : Math.max(0, maxNum - obtainedNum)}
                   </p>
                   <p className="text-[11px] text-slate-400">Marks lost from total</p>
                 </div>
                 <div className="p-4 bg-white rounded-xl border border-slate-100 shadow-xs">
                   <p className="text-xs text-slate-500 font-medium">Approx. CGPA</p>
                   <p className="text-xl font-bold text-brand-primary mt-0.5">
-                    {singleCgpaEq} <span className="text-xs font-normal text-slate-500">/ 10</span>
+                    {singleValidationError ? '—' : singleCgpaEq}{' '}
+                    <span className="text-xs font-normal text-slate-500">/ 10</span>
                   </p>
-                  <p className="text-[11px] text-slate-400">9.5x scale benchmark</p>
+                  <p className="text-[11px] text-slate-400">9.5x scale (capped at 10.0)</p>
                 </div>
               </div>
             </div>
@@ -293,62 +432,84 @@ export default function MarksCalculator() {
               </Button>
             </div>
 
+            {multiSubjectErrors && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-xs text-rose-800">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Subject Error:</strong> Please ensure each subject has positive maximum marks and obtained marks do not exceed maximum marks.
+                </span>
+              </div>
+            )}
+
             <div className="space-y-3">
-              {subjects.map((sub, index) => (
-                <div
-                  key={sub.id}
-                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 bg-slate-50/70 rounded-xl border border-slate-200/70 hover:border-slate-300 transition-colors"
-                >
-                  <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
-                    {index + 1}
-                  </span>
-                  <div className="flex-1">
-                    <input
-                      type="text"
-                      value={sub.name}
-                      onChange={(e) => handleUpdateSubject(sub.id, 'name', e.target.value)}
-                      placeholder="Course name"
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-primary"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-24">
-                      <div className="relative">
-                        <input
-                          type="number"
-                          min="0"
-                          max={sub.max || 100}
-                          value={sub.obtained}
-                          onChange={(e) => handleUpdateSubject(sub.id, 'obtained', e.target.value)}
-                          placeholder="Obt"
-                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-primary text-right pr-6"
-                        />
-                        <span className="absolute right-2 top-1.5 text-[10px] text-slate-400">pts</span>
-                      </div>
-                    </div>
-                    <span className="text-xs text-slate-400 font-semibold">/</span>
-                    <div className="w-20">
+              {subjects.map((sub, index) => {
+                const subObt = parseFloat(sub.obtained);
+                const subMax = parseFloat(sub.max);
+                const isSubErr =
+                  subObt < 0 || subMax <= 0 || subObt > subMax;
+                return (
+                  <div
+                    key={sub.id}
+                    className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3 rounded-xl border transition-colors ${
+                      isSubErr
+                        ? 'bg-rose-50/50 border-rose-300'
+                        : 'bg-slate-50/70 border-slate-200/70 hover:border-slate-300'
+                    }`}
+                  >
+                    <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
+                      {index + 1}
+                    </span>
+                    <div className="flex-1">
                       <input
-                        type="number"
-                        min="1"
-                        value={sub.max}
-                        onChange={(e) => handleUpdateSubject(sub.id, 'max', e.target.value)}
-                        placeholder="Max"
-                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 focus:outline-none focus:ring-1 focus:ring-brand-primary text-center"
+                        type="text"
+                        value={sub.name}
+                        onChange={(e) => handleUpdateSubject(sub.id, 'name', e.target.value)}
+                        placeholder="Course name"
+                        className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-primary"
                       />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveSubject(sub.id)}
-                      disabled={subjects.length <= 1}
-                      className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
-                      title="Remove subject"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <div className="w-24">
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min="0"
+                            value={sub.obtained}
+                            onChange={(e) => handleUpdateSubject(sub.id, 'obtained', e.target.value)}
+                            placeholder="Obt"
+                            className={`w-full px-2.5 py-1.5 bg-white border rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-1 text-right pr-6 ${
+                              subObt < 0 || subObt > subMax ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-brand-primary'
+                            }`}
+                          />
+                          <span className="absolute right-2 top-1.5 text-[10px] text-slate-400">pts</span>
+                        </div>
+                      </div>
+                      <span className="text-xs text-slate-400 font-semibold">/</span>
+                      <div className="w-20">
+                        <input
+                          type="number"
+                          min="1"
+                          value={sub.max}
+                          onChange={(e) => handleUpdateSubject(sub.id, 'max', e.target.value)}
+                          placeholder="Max"
+                          className={`w-full px-2 py-1.5 bg-white border rounded-lg text-xs font-semibold text-slate-600 focus:outline-none focus:ring-1 text-center ${
+                            subMax <= 0 ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-brand-primary'
+                          }`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSubject(sub.id)}
+                        disabled={subjects.length <= 1}
+                        className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                        title="Remove subject"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Card>
 
@@ -362,26 +523,35 @@ export default function MarksCalculator() {
                 </span>
               </div>
 
-              <div className="mt-6 text-center py-5 bg-white rounded-2xl border border-slate-100 shadow-sm">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Overall Aggregate
-                </p>
-                <div className="text-4xl font-black text-brand-primary mt-1">
-                  {multiPercentage.toFixed(2)}
-                  <span className="text-xl text-slate-400 font-bold ml-1">%</span>
+              {multiSubjectErrors ? (
+                <div className="mt-6 text-center py-6 bg-rose-50/60 rounded-2xl border border-rose-200">
+                  <p className="text-xs font-bold text-rose-800">Errors in Subject Marks</p>
+                  <p className="text-[11px] text-rose-600 mt-1">Please fix highlighted subject scores to calculate aggregate.</p>
                 </div>
-                <p className="text-xs font-medium text-slate-600 mt-2">
-                  {totalSubObtained} / {totalSubMax} Marks Total
-                </p>
-              </div>
+              ) : (
+                <div className="mt-6 text-center py-5 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Overall Aggregate
+                  </p>
+                  <div className="text-4xl font-black text-brand-primary mt-1">
+                    {multiPercentage.toFixed(2)}
+                    <span className="text-xl text-slate-400 font-bold ml-1">%</span>
+                  </div>
+                  <p className="text-xs font-medium text-slate-600 mt-2">
+                    {totalSubObtained} / {totalSubMax} Marks Total
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-3 mt-6">
                 <div className="p-3 bg-white rounded-xl border border-slate-100 flex items-center justify-between text-xs">
                   <span className="text-slate-500">Subject Average:</span>
-                  <span className="font-bold text-slate-800">{multiAverage.toFixed(1)} / subject</span>
+                  <span className="font-bold text-slate-800">
+                    {multiSubjectErrors ? '—' : `${multiAverage.toFixed(1)} / subject`}
+                  </span>
                 </div>
 
-                {bestSubject && (
+                {bestSubject && !multiSubjectErrors && (
                   <div className="p-3 bg-emerald-50/70 border border-emerald-100 rounded-xl text-xs flex items-center justify-between">
                     <div>
                       <p className="font-semibold text-emerald-800">Top Performing Subject</p>
@@ -393,7 +563,7 @@ export default function MarksCalculator() {
                   </div>
                 )}
 
-                {lowestSubject && (
+                {lowestSubject && !multiSubjectErrors && (
                   <div className="p-3 bg-amber-50/70 border border-amber-100 rounded-xl text-xs flex items-center justify-between">
                     <div>
                       <p className="font-semibold text-amber-800">Focus Subject</p>
@@ -446,7 +616,6 @@ export default function MarksCalculator() {
                   <input
                     type="number"
                     min="0"
-                    max={internalMax}
                     value={internalObtained}
                     onChange={(e) => setInternalObtained(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-bold focus:outline-none focus:ring-1 focus:ring-brand-primary"
@@ -489,7 +658,7 @@ export default function MarksCalculator() {
                 <div className="relative">
                   <input
                     type="number"
-                    min="40"
+                    min="1"
                     max="100"
                     value={targetPercent}
                     onChange={(e) => setTargetPercent(e.target.value)}
@@ -499,6 +668,17 @@ export default function MarksCalculator() {
                   <span className="absolute right-3.5 top-2 text-xs font-bold text-slate-400">%</span>
                 </div>
               </div>
+
+              {/* Target Validation Error */}
+              {targetValidationError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-xs text-rose-800">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold">Invalid Values: </span>
+                    <span>{targetValidationError}</span>
+                  </div>
+                </div>
+              )}
 
               {/* Quick Target Presets */}
               <div className="flex flex-wrap gap-2 pt-1">
@@ -526,45 +706,58 @@ export default function MarksCalculator() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-bold text-slate-900">Required Exam Score</h3>
                 <Badge
-                  variant={isTargetAchievable ? 'success' : 'danger'}
+                  variant={targetValidationError ? 'danger' : isTargetAchievable ? 'success' : 'danger'}
                   className="text-xs font-semibold"
                 >
-                  {isTargetAchievable ? 'Achievable' : 'Target Exceeds Max Marks'}
+                  {targetValidationError
+                    ? 'Invalid Target'
+                    : isTargetAchievable
+                    ? 'Achievable'
+                    : 'Target Exceeds Max Marks'}
                 </Badge>
               </div>
 
-              <div className="mt-6 text-center py-6 bg-white rounded-2xl border border-slate-100 shadow-sm">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Marks Needed in End-Semester
-                </p>
-                <div className="text-5xl font-black text-brand-primary mt-1">
-                  {Math.max(0, externalMarksNeeded)}
-                  <span className="text-2xl text-slate-400 font-bold ml-1">/ {extMx}</span>
+              {targetValidationError ? (
+                <div className="mt-6 text-center py-6 bg-rose-50/60 rounded-2xl border border-rose-200">
+                  <p className="text-xs font-bold text-rose-800">Cannot Plan Target</p>
+                  <p className="text-[11px] text-rose-600 mt-1">{targetValidationError}</p>
                 </div>
-                <p className="text-xs font-medium text-slate-600 mt-2">
-                  Need to score at least <strong className="text-slate-900 font-bold">{externalNeededPct}%</strong> in the final examination.
-                </p>
-              </div>
+              ) : (
+                <>
+                  <div className="mt-6 text-center py-6 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                      Marks Needed in End-Semester
+                    </p>
+                    <div className="text-5xl font-black text-brand-primary mt-1">
+                      {Math.max(0, externalMarksNeeded)}
+                      <span className="text-2xl text-slate-400 font-bold ml-1">/ {validExtMx}</span>
+                    </div>
+                    <p className="text-xs font-medium text-slate-600 mt-2">
+                      Need to score at least <strong className="text-slate-900 font-bold">{externalNeededPct}%</strong> in the final examination.
+                    </p>
+                  </div>
 
-              <div className="mt-6 p-4 rounded-xl border space-y-2 text-xs ${
-                isTargetAchievable ? 'bg-emerald-50/60 border-emerald-200 text-emerald-900' : 'bg-red-50/60 border-red-200 text-red-900'
-              }">
-                {isTargetAchievable ? (
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <p>
-                      Scoring <strong>{Math.max(0, externalMarksNeeded)} out of {extMx}</strong> will bring your combined total to <strong>{totalMarksNeeded} out of {totalCourseMax}</strong>, successfully securing your <strong>{tgtPct}%</strong> goal.
-                    </p>
+                  <div className={`mt-6 p-4 rounded-xl border space-y-2 text-xs ${
+                    isTargetAchievable ? 'bg-emerald-50/60 border-emerald-200 text-emerald-900' : 'bg-red-50/60 border-red-200 text-red-900'
+                  }`}>
+                    {isTargetAchievable ? (
+                      <div className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <p>
+                          Scoring <strong>{Math.max(0, externalMarksNeeded)} out of {validExtMx}</strong> will bring your combined total to <strong>{totalMarksNeeded.toFixed(0)} out of {totalCourseMax}</strong>, successfully securing your <strong>{validTgtPct}%</strong> goal.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="flex items-start gap-2.5">
+                        <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                        <p>
+                          Even with full 100% marks ({validExtMx}/{validExtMx}) in the end-sem, your maximum possible score is <strong>{validIntObt + validExtMx} out of {totalCourseMax} ({(((validIntObt + validExtMx) / totalCourseMax) * 100).toFixed(1)}%)</strong>. Consider setting a target of {Math.floor(((validIntObt + validExtMx) / totalCourseMax) * 100)}%.
+                        </p>
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div className="flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                    <p>
-                      Even with full 100% marks ({extMx}/{extMx}) in the end-sem, your maximum possible score is <strong>{intObt + extMx} out of {totalCourseMax} ({(((intObt + extMx) / totalCourseMax) * 100).toFixed(1)}%)</strong>. Consider setting a target of {Math.floor(((intObt + extMx) / totalCourseMax) * 100)}%.
-                    </p>
-                  </div>
-                )}
-              </div>
+                </>
+              )}
             </div>
 
             <div className="p-3 bg-slate-50 rounded-lg text-xs text-slate-500 border border-slate-200/60">

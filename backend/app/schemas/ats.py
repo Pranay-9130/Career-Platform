@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 class AtsAnalysisRequest(BaseModel):
     resume_id: Optional[UUID] = Field(None, description="UUID of saved resume")
     resume_text: Optional[str] = Field(None, description="Raw text of candidate resume", max_length=50000)
+    resume_title: Optional[str] = Field(None, description="Optional title or filename of the resume being analyzed", max_length=200)
     job_id: Optional[UUID] = Field(None, description="UUID of platform job listing")
     job_description: Optional[str] = Field(None, description="Target job description text", max_length=50000)
     analysis_mode: str = Field("job_match", description="Analysis mode: 'health_check' (no JD needed) or 'job_match'")
@@ -56,6 +57,7 @@ class AtsAnalysisResponse(BaseModel):
     bullet_recommendations: List[BulletRewrite] = Field(default_factory=list)
     analyzed_with: str = "rule-based-nlp-engine"
     health_check: Optional[ResumeHealthCheckData] = None
+    resume_id: Optional[UUID] = None
 
 class ResumeExtractTextResponse(BaseModel):
     filename: str

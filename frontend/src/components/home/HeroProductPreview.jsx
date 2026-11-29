@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import {
   LayoutDashboard,
   BookOpen,
@@ -20,6 +21,7 @@ import {
 import { Badge } from '@/components/common';
 
 export default function HeroProductPreview() {
+  const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
 
   const tabs = [
@@ -396,10 +398,10 @@ export default function HeroProductPreview() {
           <span>Interactive preview based on authentic student metrics and placement guides.</span>
         </div>
         <Link
-          to="/register"
+          to={isAuthenticated ? '/dashboard' : '/register'}
           className="font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 group"
         >
-          <span>Create Free Account to Explore Live</span>
+          <span>{isAuthenticated ? 'Open Dashboard Workspace' : 'Create Free Account to Explore Live'}</span>
           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
         </Link>
       </div>

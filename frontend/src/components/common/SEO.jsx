@@ -13,6 +13,7 @@ export default function SEO({
   ogType = "website",
   ogImage = DEFAULT_IMAGE,
   schema = null,
+  noindex = false,
 }) {
   useEffect(() => {
     // 1. Title
@@ -47,8 +48,9 @@ export default function SEO({
       el.setAttribute("href", href);
     };
 
-    // 2. Standard Meta
+    // 2. Standard Meta & Search Engine Directives
     setMetaTag("name", "description", description);
+    setMetaTag("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
 
     // 3. Canonical URL
     const canonicalUrl = canonical
@@ -91,7 +93,7 @@ export default function SEO({
       const s = document.getElementById("json-ld-seo");
       if (s) s.remove();
     };
-  }, [title, description, canonical, ogType, ogImage, schema]);
+  }, [title, description, canonical, ogType, ogImage, schema, noindex]);
 
   return null;
 }

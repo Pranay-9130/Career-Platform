@@ -45,6 +45,14 @@ const Input = forwardRef(function Input(
           type={type}
           disabled={disabled}
           required={required}
+          aria-invalid={Boolean(error)}
+          aria-describedby={
+            error
+              ? `${inputId}-error`
+              : helperText
+              ? `${inputId}-helper`
+              : undefined
+          }
           className={`w-full text-sm bg-white border rounded-lg transition-colors duration-150 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
             LeftIcon ? 'pl-9' : 'pl-3.5'
           } ${RightIcon || error ? 'pr-9' : 'pr-3.5'} py-2.5 ${
@@ -67,11 +75,11 @@ const Input = forwardRef(function Input(
       </div>
 
       {error ? (
-        <p className="mt-1.5 text-xs text-brand-error flex items-center gap-1">
+        <p id={`${inputId}-error`} className="mt-1.5 text-xs text-brand-error flex items-center gap-1">
           {error}
         </p>
       ) : helperText ? (
-        <p className="mt-1.5 text-xs text-brand-muted">{helperText}</p>
+        <p id={`${inputId}-helper`} className="mt-1.5 text-xs text-brand-muted">{helperText}</p>
       ) : null}
     </div>
   );

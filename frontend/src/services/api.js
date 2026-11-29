@@ -187,7 +187,7 @@ export function invalidateRelatedCache(method, url = '') {
         }
       }
     }
-    if (url.includes('/resumes') || url.includes('/resume')) {
+    if (url.includes('/resumes') || url.includes('/resume') || url.includes('/analyze-ats')) {
       for (const key of responseCache.keys()) {
         if (key.includes('/resumes') || key.includes('/users/dashboard-summary')) {
           responseCache.delete(key);

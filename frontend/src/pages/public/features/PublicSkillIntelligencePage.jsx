@@ -321,9 +321,9 @@ export default function PublicSkillIntelligencePage() {
               </div>
 
               <div className="shrink-0 flex items-center gap-3 w-full sm:w-auto">
-                <Link to="/register?redirect=/skill-intelligence" className="w-full sm:w-auto">
+                <Link to={isAuthenticated ? '/skill-intelligence' : '/register?redirect=/skill-intelligence'} className="w-full sm:w-auto">
                   <Button variant="gradient" size="sm" rightIcon={ArrowRight} className="w-full sm:w-auto font-bold px-6">
-                    Assess My Skills Free
+                    {isAuthenticated ? 'Open in Workspace' : 'Assess My Skills Free'}
                   </Button>
                 </Link>
               </div>
@@ -370,9 +370,9 @@ export default function PublicSkillIntelligencePage() {
               Find out exactly what technical skills you need to build next before applying to competitive entry-level openings.
             </p>
             <div className="pt-2 flex flex-wrap justify-center gap-3">
-              <Link to="/register?redirect=/skill-intelligence">
+              <Link to={isAuthenticated ? '/skill-intelligence' : '/register?redirect=/skill-intelligence'}>
                 <Button size="lg" variant="white" className="!bg-white !text-blue-700 font-bold px-8">
-                  Get Started Free
+                  {isAuthenticated ? 'Open Skill Intelligence' : 'Get Started Free'}
                 </Button>
               </Link>
               <Link to="/templates">

@@ -605,14 +605,57 @@ async def analyze_resume_ats(
         try:
             result = await analyze_resume_health(resume_text)
             score = result.get("overall_score") if isinstance(result, dict) else getattr(result, "overall_score", 0)
-            if payload.resume_id and resume and score is not None:
+
+            # Ensure score is stored on user's resume
+            if not resume:
+                res_stmt = (
+                    select(Resume)
+                    .where(Resume.user_id == current_user.id)
+                    .order_by(desc(Resume.is_primary), desc(Resume.updated_at))
+                )
+                resume = (await db.execute(res_stmt)).scalars().first()
+
+            if not resume:
+                title = (payload.resume_title or "").strip() or "Uploaded Resume"
+                summary_text = (resume_text[:350].strip() + "...") if len(resume_text) > 350 else resume_text
+                resume = Resume(
+                    user_id=current_user.id,
+                    title=title,
+                    template_id="classic-tech",
+                    is_primary=True,
+                    summary=summary_text,
+                    personal_info={
+                        "full_name": current_user.full_name or "",
+                        "email": current_user.email or "",
+                    },
+                    education=[],
+                    experience=[],
+                    projects=[],
+                    skills=[],
+                    certifications=[],
+                )
+                db.add(resume)
+                await db.flush()
+
+            if resume and score is not None:
                 pi = dict(resume.personal_info or {})
+                pi["latest_ats_score"] = int(score)
+                pi["latest_ats_date"] = datetime.now(timezone.utc).isoformat()
                 pi["latest_health_score"] = int(score)
                 pi["latest_health_date"] = datetime.now(timezone.utc).isoformat()
+                if payload.resume_title:
+                    pi["uploaded_filename"] = payload.resume_title
+                    if resume.title in {"Uploaded Resume", "Software Engineering Resume"} or not resume.title:
+                        resume.title = payload.resume_title
                 resume.personal_info = pi
                 flag_modified(resume, "personal_info")
                 await db.commit()
-            return AtsAnalysisResponse.model_validate(result)
+                from app.api.routes.users import invalidate_dashboard_summary_cache
+                invalidate_dashboard_summary_cache(current_user.id)
+
+            resp = AtsAnalysisResponse.model_validate(result)
+            resp.resume_id = resume.id if resume else None
+            return resp
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -650,14 +693,55 @@ async def analyze_resume_ats(
     try:
         result = await analyze_ats(resume_text, job_description)
         score = result.get("overall_score") if isinstance(result, dict) else getattr(result, "overall_score", 0)
-        if payload.resume_id and resume and score is not None:
+
+        # Ensure score is stored on user's resume
+        if not resume:
+            res_stmt = (
+                select(Resume)
+                .where(Resume.user_id == current_user.id)
+                .order_by(desc(Resume.is_primary), desc(Resume.updated_at))
+            )
+            resume = (await db.execute(res_stmt)).scalars().first()
+
+        if not resume:
+            title = (payload.resume_title or "").strip() or "Uploaded Resume"
+            summary_text = (resume_text[:350].strip() + "...") if len(resume_text) > 350 else resume_text
+            resume = Resume(
+                user_id=current_user.id,
+                title=title,
+                template_id="classic-tech",
+                is_primary=True,
+                summary=summary_text,
+                personal_info={
+                    "full_name": current_user.full_name or "",
+                    "email": current_user.email or "",
+                },
+                education=[],
+                experience=[],
+                projects=[],
+                skills=[],
+                certifications=[],
+            )
+            db.add(resume)
+            await db.flush()
+
+        if resume and score is not None:
             pi = dict(resume.personal_info or {})
             pi["latest_ats_score"] = int(score)
             pi["latest_ats_date"] = datetime.now(timezone.utc).isoformat()
+            if payload.resume_title:
+                pi["uploaded_filename"] = payload.resume_title
+                if resume.title in {"Uploaded Resume", "Software Engineering Resume"} or not resume.title:
+                    resume.title = payload.resume_title
             resume.personal_info = pi
             flag_modified(resume, "personal_info")
             await db.commit()
-        return AtsAnalysisResponse.model_validate(result)
+            from app.api.routes.users import invalidate_dashboard_summary_cache
+            invalidate_dashboard_summary_cache(current_user.id)
+
+        resp = AtsAnalysisResponse.model_validate(result)
+        resp.resume_id = resume.id if resume else None
+        return resp
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

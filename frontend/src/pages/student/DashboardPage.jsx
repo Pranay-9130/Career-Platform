@@ -463,7 +463,7 @@ export default function DashboardPage() {
 
         {/* Metric 2: Resume Status */}
         <Link
-          to="/templates"
+          to="/ats-analyzer"
           className="group p-5 bg-white rounded-card border border-brand-border shadow-card hover:shadow-card-hover hover:border-brand-primary/40 transition-all flex flex-col justify-between"
         >
           <div>
@@ -477,15 +477,34 @@ export default function DashboardPage() {
             </div>
             <div className="mt-4">
               {loading ? (
-                <Skeleton className="h-8 w-24" />
+                <Skeleton className="h-8 w-28" />
+              ) : !data?.has_resume ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xl font-bold font-display text-slate-500">
+                    No resume uploaded
+                  </span>
+                </div>
               ) : (
                 <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-extrabold font-display text-brand-text">
-                    {data?.has_resume ? `${data?.stats?.resume_completion_percentage ?? 0}%` : '0%'}
-                  </span>
-                  <span className="text-xs font-medium text-slate-500">
-                    {data?.has_resume ? 'completed' : 'no resume'}
-                  </span>
+                  {(data?.stats?.resume_completion_percentage ?? 0) > 0 ? (
+                    <>
+                      <span className="text-3xl font-extrabold font-display text-brand-text">
+                        {data.stats.resume_completion_percentage}%
+                      </span>
+                      <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                        Available
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-2xl font-bold font-display text-brand-text">
+                        Available
+                      </span>
+                      <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                        Uploaded
+                      </span>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -495,13 +514,23 @@ export default function DashboardPage() {
               <div
                 className="bg-brand-cyan h-full rounded-full transition-all duration-500"
                 style={{
-                  width: `${loading ? 0 : data?.has_resume ? (data?.stats?.resume_completion_percentage ?? 0) : 0}%`,
+                  width: `${
+                    loading
+                      ? 0
+                      : !data?.has_resume
+                      ? 0
+                      : (data?.stats?.resume_completion_percentage ?? 0) > 0
+                      ? data.stats.resume_completion_percentage
+                      : 100
+                  }%`,
                 }}
               />
             </div>
             <div className="flex items-center justify-between text-xs text-brand-muted">
-              <span className="truncate max-w-[150px]">
-                {data?.has_resume ? (data?.latest_resume_title || 'Active Resume') : 'Browse ATS Templates'}
+              <span className="truncate max-w-[180px]" title={data?.latest_resume_title || ''}>
+                {data?.has_resume
+                  ? (data?.latest_resume_title || 'Active Resume')
+                  : 'Upload resume in ATS Analyzer'}
               </span>
               <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-brand-cyan group-hover:translate-x-1 transition-all shrink-0" />
             </div>
@@ -528,12 +557,14 @@ export default function DashboardPage() {
               ) : (
                 <div className="flex items-baseline gap-2">
                   <span className="text-3xl font-extrabold font-display text-brand-text">
-                    {data?.stats?.ats_score ? `${data.stats.ats_score}` : '--'}
+                    {data?.stats?.ats_score !== null && data?.stats?.ats_score !== undefined
+                      ? `${data.stats.ats_score}`
+                      : '—'}
                   </span>
-                  {data?.stats?.ats_score && (
+                  {data?.stats?.ats_score !== null && data?.stats?.ats_score !== undefined && (
                     <span className="text-xs font-medium text-slate-400">/ 100</span>
                   )}
-                  {data?.stats?.ats_score ? (
+                  {data?.stats?.ats_score !== null && data?.stats?.ats_score !== undefined ? (
                     <Badge variant="approved" size="sm" className="ml-auto">
                       Analyzed
                     </Badge>
@@ -548,7 +579,9 @@ export default function DashboardPage() {
           </div>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-brand-muted">
             <span>
-              {data?.stats?.ats_score ? 'Latest scanned match' : 'Upload CV for check'}
+              {data?.stats?.ats_score !== null && data?.stats?.ats_score !== undefined
+                ? 'Latest scanned match'
+                : 'Upload CV for check'}
             </span>
             <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-brand-primary group-hover:translate-x-1 transition-all" />
           </div>

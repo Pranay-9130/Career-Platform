@@ -24,22 +24,22 @@ const getSampleResumePayload = (templateId = 'template-1') => ({
   title: 'ATS Professional Resume',
   template_id: templateId,
   personal_info: {
-    full_name: 'MOUNIKA RAYOTH',
+    full_name: 'Alex Taylor',
     headline: 'Software Engineer',
-    email: 'mounika.rayoth@example.com',
-    phone: '+91 9876543210',
-    location: 'Hyderabad, India',
-    github: 'github.com/mounika',
-    linkedin: 'linkedin.com/in/mounika',
+    email: 'alex.taylor@example.org',
+    phone: '+1 (555) 019-2834',
+    location: 'Metropolis, NY',
+    github: 'github.com/alextaylor',
+    linkedin: 'linkedin.com/in/alextaylor',
   },
   summary:
     'Proactive software engineer skilled in building scalable web platforms, REST APIs, and responsive web user interfaces. Passionate about clean code, automated testing, and agile team workflows.',
   education: [
     {
-      institution: 'Osmania University, Hyderabad',
-      degree: 'B.Tech in Computer Science and Engineering',
+      institution: 'State Technology University',
+      degree: 'B.S. in Computer Science',
       end_date: '2024',
-      gpa: '8.2 / 10.0',
+      gpa: '3.8 / 4.0',
       highlights: 'Data Structures, Database Systems, Web Technologies',
     },
   ],
@@ -49,7 +49,7 @@ const getSampleResumePayload = (templateId = 'template-1') => ({
       company: 'Tech Solutions Inc',
       start_date: 'Jan 2024',
       end_date: 'Jul 2024',
-      location: 'Hyderabad',
+      location: 'Metropolis',
       bullets: [
         'Contributed to development of internal admin portal using React and Python REST services.',
         'Optimized database queries reducing search response latency by 32%.',
@@ -61,7 +61,7 @@ const getSampleResumePayload = (templateId = 'template-1') => ({
     {
       name: 'Career & Hiring Platform',
       tech_stack: 'React, Tailwind CSS, Python, SQLite',
-      link: 'github.com/mounika/hiring-platform',
+      link: 'github.com/alextaylor/hiring-platform',
       bullets: [
         'Built student portfolio and resume templates supporting instant vector PDF generation.',
         'Implemented role-based admin moderation and real-time job application tracking.',
@@ -199,12 +199,7 @@ export default function TemplatesPage() {
   }, []);
 
   const handleUseTemplate = (templateId) => {
-    if (!user) {
-      const destination = `/resume-builder?template=${encodeURIComponent(templateId)}`;
-      navigate(`/login?redirect=${encodeURIComponent(destination)}`);
-    } else {
-      navigate(`/resume-builder?template=${templateId}`);
-    }
+    navigate('/ats-analyzer');
   };
 
   const handleDownloadTemplate = async (template) => {
@@ -252,59 +247,8 @@ export default function TemplatesPage() {
 
     try {
       setDownloadingId(template.id);
-      const payload = {
-        title: `${template.name || 'Sample'} Resume`,
-        template_id: template.id || 'template-1',
-        personal_info: {
-          full_name: 'MOUNIKA RAYOTH',
-          headline: 'Software Engineer',
-          email: 'mounika.rayoth@example.com',
-          phone: '+91 9876543210',
-          location: 'Hyderabad, India',
-          github: 'github.com/mounika',
-          linkedin: 'linkedin.com/in/mounika',
-        },
-        summary:
-          'Proactive software engineer skilled in building scalable web platforms, REST APIs, and responsive web user interfaces. Passionate about clean code, automated testing, and agile team workflows.',
-        education: [
-          {
-            institution: 'Osmania University, Hyderabad',
-            degree: 'B.Tech in Computer Science and Engineering',
-            end_date: '2024',
-            gpa: '8.2 / 10.0',
-            highlights: 'Data Structures, Database Systems, Web Technologies',
-          },
-        ],
-        experience: [
-          {
-            role: 'Software Developer Intern',
-            company: 'Tech Solutions Inc',
-            start_date: 'Jan 2024',
-            end_date: 'Jul 2024',
-            location: 'Hyderabad',
-            bullets: [
-              'Contributed to development of internal admin portal using React and Python REST services.',
-              'Optimized database queries reducing search response latency by 32%.',
-              'Participated in sprint reviews and automated integration tests.',
-            ],
-          },
-        ],
-        projects: [
-          {
-            name: 'Career & Hiring Platform',
-            tech_stack: 'React, Tailwind CSS, Python, SQLite',
-            link: 'github.com/mounika/hiring-platform',
-            bullets: [
-              'Built student portfolio and resume builder supporting instant vector PDF generation.',
-              'Implemented role-based admin moderation and real-time job application tracking.',
-            ],
-          },
-        ],
-        skills: ['Python', 'JavaScript', 'React', 'HTML/CSS', 'MySQL', 'Git', 'Docker'],
-        certifications: [
-          { name: 'Full Stack Web Development', issuer: 'Coursera', date: '2023' },
-        ],
-      };
+      const payload = getSampleResumePayload(template.id || 'template-1');
+      payload.title = `${template.name || 'Sample'} Resume`;
 
       const blob = await resumeService.previewPdf(payload);
       const url = window.URL.createObjectURL(blob);
@@ -422,16 +366,16 @@ export default function TemplatesPage() {
                       <div className="text-center pb-1.5 border-b border-slate-300">
                         <div className="font-extrabold text-[10px] text-slate-900 tracking-wider">
                           {index === 0
-                            ? 'MOUNIKA RAYOTH'
+                            ? 'ALEX TAYLOR'
                             : index === 1
-                            ? 'K MEGHANA'
-                            : 'FIRST LAST'}
+                            ? 'JORDAN SMITH'
+                            : 'SAMPLE CANDIDATE'}
                         </div>
                         <div className="text-[6.5px] text-slate-500 mt-0.5">
-                          Mobile: +91 9391033355 | Email: student@example.com
+                          Phone: +1 (555) 019-2834 | Email: candidate@example.org
                         </div>
                         <div className="text-[6.5px] text-brand-primary mt-0.5">
-                          LinkedIn: linkedin.com/in/profile | GitHub: github.com/profile
+                          LinkedIn: linkedin.com/in/sample-candidate | GitHub: github.com/sample-candidate
                         </div>
                       </div>
 
@@ -451,7 +395,7 @@ export default function TemplatesPage() {
                           EDUCATION
                         </div>
                         <div className="flex justify-between items-center text-[7px] text-slate-800 font-semibold mt-0.5">
-                          <span>Osmania University, Hyderabad</span>
+                          <span>State Technology University</span>
                           <span>CGPA: 8.5 / 10</span>
                         </div>
                         <div className="text-[6.5px] text-slate-500">

@@ -292,6 +292,10 @@ export default function AtsAnalyzerPage() {
         return;
       }
       payload.resume_text = uploadedExtractedText.trim();
+      payload.resume_title = uploadedFile?.name || 'Uploaded Resume';
+      if (selectedResumeId) {
+        payload.resume_id = selectedResumeId;
+      }
     } else if (resumeMode === 'saved') {
       if (!selectedResumeId) {
         setErrorMsg('Please select a saved resume or switch to Upload / Paste to provide your resume.');
@@ -304,6 +308,10 @@ export default function AtsAnalyzerPage() {
         return;
       }
       payload.resume_text = pastedResumeText.trim();
+      payload.resume_title = 'Pasted Resume';
+      if (selectedResumeId) {
+        payload.resume_id = selectedResumeId;
+      }
     }
 
     if (analysisMode === 'job_match') {
@@ -318,6 +326,10 @@ export default function AtsAnalyzerPage() {
       setAnalyzing(true);
       const result = await resumeService.analyzeAts(payload);
       setAnalysisResult(result);
+      if (result?.resume_id) {
+        setSelectedResumeId(result.resume_id);
+      }
+      resumeService.getResumes().then((res) => setResumes(res.items || [])).catch(() => {});
       setTimeout(() => {
         document.getElementById('analysis-results-section')?.scrollIntoView({ behavior: 'smooth' });
       }, 100);

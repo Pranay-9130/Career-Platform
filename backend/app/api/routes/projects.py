@@ -868,7 +868,6 @@ async def get_project_by_slug(
     # Increment view count
     project.views_count += 1
     await db.commit()
-    await db.refresh(project)
 
     # Check bookmark status
     is_bookmarked = False

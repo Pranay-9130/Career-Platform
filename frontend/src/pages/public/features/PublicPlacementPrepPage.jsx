@@ -430,9 +430,9 @@ export default function PublicPlacementPrepPage() {
               </div>
 
               <div className="shrink-0 flex items-center gap-3 w-full sm:w-auto">
-                <Link to="/register?redirect=/placement-preparation" className="w-full sm:w-auto">
+                <Link to={isAuthenticated ? '/placement-preparation' : '/register?redirect=/placement-preparation'} className="w-full sm:w-auto">
                   <Button variant="gradient" size="sm" rightIcon={ArrowRight} className="w-full sm:w-auto font-bold px-6">
-                    Start Preparing Free
+                    {isAuthenticated ? 'Open in Workspace' : 'Start Preparing Free'}
                   </Button>
                 </Link>
               </div>
@@ -479,9 +479,9 @@ export default function PublicPlacementPrepPage() {
               Equip yourself with comprehensive question frameworks, architectural concepts, and domain-specific revision guides.
             </p>
             <div className="pt-2 flex flex-wrap justify-center gap-3">
-              <Link to="/register?redirect=/placement-preparation">
+              <Link to={isAuthenticated ? '/placement-preparation' : '/register?redirect=/placement-preparation'}>
                 <Button size="lg" variant="white" className="!bg-white !text-emerald-800 font-bold px-8">
-                  Start Preparing Free
+                  {isAuthenticated ? 'Open Placement Preparation' : 'Start Preparing Free'}
                 </Button>
               </Link>
               <Link to="/features/skill-intelligence">

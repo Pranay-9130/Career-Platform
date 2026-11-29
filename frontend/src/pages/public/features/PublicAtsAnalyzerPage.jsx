@@ -286,9 +286,9 @@ export default function PublicAtsAnalyzerPage() {
               </div>
 
               <div className="shrink-0 flex items-center gap-3 w-full sm:w-auto">
-                <Link to="/register?redirect=/ats-analyzer" className="w-full sm:w-auto">
+                <Link to={isAuthenticated ? '/ats-analyzer' : '/register?redirect=/ats-analyzer'} className="w-full sm:w-auto">
                   <Button variant="gradient" size="sm" rightIcon={ArrowRight} className="w-full sm:w-auto font-bold px-6">
-                    Create Free Account
+                    {isAuthenticated ? 'Open in Workspace' : 'Create Free Account'}
                   </Button>
                 </Link>
               </div>
@@ -335,9 +335,9 @@ export default function PublicAtsAnalyzerPage() {
               Join thousands of aspiring developers optimizing their applications with AspirePath. Completely free for students.
             </p>
             <div className="pt-2 flex flex-wrap justify-center gap-3">
-              <Link to="/register?redirect=/ats-analyzer">
+              <Link to={isAuthenticated ? '/ats-analyzer' : '/register?redirect=/ats-analyzer'}>
                 <Button size="lg" variant="white" className="!bg-white !text-blue-700 font-bold px-8">
-                  Get Started Free
+                  {isAuthenticated ? 'Open ATS Resume Analyzer' : 'Get Started Free'}
                 </Button>
               </Link>
               <Link to="/features/skill-intelligence">

@@ -35,6 +35,10 @@ export default function AttendanceCalculator() {
   const target = Math.min(100, Math.max(1, parseInt(targetPercentage, 10) || 75));
 
   // Validation checks
+  const isNegativeInput =
+    parseInt(totalSemesterClasses, 10) < 0 ||
+    parseInt(conductedClasses, 10) < 0 ||
+    parseInt(attendedClasses, 10) < 0;
   const isAttendedExceedingConducted = conductedRaw > 0 && attendedRaw > conductedRaw;
   const isConductedExceedingTotal = totalPlanned > 0 && conductedRaw > totalPlanned;
 
@@ -69,10 +73,12 @@ export default function AttendanceCalculator() {
   }
 
   // Safe buffer if above target: (100 * Attended - Target * Conducted) / Target
+  // Safe leave buffer is capped to remainingClasses to prevent misleading results exceeding the semester
   let safeBunks = 0;
   if (isAboveTarget && target > 0) {
     const numerator = 100 * validAttended - target * validConducted;
-    safeBunks = Math.max(0, Math.floor(numerator / target));
+    const theoreticalBunks = Math.max(0, Math.floor(numerator / target));
+    safeBunks = Math.min(theoreticalBunks, remainingClasses);
   }
 
   // Section 4: Feasibility check
@@ -271,6 +277,14 @@ export default function AttendanceCalculator() {
             </div>
 
             {/* Validation Alerts */}
+            {isNegativeInput && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-800">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                <span>
+                  <strong>Validation Notice:</strong> Class inputs cannot be negative. Values have been normalized to zero.
+                </span>
+              </div>
+            )}
             {isAttendedExceedingConducted && (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-800">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />

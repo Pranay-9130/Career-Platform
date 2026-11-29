@@ -8,6 +8,7 @@ class DashboardStats(BaseModel):
     projects_draft: int = 0
     projects_under_review: int = 0
     projects_published: int = 0
+    profile_completion_percentage: int = 0
     resume_completion_percentage: int = 0
     ats_score: Optional[int] = None
     active_applications_count: int = 0

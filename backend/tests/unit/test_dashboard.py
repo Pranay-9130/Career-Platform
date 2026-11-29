@@ -187,3 +187,76 @@ async def test_brand_new_student_transparent_readiness_model(db_session):
 
     app.dependency_overrides.clear()
 
+
+@pytest.mark.asyncio
+async def test_dashboard_ats_score_and_resume_status(db_session):
+    """Verifies dashboard reflects latest ATS score and accurate resume status."""
+    from app.models.resume import Resume
+
+    user = User(
+        id=uuid.UUID("44444444-4444-4444-4444-444444444444"),
+        email="ats_test@university.edu",
+        full_name="ATS Test Student",
+        hashed_password="pw",
+        role=UserRole.STUDENT,
+        is_active=True,
+    )
+    db_session.add(user)
+    await db_session.commit()
+
+    app.dependency_overrides[get_current_active_user] = lambda: user
+    app.dependency_overrides[get_db] = lambda: db_session
+    transport = ASGITransport(app=app)
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # 1. State: No resume and no ATS scan
+        res1 = await client.get("/api/users/dashboard-summary")
+        assert res1.status_code == 200
+        d1 = res1.json()
+        assert d1["has_resume"] is False
+        assert d1["stats"]["ats_score"] is None
+        assert d1["stats"]["resume_completion_percentage"] == 0
+
+        # 2. State: Scan a resume via ATS Analyzer (Health Check mode)
+        scan_res = await client.post(
+            "/api/resumes/analyze-ats",
+            json={
+                "resume_text": "Sample Developer Resume with React, Python, FastAPI and SQLite engineering projects.",
+                "resume_title": "Taylor_Resume_2026.pdf",
+                "analysis_mode": "health_check",
+            },
+        )
+        assert scan_res.status_code == 200
+        scan_data = scan_res.json()
+        expected_score = scan_data["overall_score"]
+        assert expected_score > 0
+
+        # 3. State: Dashboard reflects the latest saved ATS score and active resume
+        res2 = await client.get("/api/users/dashboard-summary")
+        assert res2.status_code == 200
+        d2 = res2.json()
+        assert d2["has_resume"] is True
+        assert d2["stats"]["ats_score"] == expected_score
+        assert d2["latest_resume_title"] == "Taylor_Resume_2026.pdf"
+
+        # 4. State: Scan a new job match with a higher target and verify latest score updates
+        scan_res2 = await client.post(
+            "/api/resumes/analyze-ats",
+            json={
+                "resume_text": "Sample Developer Resume with React, Python, FastAPI and SQLite engineering projects.",
+                "job_description": "We are seeking a Python and React engineer to build software platforms.",
+                "analysis_mode": "job_match",
+            },
+        )
+        assert scan_res2.status_code == 200
+        scan_data2 = scan_res2.json()
+        expected_score2 = scan_data2["overall_score"]
+
+        res3 = await client.get("/api/users/dashboard-summary")
+        assert res3.status_code == 200
+        d3 = res3.json()
+        assert d3["has_resume"] is True
+        assert d3["stats"]["ats_score"] == expected_score2
+
+    app.dependency_overrides.clear()
+

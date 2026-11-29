@@ -36,7 +36,7 @@ export default function RegisterPage() {
     confirmPassword: '',
     role: 'STUDENT',
     headline: '',
-    agreeTerms: true,
+    agreeTerms: false,
   });
 
   const [errors, setErrors] = useState({});
@@ -67,6 +67,33 @@ export default function RegisterPage() {
   };
 
   const strength = calculatePasswordStrength(formData.password);
+
+  // Focus the first invalid field for accessible form validation
+  const focusFirstInvalidField = (errs) => {
+    const fieldOrder = [
+      'fullName',
+      'email',
+      'password',
+      'confirmPassword',
+      'agreeTerms',
+    ];
+    const fieldIdMap = {
+      fullName: 'register-fullname',
+      email: 'register-email',
+      password: 'register-password',
+      confirmPassword: 'register-confirm-password',
+      agreeTerms: 'agreeTerms',
+    };
+    for (const field of fieldOrder) {
+      if (errs[field]) {
+        const el = document.getElementById(fieldIdMap[field]);
+        if (el) {
+          el.focus();
+          break;
+        }
+      }
+    }
+  };
 
   // Validation
   const validate = () => {
@@ -100,7 +127,11 @@ export default function RegisterPage() {
     }
 
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+    if (Object.keys(errs).length > 0) {
+      focusFirstInvalidField(errs);
+      return false;
+    }
+    return true;
   };
 
   const handleChange = (e) => {
@@ -398,18 +429,12 @@ export default function RegisterPage() {
                 </button>
               </div>
 
-              {/* Live Match Indicator */}
-              {formData.confirmPassword && (
+              {/* Live Match Indicator (shows positive confirmation; errors handled by Input component) */}
+              {formData.confirmPassword && formData.password === formData.confirmPassword && (
                 <p className="mt-1 text-xs flex items-center gap-1">
-                  {formData.password === formData.confirmPassword ? (
-                    <span className="text-emerald-600 flex items-center gap-1 font-medium">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Passwords match
-                    </span>
-                  ) : (
-                    <span className="text-brand-error flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5" /> Passwords do not match
-                    </span>
-                  )}
+                  <span className="text-emerald-600 flex items-center gap-1 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Passwords match
+                  </span>
                 </p>
               )}
             </div>

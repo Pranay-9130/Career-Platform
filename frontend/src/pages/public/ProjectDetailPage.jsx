@@ -272,6 +272,8 @@ export default function ProjectDetailPage() {
   const [project, setProject] = useState(null);
   const [relatedProjects, setRelatedProjects] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isCommentsLoading, setIsCommentsLoading] = useState(true);
+  const [isRelatedLoading, setIsRelatedLoading] = useState(true);
   const [error, setError] = useState(null);
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState('');
@@ -337,25 +339,34 @@ export default function ProjectDetailPage() {
 
         setProject(data);
         setActiveScreenshotIdx(0);
+        // Unblock main content rendering immediately
+        setIsLoading(false);
 
-        try {
-          const commentData = await projectService.getComments(slug);
-          setComments(commentData.items || []);
-        } catch {
-          setComments([]);
-        }
+        // Fetch comments and related projects concurrently in parallel
+        setIsCommentsLoading(true);
+        setIsRelatedLoading(true);
 
-        // Fetch related projects
-        try {
-          const related = await projectService.getRelatedProjects(slug);
-          setRelatedProjects(related || []);
-        } catch (e) {
-          setRelatedProjects([]);
-        }
+        Promise.allSettled([
+          projectService.getComments(slug),
+          projectService.getRelatedProjects(slug),
+        ]).then(([commentsRes, relatedRes]) => {
+          if (commentsRes.status === 'fulfilled') {
+            setComments(commentsRes.value?.items || []);
+          } else {
+            setComments([]);
+          }
+          setIsCommentsLoading(false);
+
+          if (relatedRes.status === 'fulfilled') {
+            setRelatedProjects(relatedRes.value || []);
+          } else {
+            setRelatedProjects([]);
+          }
+          setIsRelatedLoading(false);
+        });
       } catch (err) {
         console.error('Failed to load project details:', err);
         setError(err.response?.status === 404 ? 'Project not found' : 'Failed to load project details');
-      } finally {
         setIsLoading(false);
       }
     }
@@ -1055,7 +1066,19 @@ export default function ProjectDetailPage() {
               )}
 
               <div className="space-y-3">
-                {comments.length === 0 ? (
+                {isCommentsLoading ? (
+                  <div className="space-y-3">
+                    {[1, 2].map((i) => (
+                      <div key={i} className="rounded-2xl border border-brand-border bg-slate-50/50 p-4 animate-pulse flex items-start gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-slate-200 shrink-0" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="h-3.5 bg-slate-200 rounded w-1/4" />
+                          <div className="h-3 bg-slate-200 rounded w-3/4" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : comments.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-brand-border py-8 text-center">
                     <MessageCircle className="w-7 h-7 text-slate-300 mx-auto mb-2" />
                     <p className="text-sm font-semibold text-slate-600">No comments yet</p>
@@ -1292,7 +1315,7 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Related Projects Section */}
-        {relatedProjects.length > 0 && (
+        {(isRelatedLoading || relatedProjects.length > 0) && (
           <div className="mt-16 pt-12 border-t border-brand-border">
             <div className="flex items-center justify-between mb-8">
               <div>
@@ -1310,27 +1333,39 @@ export default function ProjectDetailPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {relatedProjects.map((p) => (
-                <ProjectCard
-                  key={p.id}
-                  id={p.id}
-                  slug={p.slug}
-                  title={p.title}
-                  domain={p.domain}
-                  description={p.short_description}
-                  technologies={p.tech_stack}
-                  authorName={p.author_name}
-                  authorAvatar={p.author_avatar}
-                  difficulty={p.difficulty}
-                  duration={p.estimated_duration}
-                  stars={p.stars_count}
-                  views_count={p.views_count}
-                  coverImage={p.cover_image_url}
-                  isSaved={p.is_bookmarked}
-                />
-              ))}
-            </div>
+            {isRelatedLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-72 rounded-3xl bg-white border border-brand-border p-5 animate-pulse space-y-4">
+                    <div className="h-36 bg-slate-100 rounded-2xl" />
+                    <div className="h-4 bg-slate-100 rounded w-2/3" />
+                    <div className="h-3 bg-slate-100 rounded w-full" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {relatedProjects.map((p) => (
+                  <ProjectCard
+                    key={p.id}
+                    id={p.id}
+                    slug={p.slug}
+                    title={p.title}
+                    domain={p.domain}
+                    description={p.short_description}
+                    technologies={p.tech_stack}
+                    authorName={p.author_name}
+                    authorAvatar={p.author_avatar}
+                    difficulty={p.difficulty}
+                    duration={p.estimated_duration}
+                    stars={p.stars_count}
+                    views_count={p.views_count}
+                    coverImage={p.cover_image_url}
+                    isSaved={p.is_bookmarked}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

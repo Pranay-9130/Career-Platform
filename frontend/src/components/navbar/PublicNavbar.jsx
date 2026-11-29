@@ -213,10 +213,10 @@ export default function PublicNavbar() {
           )}
         </Link>
 
-        {/* Desktop Navigation Links: Home | Features ▼ | About | Jobs | Projects | Templates | Contact */}
+        {/* Desktop Navigation Links: Visible on lg screens (>= 1024px) with optimized spacing */}
         <nav
           aria-label="Primary Public Navigation"
-          className="hidden md:flex items-center gap-1 lg:gap-1.5"
+          className="hidden lg:flex items-center gap-1 xl:gap-1.5"
         >
           {/* Home Link */}
           <Link
@@ -334,17 +334,17 @@ export default function PublicNavbar() {
           })}
         </nav>
 
-        {/* Desktop Actions: Auth / User Profile */}
-        <div className="hidden md:flex items-center gap-3">
+        {/* Actions & Responsive Menu Toggle */}
+        <div className="flex items-center gap-2 sm:gap-3">
           {isAuthenticated ? (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {/* Quick Submit Project CTA */}
-              <Link to="/projects/submit">
+              <Link to="/projects/submit" className="hidden sm:inline-flex">
                 <Button
                   size="sm"
                   variant="outline"
                   leftIcon={PlusCircle}
-                  className="border-brand-primary/30 text-brand-primary hover:bg-brand-veryLight font-semibold text-xs px-3"
+                  className="border-brand-primary/30 text-brand-primary hover:bg-brand-veryLight font-semibold text-xs px-2.5 sm:px-3"
                 >
                   Submit Project
                 </Button>
@@ -502,51 +502,47 @@ export default function PublicNavbar() {
               </div>
             </div>
           ) : (
-            <>
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 to="/login"
-                className="text-sm font-semibold text-slate-600 hover:text-brand-primary px-3 py-2 rounded-lg transition-colors"
+                className="text-xs sm:text-sm font-semibold text-slate-700 hover:text-brand-primary px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg transition-colors whitespace-nowrap"
               >
                 Log in
               </Link>
               <Link to="/register">
-                <Button size="sm" variant="gradient" rightIcon={ArrowRight} className="font-bold text-xs px-4">
+                <Button
+                  size="sm"
+                  variant="gradient"
+                  rightIcon={ArrowRight}
+                  className="font-bold text-xs px-2.5 sm:px-4 py-1.5 whitespace-nowrap shadow-xs"
+                >
                   Get Started
                 </Button>
               </Link>
-            </>
+            </div>
           )}
-        </div>
 
-        {/* Mobile Hamburger Button */}
-        <div className="flex md:hidden items-center gap-2">
-          {isAuthenticated && (
-            <Link
-              to={getDashboardPath(user)}
-              className="p-1.5 rounded-lg bg-brand-veryLight text-brand-primary border border-brand-border"
-              title="Dashboard"
+          {/* Hamburger Menu Toggle (for tablet & mobile: < 1024px) */}
+          <div className="flex lg:hidden items-center ml-0.5 sm:ml-1">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
+              className="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-brand-text hover:bg-slate-100 transition-colors"
             >
-              <LayoutDashboard className="w-5 h-5" />
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-navigation"
-            className="p-2 rounded-lg text-slate-600 hover:text-brand-text hover:bg-slate-100 transition-colors"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+              {mobileMenuOpen ? <X className="w-5 sm:w-6 h-5 sm:h-6" /> : <Menu className="w-5 sm:w-6 h-5 sm:h-6" />}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile & Tablet Navigation Drawer (< 1024px) */}
       {mobileMenuOpen && (
         <div
           id="mobile-navigation"
-          className="md:hidden border-b border-brand-border bg-white px-4 pt-3 pb-6 space-y-4 shadow-xl max-h-[85vh] max-h-[85dvh] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150"
+          className="lg:hidden border-b border-brand-border bg-white px-4 pt-3 pb-6 space-y-4 shadow-xl max-h-[85vh] max-h-[85dvh] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150"
         >
           {/* Section: Explore Platform */}
           <div>

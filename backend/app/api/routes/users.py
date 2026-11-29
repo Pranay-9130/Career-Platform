@@ -9,6 +9,8 @@ from sqlalchemy import select, func, desc, or_, true, inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import NO_VALUE
 
+logger = logging.getLogger(__name__)
+
 from app.core.database import get_db
 from app.core.profile_links import clean_social_profile_url, normalize_profile_url
 from app.models.user import User
@@ -314,7 +316,11 @@ async def get_dashboard_summary(
         has_target_role = bool(target_role_name and str(target_role_name).strip())
 
         # D. Profile Completion (use in-memory profile if already loaded)
-        profile = inspect(current_user).attrs.profile.loaded_value
+        profile = None
+        try:
+            profile = inspect(current_user).attrs.profile.loaded_value
+        except Exception:
+            profile = NO_VALUE
         if profile is NO_VALUE:
             stmt_prof = select(Profile).where(Profile.user_id == current_user.id)
             profile = (await db.scalars(stmt_prof)).first()
@@ -325,16 +331,12 @@ async def get_dashboard_summary(
             select(Resume)
             .where(Resume.user_id == current_user.id)
             .order_by(desc(Resume.is_primary), desc(Resume.updated_at))
-            .limit(1)
         )
-        user_resume = (await db.scalars(stmt_res)).first()
+        user_resumes = (await db.scalars(stmt_res)).all()
+        user_resume = user_resumes[0] if user_resumes else None
         resume_completion = calculate_resume_completion(user_resume)
-        if user_resume and resume_completion > 0:
-            has_resume = True
-            latest_resume_title = user_resume.title
-        else:
-            has_resume = False
-            latest_resume_title = None
+        has_resume = user_resume is not None
+        latest_resume_title = user_resume.title if user_resume else None
 
         # F. Real Recently Applied Records (status != 'Saved')
         stmt_recent_apps = (
@@ -541,7 +543,28 @@ async def get_dashboard_summary(
         res_pts += int((resume_completion / 100.0) * 10)
     latest_ats_score = None
     if user_resume and user_resume.personal_info:
-        latest_ats_score = user_resume.personal_info.get("latest_ats_score")
+        pi = user_resume.personal_info or {}
+        latest_ats_score = pi.get("latest_ats_score")
+        if latest_ats_score is None:
+            latest_ats_score = pi.get("latest_health_score")
+
+    if latest_ats_score is None and user_resumes:
+        for other_res in user_resumes[1:]:
+            if other_res.personal_info:
+                o_pi = other_res.personal_info or {}
+                s = o_pi.get("latest_ats_score")
+                if s is None:
+                    s = o_pi.get("latest_health_score")
+                if s is not None:
+                    latest_ats_score = s
+                    break
+
+    if latest_ats_score is not None:
+        try:
+            latest_ats_score = int(latest_ats_score)
+        except (ValueError, TypeError):
+            latest_ats_score = None
+
     if latest_ats_score is not None:
         res_pts += 10
     res_pts = min(res_pts, 20)
@@ -614,8 +637,8 @@ async def get_dashboard_summary(
         rec_label = "Configure Skills (+14 pts)"
     elif res_pts < 15:
         if not has_resume:
-            rec_link = "/resume-builder"
-            rec_label = "Build ATS Resume (+10 pts)"
+            rec_link = "/templates"
+            rec_label = "Choose Resume Template (+10 pts)"
         else:
             rec_link = "/ats-analyzer"
             rec_label = "Scan Resume ATS (+10 pts)"
@@ -647,8 +670,8 @@ async def get_dashboard_summary(
             score=res_pts,
             percentage=int((res_pts / 20.0) * 100),
             status="completed" if res_pts >= 20 else ("in_progress" if res_pts > 0 else "not_started"),
-            improvement="Craft a structured resume in Resume Builder and run an ATS match scan in ATS Analyzer.",
-            link="/resume-builder" if not has_resume else "/ats-analyzer",
+            improvement="Choose an ATS-optimized template or analyze your resume in the ATS Analyzer.",
+            link="/templates" if not has_resume else "/ats-analyzer",
         ),
         ReadinessCriterionItem(
             id="skills",
@@ -693,11 +716,14 @@ async def get_dashboard_summary(
         criteria=criteria_breakdown,
     )
 
+    profile_completion = calculate_profile_completion(current_user, profile) if profile else 0
+
     stats = DashboardStats(
         projects_count=projects_count,
         projects_draft=projects_draft,
         projects_under_review=projects_under_review,
         projects_published=projects_published,
+        profile_completion_percentage=profile_completion,
         resume_completion_percentage=resume_completion,
         ats_score=latest_ats_score,
         active_applications_count=active_applications_count,
