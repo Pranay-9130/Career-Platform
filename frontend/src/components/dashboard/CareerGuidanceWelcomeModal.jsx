@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
   Compass,
-  Sparkles,
   Clock,
   ArrowRight,
   CheckCircle2,
@@ -110,10 +109,6 @@ export default function CareerGuidanceWelcomeModal({
             <Compass className="w-6 h-6 animate-pulse" />
           </div>
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3 h-3 text-amber-500" />
-              Welcome to AspirePath
-            </span>
           </div>
         </div>
 

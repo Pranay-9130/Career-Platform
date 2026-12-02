@@ -20,7 +20,6 @@ import {
   Globe,
   Video,
   ExternalLink,
-  Sparkles,
   Info,
   RotateCcw,
   Eye,
@@ -1892,7 +1891,7 @@ export default function ProjectSubmissionPage() {
               <div className="mt-6 border-t border-slate-200 pt-6">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-display font-bold text-sm text-brand-text flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-brand-primary" />
+                    <Eye className="w-4 h-4 text-brand-primary" />
                     Review Summary Preview
                   </h3>
                   <div className="flex items-center gap-2">

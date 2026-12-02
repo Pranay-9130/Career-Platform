@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
-  Sparkles,
   ArrowRight,
   Bookmark,
   RefreshCw,

@@ -9,7 +9,6 @@ import {
   Plus,
   ArrowRight,
   Info,
-  Sparkles,
   XCircle,
   Clock,
   Layers,

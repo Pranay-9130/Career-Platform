@@ -5,7 +5,6 @@ import {
   XCircle,
   AlertTriangle,
   RotateCcw,
-  Sparkles,
   Award,
   Building,
   Briefcase,

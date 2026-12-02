@@ -8,7 +8,6 @@ import {
   Globe,
   ExternalLink,
   Briefcase,
-  Sparkles,
   ArrowLeft,
   CheckCircle2,
   Clock,
@@ -20,6 +19,8 @@ import {
   FileText,
   Send,
   GraduationCap,
+  ClipboardList,
+  Target,
 } from 'lucide-react';
 import jobService from '../../services/jobService';
 import applicationService from '../../services/applicationService';
@@ -474,7 +475,7 @@ export default function JobDetailPage() {
 
               {matchIndicator && matchIndicator.details && (
                 <div className="text-xs text-slate-600 bg-slate-50/80 p-3 rounded-xl border border-slate-200/60 flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+                  <Target className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
                   <span>{matchIndicator.details}</span>
                 </div>
               )}
@@ -548,7 +549,7 @@ export default function JobDetailPage() {
             {/* Career Pipeline Card */}
             <div className="bg-gradient-to-br from-brand-primary/10 to-sky-50 rounded-3xl border border-brand-border p-6 space-y-3">
               <div className="flex items-center gap-2 text-brand-primary font-bold text-sm">
-                <Sparkles className="w-4 h-4" />
+                <ClipboardList className="w-4 h-4" />
                 Student Career Tracker
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">

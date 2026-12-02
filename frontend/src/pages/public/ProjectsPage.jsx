@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { 
-  Search, 
-  SlidersHorizontal, 
-  X, 
-  Sparkles, 
-  SearchX, 
-  ArrowLeft, 
+import {
+  Search,
+  SlidersHorizontal,
+  X,
+  SearchX,
+  ArrowLeft,
   ArrowRight,
   Layers,
   CheckCircle2,

@@ -4,7 +4,6 @@ import {
   FileText,
   Save,
   Printer,
-  Sparkles,
   Copy,
   Plus,
   Trash2,
@@ -23,6 +22,7 @@ import {
   RefreshCw,
   Sliders,
   Download,
+  Gauge,
 } from 'lucide-react';
 import { resumeService } from '../../services/resumeService';
 import { userService } from '../../services/userService';
@@ -604,7 +604,7 @@ export default function ResumeBuilderPage() {
           <div className="flex items-center gap-2.5">
             {/* ATS Score Indicator */}
             <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-lg border border-emerald-200 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Gauge className="w-3.5 h-3.5 text-emerald-600" />
               <span>ATS Score: {atsScore}%</span>
             </div>
 

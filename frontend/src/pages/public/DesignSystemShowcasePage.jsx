@@ -17,7 +17,6 @@ import {
   Skeleton,
 } from '@/components/common';
 import {
-  Sparkles,
   ArrowRight,
   Search,
   Mail,
@@ -37,10 +36,6 @@ export default function DesignSystemShowcasePage() {
     <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
       {/* Title */}
       <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold mb-3">
-          <Sparkles className="w-3.5 h-3.5" />
-          Design System v1.0
-        </div>
         <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-brand-text">
           Light Blue Design System & UI Tokens
         </h1>

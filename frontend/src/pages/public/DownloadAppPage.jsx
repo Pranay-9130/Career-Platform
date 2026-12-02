@@ -5,7 +5,6 @@ import {
   Smartphone,
   ShieldCheck,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   FileText,
   BrainCircuit,
@@ -25,6 +24,8 @@ import {
   HelpCircle,
   Check,
   Copy,
+  FileSearch,
+  ScanSearch,
 } from 'lucide-react';
 import { Button, Badge } from '@/components/common';
 
@@ -108,7 +109,7 @@ export default function DownloadAppPage() {
     {
       title: 'Instant ATS Resume Analyzer',
       desc: 'Evaluate your resume compatibility against any job description with deterministic scoring and keyword gap insights.',
-      icon: Sparkles,
+      icon: ScanSearch,
       color: 'bg-cyan-50 text-brand-cyan border-cyan-100',
     },
     {
@@ -447,7 +448,7 @@ export default function DownloadAppPage() {
                       <div className="text-[10px] text-slate-500">Preview & Download</div>
                     </div>
                     <div className="bg-cyan-50/80 p-2.5 rounded-xl border border-cyan-100 text-left">
-                      <Sparkles className="w-4 h-4 text-brand-cyan mb-1" />
+                      <FileSearch className="w-4 h-4 text-brand-cyan mb-1" />
                       <div className="text-xs font-bold text-slate-900">ATS Analyzer</div>
                       <div className="text-[10px] text-slate-500">Score & Match</div>
                     </div>

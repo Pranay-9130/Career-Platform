@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   GraduationCap,
-  Sparkles,
   Github,
   Linkedin,
   Globe,
@@ -20,6 +19,7 @@ import {
   Code2,
   Users,
   CheckCircle2,
+  Wrench,
 } from 'lucide-react';
 import { userService } from '@/services/userService';
 import Button from '@/components/common/Button';
@@ -413,7 +413,7 @@ export default function PublicProfilePage() {
       {profile?.skills && profile.skills.length > 0 && (
         <div className="bg-white rounded-2xl border border-brand-border shadow-card p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-primary" />
+            <Wrench className="w-4 h-4 text-brand-primary" />
             <h2 className="font-display font-bold text-base text-brand-text">
               Technical Skills & Proficiencies
             </h2>

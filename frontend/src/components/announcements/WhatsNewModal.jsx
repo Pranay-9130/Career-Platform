@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Sparkles,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -12,6 +11,7 @@ import {
   FileText,
   Layers,
   ExternalLink,
+  Megaphone,
 } from 'lucide-react';
 import Button from '@/components/common/Button';
 
@@ -22,7 +22,7 @@ const iconMap = {
   Briefcase,
   FileText,
   Layers,
-  Sparkles,
+  Sparkles: Megaphone,
 };
 
 export default function WhatsNewModal({
@@ -68,7 +68,7 @@ export default function WhatsNewModal({
 
   const current = announcements[currentIndex] || announcements[0];
   const total = announcements.length;
-  const IconComponent = (current.icon_or_image && iconMap[current.icon_or_image]) || Sparkles;
+  const IconComponent = (current.icon_or_image && iconMap[current.icon_or_image]) || Megaphone;
 
   const handleNext = () => {
     if (currentIndex < total - 1) {
@@ -117,10 +117,7 @@ export default function WhatsNewModal({
 
         {/* Header Badge & Counter */}
         <div className="flex items-center justify-between mb-4 pr-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>What's New in AspirePath</span>
-          </div>
+          <p className="text-sm font-semibold text-slate-500">What's New in AspirePath</p>
 
           {total > 1 && (
             <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">

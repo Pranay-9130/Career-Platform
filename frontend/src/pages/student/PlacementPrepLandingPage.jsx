@@ -5,7 +5,6 @@ import {
   BookOpen,
   Search,
   ArrowRight,
-  Sparkles,
   FileText,
   Layers,
   CheckCircle2,

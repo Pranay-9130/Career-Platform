@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Code2,
   Layers,
-  Sparkles,
   User,
   GraduationCap,
   Calendar,
@@ -231,7 +230,7 @@ function ProjectHeroCanvas({ project }) {
       {/* Canvas Footer CTAs */}
       <div className="relative z-10 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="text-slate-400 text-[11px] flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <Code2 className="w-3.5 h-3.5 text-amber-400" />
           <span>Interactive Student Blueprint & Source</span>
         </div>
 
@@ -890,7 +889,7 @@ export default function ProjectDetailPage() {
             {/* Tech Stack & Architecture Badges */}
             <div className="bg-white border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
               <h2 className="font-display font-bold text-lg text-brand-text flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-brand-primary" />
+                <Layers className="w-5 h-5 text-brand-primary" />
                 Technologies & Architecture Stack
               </h2>
               <div className="flex flex-wrap gap-2 pt-1">

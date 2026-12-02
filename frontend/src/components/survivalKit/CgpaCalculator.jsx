@@ -5,7 +5,6 @@ import {
   Trash2,
   TrendingUp,
   RotateCcw,
-  Sparkles,
   Calculator,
   Target,
   ArrowRight,

@@ -12,7 +12,6 @@ import {
   Bookmark,
   Calendar,
   Clock,
-  Sparkles,
   AlertCircle,
   CheckCircle2,
   FileText,

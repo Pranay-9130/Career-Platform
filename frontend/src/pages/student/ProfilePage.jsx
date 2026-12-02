@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   User,
   GraduationCap,
-  Sparkles,
   Globe,
   Github,
   Linkedin,
@@ -19,6 +18,7 @@ import {
   Plus,
   X,
   Camera,
+  Lightbulb,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { userService } from '@/services/userService';
@@ -483,7 +483,7 @@ export default function ProfilePage() {
         <div className="bg-white rounded-card border border-brand-border shadow-card p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
             <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
+              <Lightbulb className="w-4 h-4" />
             </div>
             <div>
               <h2 className="font-display font-bold text-base text-brand-text">

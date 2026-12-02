@@ -2,7 +2,6 @@ import React, { useState, useId } from 'react';
 import {
   IndianRupee,
   RotateCcw,
-  Sparkles,
   HelpCircle,
   TrendingDown,
   Info,

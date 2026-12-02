@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Sparkles,
   FileText,
   Briefcase,
   CheckCircle,
@@ -32,6 +31,8 @@ import {
   ShieldCheck,
   CheckCircle2,
   ListChecks,
+  PenLine,
+  ScanSearch,
 } from 'lucide-react';
 import { resumeService } from '../../services/resumeService';
 import { userService } from '../../services/userService';
@@ -904,7 +905,7 @@ export default function AtsAnalyzerPage() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" />
+                  <ScanSearch className="w-4 h-4" />
                   <span>Run ATS Match Analysis</span>
                 </>
               )}
@@ -1254,7 +1255,7 @@ export default function AtsAnalyzerPage() {
                   analysisResult.health_check.actionable_recommendations.length > 0 && (
                     <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-brand-primary" />
+                        <ListChecks className="w-5 h-5 text-brand-primary" />
                         <h4 className="font-bold text-slate-900 text-base">Priority Actionable Improvement Plan</h4>
                       </div>
                       <p className="text-xs text-slate-500">
@@ -1281,7 +1282,7 @@ export default function AtsAnalyzerPage() {
                   <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-brand-primary" />
+                        <PenLine className="w-5 h-5 text-brand-primary" />
                         <h4 className="font-bold text-slate-900 text-base">Metric-Driven Bullet Rewrites</h4>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
@@ -1549,7 +1550,7 @@ export default function AtsAnalyzerPage() {
                   <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-brand-primary" />
+                        <PenLine className="w-5 h-5 text-brand-primary" />
                         <h3 className="font-bold text-slate-900 text-base">Gemini AI Bullet-Point Rewrites</h3>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">

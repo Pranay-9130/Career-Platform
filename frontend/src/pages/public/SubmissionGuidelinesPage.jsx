@@ -15,8 +15,8 @@ import {
   ArrowLeft,
   FileText,
   Lock,
-  Sparkles,
-  Info
+  Info,
+  FolderTree,
 } from 'lucide-react';
 import { Button, Card, Badge, Breadcrumbs } from '@/components/common';
 import { useAuth } from '@/context/AuthContext';
@@ -325,7 +325,7 @@ export default function SubmissionGuidelinesPage() {
         {/* Section 3: Visual Do's & Don'ts Checklist */}
         <div className="bg-white border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs">
           <h3 className="font-display font-bold text-lg text-brand-text mb-6 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-brand-primary" />
+            <FolderTree className="w-5 h-5 text-brand-primary" />
             File Tree Checklist: What to Include vs Exclude
           </h3>
 

@@ -15,7 +15,6 @@ import {
   RefreshCw,
   FolderPlus,
   Layers,
-  Sparkles,
   AlertCircle,
   HardDrive,
   Calendar,

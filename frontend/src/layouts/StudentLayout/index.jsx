@@ -3,7 +3,6 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   FolderGit2,
-  Sparkles,
   Send,
   Bookmark,
   User,
@@ -17,6 +16,7 @@ import {
   BrainCircuit,
   BookOpen,
   GraduationCap,
+  ScanSearch,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { StudentNavbar } from '@/components/navbar';
@@ -114,7 +114,7 @@ export default function StudentLayout() {
           name: 'ATS Resume Analyzer',
           step: 4,
           path: '/ats-analyzer',
-          icon: Sparkles,
+          icon: ScanSearch,
         },
         {
           name: 'Find jobs',

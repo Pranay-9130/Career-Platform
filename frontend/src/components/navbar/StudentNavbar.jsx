@@ -11,12 +11,12 @@ import {
   Home,
   FolderGit2,
   FileText,
-  Sparkles,
   Send,
   Bookmark,
   PlusCircle,
   Shield,
   Compass,
+  ScanSearch,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import NotificationDropdown from './NotificationDropdown';
@@ -52,7 +52,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
     '/my-projects': { label: 'My projects', icon: FolderGit2 },
     '/projects/submit': { label: 'Add a project', icon: PlusCircle },
     '/templates': { label: 'Resume Templates', icon: FileText },
-    '/ats-analyzer': { label: 'ATS Resume Analyzer', icon: Sparkles },
+    '/ats-analyzer': { label: 'ATS Resume Analyzer', icon: ScanSearch },
     '/placement-preparation': { label: 'Placement Preparation', icon: null },
     '/college-survival-kit': { label: 'College Survival Kit', icon: null },
     '/applications': { label: 'My applications', icon: Send },

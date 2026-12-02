@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  Sparkles,
   BrainCircuit,
   FolderGit2,
   BookOpen,
@@ -22,6 +21,8 @@ import {
   Layers,
   ChevronRight,
   TrendingUp,
+  Gauge,
+  Route,
 } from 'lucide-react';
 import { careerDiscoveryService } from '@/services/careerDiscoveryService';
 import { Button, Badge, Card } from '@/components/common';
@@ -340,7 +341,7 @@ export default function CareerDiscoveryPage() {
                   </dd>
                 </div>
                 <div className="px-3 py-1.5 rounded-xl bg-brand-bg border border-slate-200 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-brand-primary" aria-hidden="true" />
+                  <Gauge className="w-4 h-4 text-brand-primary" aria-hidden="true" />
                   <dt className="text-slate-600">Level</dt>
                   <dd className="font-semibold text-slate-900">{assessmentResult.level_label || 'Developing'}</dd>
                 </div>
@@ -420,7 +421,7 @@ export default function CareerDiscoveryPage() {
         {resultsTab === 'roadmap' && (
           <div className="space-y-4">
             <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+              <Route className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
               <div className="text-xs text-slate-700 space-y-1">
                 <p className="font-bold text-slate-900">Your Structured 7-Stage Career Roadmap</p>
                 <p className="text-slate-600 leading-relaxed">
@@ -815,7 +816,7 @@ export default function CareerDiscoveryPage() {
               <Button
                 variant="gradient"
                 size="sm"
-                rightIcon={Sparkles}
+                rightIcon={ArrowRight}
                 disabled={submitting}
                 onClick={handleSubmitAssessment}
                 className="text-xs font-bold px-5"
@@ -1202,7 +1203,7 @@ export default function CareerDiscoveryPage() {
             <Button
               variant="gradient"
               size="sm"
-              rightIcon={Sparkles}
+              rightIcon={ArrowRight}
               disabled={submitting}
               onClick={handleStartAssessment}
               className="text-xs font-bold px-5"

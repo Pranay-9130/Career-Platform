@@ -3,7 +3,6 @@ import {
   Percent,
   Plus,
   Trash2,
-  Sparkles,
   Award,
   CheckCircle2,
   AlertCircle,

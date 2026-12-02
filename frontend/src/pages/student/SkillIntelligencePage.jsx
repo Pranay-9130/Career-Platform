@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   BrainCircuit,
   Target,
-  Sparkles,
   CheckCircle2,
   Clock,
   ArrowRight,
@@ -33,6 +32,9 @@ import {
   MessageSquare,
   TrendingUp,
   Info,
+  Briefcase,
+  GraduationCap,
+  ListChecks,
 } from 'lucide-react';
 import SEO from '@/components/common/SEO';
 import PageHeader from '@/components/layout/PageHeader';
@@ -677,7 +679,7 @@ export default function SkillIntelligencePage() {
           <Button variant="secondary" size="sm" leftIcon={RefreshCw} onClick={handleReassess} isLoading={reassessing}>
             {reassessing ? 'Checking...' : 'Check my match again'}
           </Button>
-          <Button variant="ghost" size="sm" leftIcon={Sparkles} onClick={handleOpenMentorChat}>
+          <Button variant="ghost" size="sm" leftIcon={MessageSquare} onClick={handleOpenMentorChat}>
             Ask the AI mentor
           </Button>
           <p className="text-xs text-slate-500 sm:ml-auto">The match is worked out from the skills each role needs. It is a guide, not a hiring decision.</p>
@@ -788,7 +790,7 @@ export default function SkillIntelligencePage() {
                 : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
-            <Sparkles className="w-4 h-4" />
+            <ListChecks className="w-4 h-4" />
             <span>Prioritized Recs</span>
             {recommendationsData?.high_priority_count ? (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'recommendations' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700 font-bold'}`}>
@@ -1102,7 +1104,7 @@ export default function SkillIntelligencePage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-brand-primary" />
+                        <Briefcase className="w-5 h-5 text-brand-primary" />
                         <h3 className="text-base font-bold font-display text-brand-text">
                           Other roles that match your skills
                         </h3>
@@ -2107,7 +2109,7 @@ export default function SkillIntelligencePage() {
               <div className="h-[480px] overflow-y-auto space-y-3.5 pr-2 border border-slate-100 rounded-2xl p-4 bg-slate-50/50">
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-16 space-y-3">
-                    <Sparkles className="w-10 h-10 text-brand-primary mx-auto" />
+                    <GraduationCap className="w-10 h-10 text-brand-primary mx-auto" />
                     <h4 className="text-sm font-bold text-brand-text">Ask Your AI Mentor Anything</h4>
                     <p className="text-xs text-brand-muted max-w-sm mx-auto">
                       Get guidance on which skills to tackle first, how to design portfolio projects, or preparing for technical interviews.
@@ -2123,7 +2125,7 @@ export default function SkillIntelligencePage() {
                       <div key={idx} className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
                         {!isUser && (
                           <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
-                            <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                            <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                           </div>
                         )}
                         <div
@@ -2154,7 +2156,7 @@ export default function SkillIntelligencePage() {
                 {chatLoading && (
                   <div className="flex gap-2.5 justify-start">
                     <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 animate-pulse">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                      <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                     </div>
                     <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />
@@ -2459,7 +2461,7 @@ export default function SkillIntelligencePage() {
             <div className="space-y-3 pt-4 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-brand-primary" />
+                  <Briefcase className="w-4 h-4 text-brand-primary" />
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-text">
                     Roles You Fit According to Extracted Skills
                   </span>
@@ -2609,7 +2611,7 @@ export default function SkillIntelligencePage() {
                 >
                   {!isUser && (
                     <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                      <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                     </div>
                   )}
 
@@ -2644,7 +2646,7 @@ export default function SkillIntelligencePage() {
             {chatLoading && (
               <div className="flex gap-2.5 justify-start">
                 <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 animate-pulse">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                  <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Building,
-  Sparkles,
   Linkedin,
   Instagram,
   Share2,
