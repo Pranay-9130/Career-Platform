@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     FRONTEND_DIST_DIR: str = ""
     RENDER_EXTERNAL_URL: str = ""
+    # Vercel preview deployments of this project end with the owner's team suffix.
+    VERCEL_PREVIEW_SUFFIX: str = "-pranaykumarr800-8830s-projects.vercel.app"
     ALLOWED_ORIGINS: Union[List[str], str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

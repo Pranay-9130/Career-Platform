@@ -116,7 +116,7 @@ async def set_refresh_cookie(response: Response, user: User, db: AsyncSession) -
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
         httponly=True,
         secure=is_production,
-        samesite="none" if is_production else "lax",
+        samesite="lax",
         path="/api/auth",
     )
     return create_access_token({
@@ -137,7 +137,7 @@ def validate_session_origin(request: Request):
     netloc = parsed.netloc.lower()
     is_valid_preview = (
         netloc == "aspirepath.vercel.app"
-        or (netloc.startswith("aspirepath-") and netloc.endswith(".vercel.app"))
+        or (netloc.startswith("aspirepath-") and netloc.endswith(settings.VERCEL_PREVIEW_SUFFIX))
     )
     if is_valid_preview:
         return
@@ -151,7 +151,7 @@ def validate_session_origin(request: Request):
     response_model=AuthResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new student or contributor account",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(auth_rate_limiter), Depends(validate_session_origin)],
 )
 async def register_user(
     user_in: UserCreate,
@@ -254,7 +254,7 @@ async def verify_otp(req: OTPVerifyRequest = None):
     response_model=AuthResponse,
     status_code=status.HTTP_200_OK,
     summary="Authenticate user and issue JWT access token",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(auth_rate_limiter), Depends(validate_session_origin)],
 )
 async def login_user(
     credentials: UserLogin,
@@ -720,14 +720,14 @@ async def logout_user(
         key=REFRESH_COOKIE_NAME,
         httponly=True,
         secure=is_production,
-        samesite="none" if is_production else "lax",
+        samesite="lax",
         path="/api/auth",
     )
     response.delete_cookie(
         key=REFRESH_COOKIE_NAME,
         httponly=True,
         secure=is_production,
-        samesite="none" if is_production else "lax",
+        samesite="lax",
         path="/",
     )
     return response

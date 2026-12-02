@@ -90,3 +90,51 @@ async def test_google_link_to_verified_account_keeps_password(client, db_session
     assert resp.status_code == 200
     login = await client.post("/api/auth/login", json={"email": "owner@gmail.com", "password": "OwnerPass123!"})
     assert login.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_login_and_register_reject_foreign_origin(client, db_session):
+    await make_user(db_session, "origin@example.com", password="OriginPass123!")
+    evil = {"Origin": "https://evil.example.net"}
+    login = await client.post("/api/auth/login", json={"email": "origin@example.com", "password": "OriginPass123!"}, headers=evil)
+    assert login.status_code == 403
+    register = await client.post(
+        "/api/auth/register",
+        json={"email": "new@example.com", "password": "NewStrongPass1!", "full_name": "New"},
+        headers=evil,
+    )
+    assert register.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_login_allows_site_origin_and_missing_origin(client, db_session):
+    await make_user(db_session, "ok@example.com", password="OkPass12345!")
+    for headers in ({}, {"Origin": "https://aspirepath.vercel.app"}):
+        resp = await client.post("/api/auth/login", json={"email": "ok@example.com", "password": "OkPass12345!"}, headers=headers)
+        assert resp.status_code == 200
+
+
+def test_preview_origin_must_belong_to_our_vercel_team():
+    from fastapi import HTTPException
+    from starlette.requests import Request
+    from app.api.routes.auth import validate_session_origin
+
+    def check(origin):
+        scope = {"type": "http", "headers": [(b"origin", origin.encode())]}
+        validate_session_origin(Request(scope))
+
+    check("https://aspirepath-git-bug-sweep-pranaykumarr800-8830s-projects.vercel.app")
+    with pytest.raises(HTTPException):
+        check("https://aspirepath-evil.vercel.app")
+
+
+@pytest.mark.asyncio
+async def test_refresh_cookie_is_lax_and_secure_in_production(client, db_session, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    await make_user(db_session, "cookie@example.com", password="CookiePass123!")
+    resp = await client.post("/api/auth/login", json={"email": "cookie@example.com", "password": "CookiePass123!"})
+    assert resp.status_code == 200
+    cookie = resp.headers["set-cookie"].lower()
+    assert "samesite=lax" in cookie and "secure" in cookie and "httponly" in cookie
