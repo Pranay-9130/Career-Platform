@@ -21,9 +21,8 @@ develop-eggs/
 dist/
 downloads/
 !frontend/public/downloads/
-!frontend/public/downloads/*.apk
-!backend/downloads/
-!backend/downloads/*.apk
+# Release APKs live on GitHub Releases, never in the repo
+*.apk
 eggs/
 .eggs/
 lib/

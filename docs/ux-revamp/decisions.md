@@ -27,7 +27,7 @@ The old pattern `<Link><Button/></Link>` puts a button inside an anchor, which i
 `npm ci` fails because `package-lock.json` does not match `package.json` (`picomatch`). Local installs use `npm install` without committing the lockfile change. Not fixed in this branch to avoid an unrelated dependency change on a live site; flag to the client.
 
 ## 2026-12-01: APK files stay
-The APK files in `backend/downloads/` and `frontend/public/downloads/` are served by the download route. Moving them is out of scope.
+The APK is hosted on the GitHub Release `android-v1.0.0`. `/api/download/android-apk` and the old `/downloads/*.apk` paths redirect there.
 
 ## 2026-12-01: Keep the module names students know
 The first draft renamed modules ("Skill check", "Resume check"). Reverted: about 100 students already know "Skill Intelligence", "ATS Resume Analyzer" and the rest, the client's brief uses these names, and tests pin them. Only the jargon around the names changes. Glossary updated in `ux-rules.md`.
