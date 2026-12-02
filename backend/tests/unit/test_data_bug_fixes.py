@@ -119,3 +119,44 @@ async def test_saving_target_role_keeps_learning_progress(client, db_session):
     assert prefs["work_mode"] == "remote"
     assert prefs["resource_progress"] == {"https://docs.test/a": {"status": "completed"}}
     assert prefs["current_match_percentage"] == 55.0
+
+
+@pytest.mark.asyncio
+async def test_skill_batch_with_duplicate_names_is_deduplicated(client, db_session):
+    student = await _user(db_session, "dupskills@test.com")
+
+    resp = await client.post(
+        "/api/skill-intelligence/skills",
+        json={"skills": [{"skill_name": "Python"}, {"skill_name": "python"}]},
+        headers=_auth(student),
+    )
+    assert resp.status_code == 201
+    assert len(resp.json()) == 1
+
+    listed = await client.get("/api/skill-intelligence/skills", headers=_auth(student))
+    assert [s["skill_name"] for s in listed.json()] == ["Python"]
+
+
+@pytest.mark.asyncio
+async def test_renaming_skill_onto_existing_skill_returns_conflict(client, db_session):
+    student = await _user(db_session, "renameskill@test.com")
+    created = await client.post(
+        "/api/skill-intelligence/skills",
+        json={"skills": [{"skill_name": "Python"}, {"skill_name": "Rust"}]},
+        headers=_auth(student),
+    )
+    rust = next(s for s in created.json() if s["skill_name"].lower() == "rust")
+
+    resp = await client.put(
+        f"/api/skill-intelligence/skills/{rust['id']}",
+        json={"skill_name": "python"},
+        headers=_auth(student),
+    )
+    assert resp.status_code == 409
+
+    same = await client.put(
+        f"/api/skill-intelligence/skills/{rust['id']}",
+        json={"skill_name": "rust", "notes": "same skill"},
+        headers=_auth(student),
+    )
+    assert same.status_code == 200

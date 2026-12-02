@@ -165,16 +165,21 @@ async def add_student_skills(
     Avoids duplicate skills through case-insensitive normalization.
     """
     created_or_updated = []
+    # Rows touched in this batch, keyed by normalized name. The session does not
+    # autoflush, so a second "python" would not find the pending "Python" row.
+    seen: Dict[str, StudentSkill] = {}
 
     for item in payload.skills:
         c_name, c_cat = normalize_skill_name(item.skill_name)
         norm_name = c_name.strip().lower()
 
-        stmt = select(StudentSkill).where(
-            StudentSkill.user_id == current_user.id,
-            StudentSkill.normalized_name == norm_name,
-        )
-        existing = (await db.scalars(stmt)).first()
+        existing = seen.get(norm_name)
+        if existing is None:
+            stmt = select(StudentSkill).where(
+                StudentSkill.user_id == current_user.id,
+                StudentSkill.normalized_name == norm_name,
+            )
+            existing = (await db.scalars(stmt)).first()
 
         if existing:
             # Update existing record
@@ -185,7 +190,8 @@ async def add_student_skills(
             existing.is_confirmed = item.is_confirmed
             if item.notes is not None:
                 existing.notes = item.notes
-            created_or_updated.append(existing)
+            if norm_name not in seen:
+                created_or_updated.append(existing)
         else:
             new_skill = StudentSkill(
                 user_id=current_user.id,
@@ -199,6 +205,8 @@ async def add_student_skills(
             )
             db.add(new_skill)
             created_or_updated.append(new_skill)
+            existing = new_skill
+        seen[norm_name] = existing
 
     await db.commit()
     for s in created_or_updated:
@@ -231,8 +239,22 @@ async def update_student_skill(
 
     if payload.skill_name is not None:
         c_name, c_cat = normalize_skill_name(payload.skill_name)
+        norm_name = c_name.strip().lower()
+        if norm_name != skill.normalized_name:
+            clash = (await db.scalars(
+                select(StudentSkill.id).where(
+                    StudentSkill.user_id == current_user.id,
+                    StudentSkill.normalized_name == norm_name,
+                    StudentSkill.id != skill.id,
+                )
+            )).first()
+            if clash:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="You already have a skill with this name.",
+                )
         skill.skill_name = c_name
-        skill.normalized_name = c_name.strip().lower()
+        skill.normalized_name = norm_name
         if payload.category is None:
             skill.category = c_cat
 
