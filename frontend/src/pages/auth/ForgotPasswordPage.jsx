@@ -14,16 +14,25 @@ import {
   Check,
 } from 'lucide-react';
 import { authService } from '@/services/authService';
+import { describeAuthRequestError } from '@/services/authErrors';
 import { Button, Input, Card, Alert } from '@/components/common';
+import {
+  clearForgotPasswordProgress,
+  loadForgotPasswordProgress,
+  saveForgotPasswordProgress,
+} from '@/utils/passwordResetProgress';
 
 export default function ForgotPasswordPage() {
+  // Progress saved for this tab, so a reload resumes instead of restarting
+  const [initialProgress] = useState(() => loadForgotPasswordProgress());
+
   // Wizard steps: 1 = Email, 2 = Verify OTP, 3 = New Password, 4 = Success
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(initialProgress.step);
 
   // Form states
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialProgress.email);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [resetToken, setResetToken] = useState('');
+  const [resetToken, setResetToken] = useState(initialProgress.resetToken);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,8 +44,25 @@ export default function ForgotPasswordPage() {
   const [successNotice, setSuccessNotice] = useState('');
 
   // Resend OTP countdown
-  const [cooldown, setCooldown] = useState(0);
+  const [cooldown, setCooldown] = useState(initialProgress.cooldown);
+  const [cooldownUntil, setCooldownUntil] = useState(
+    initialProgress.cooldown > 0 ? Date.now() + initialProgress.cooldown * 1000 : 0
+  );
   const [attemptsRemaining, setAttemptsRemaining] = useState(null);
+
+  const startCooldown = (seconds) => {
+    setCooldown(seconds);
+    setCooldownUntil(Date.now() + seconds * 1000);
+  };
+
+  // Keep step, email and cooldown across reloads; forget them once done
+  useEffect(() => {
+    if (step === 1 || step === 4) {
+      clearForgotPasswordProgress();
+      return;
+    }
+    saveForgotPasswordProgress({ step, email: email.trim(), resetToken, cooldownUntil });
+  }, [step, email, resetToken, cooldownUntil]);
 
   // References for the 6 OTP input elements
   const otpInputRefs = useRef([]);
@@ -124,18 +150,19 @@ export default function ForgotPasswordPage() {
     try {
       const response = await authService.forgotPassword(email.trim());
       setStep(2);
-      setCooldown(response.cooldown_seconds || 60);
+      startCooldown(response.cooldown_seconds || 60);
       setAttemptsRemaining(5);
       setSuccessNotice(
         response.message ||
           'A 6-digit verification code has been dispatched to your email address.'
       );
     } catch (err) {
-      const msg =
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        'Unable to request verification code. Please check your network and try again.';
-      setError(msg);
+      setError(
+        describeAuthRequestError(
+          err,
+          'Unable to request verification code. Please check your network and try again.'
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -199,7 +226,7 @@ export default function ForgotPasswordPage() {
     setError(null);
     try {
       const response = await authService.forgotPassword(email.trim());
-      setCooldown(response.cooldown_seconds || 60);
+      startCooldown(response.cooldown_seconds || 60);
       setOtp(['', '', '', '', '', '']);
       setAttemptsRemaining(5);
       setSuccessNotice('A fresh 6-digit code has been sent to your email.');
@@ -208,8 +235,7 @@ export default function ForgotPasswordPage() {
       }, 50);
     } catch (err) {
       setError(
-        err.response?.data?.detail ||
-          'Failed to resend verification code. Please try again later.'
+        describeAuthRequestError(err, 'Failed to resend verification code. Please try again later.')
       );
     } finally {
       setIsLoading(false);
@@ -242,7 +268,7 @@ export default function ForgotPasswordPage() {
         setError('Verification successful, but reset token was missing. Please try again.');
       }
     } catch (err) {
-      const detail = err.response?.data?.detail || 'Incorrect verification code. Please try again.';
+      const detail = describeAuthRequestError(err, 'Incorrect verification code. Please try again.');
       setError(detail);
 
       // Parse attempt count if returned in error message
@@ -287,11 +313,12 @@ export default function ForgotPasswordPage() {
 
       setStep(4);
     } catch (err) {
-      const detail =
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        'Unable to reset password. The reset session may have expired. Please request a new code.';
-      setError(detail);
+      setError(
+        describeAuthRequestError(
+          err,
+          'Unable to reset password. The reset session may have expired. Please request a new code.'
+        )
+      );
     } finally {
       setIsLoading(false);
     }

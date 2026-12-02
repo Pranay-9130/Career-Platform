@@ -10,15 +10,22 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { authService } from '@/services/authService';
+import { describeAuthRequestError } from '@/services/authErrors';
+import { clearResetLinkParams, resolveResetLinkParams } from '@/utils/passwordResetProgress';
 import { Button, Input, Card, Alert, Spinner } from '@/components/common';
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const searchParams = new URLSearchParams(location.search);
-  const token = searchParams.get('token') || '';
-  const email = searchParams.get('email') || '';
+  // Read token and email once; they are kept for this tab and removed from the URL
+  const [{ token, email, cleanSearch }] = useState(() => resolveResetLinkParams(location.search));
+
+  useEffect(() => {
+    if (cleanSearch === null || typeof window === 'undefined') return;
+    const url = `${window.location.pathname}${cleanSearch}${window.location.hash}`;
+    window.history.replaceState(window.history.state, '', url);
+  }, [cleanSearch]);
 
   const [isCheckingToken, setIsCheckingToken] = useState(true);
   const [tokenValid, setTokenValid] = useState(false);
@@ -52,8 +59,7 @@ export default function ResetPasswordPage() {
       } catch (err) {
         setTokenValid(false);
         setTokenError(
-          err.response?.data?.detail ||
-          'This password reset link is invalid or has already expired.'
+          describeAuthRequestError(err, 'This password reset link is invalid or has already expired.')
         );
       } finally {
         setIsCheckingToken(false);
@@ -123,16 +129,15 @@ export default function ResetPasswordPage() {
         new_password: formData.password,
       });
 
+      clearResetLinkParams();
       setIsSuccess(true);
       setTimeout(() => {
         navigate('/login', { replace: true });
       }, 2000);
     } catch (err) {
-      const message =
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        'Unable to update password. Please request a new reset link.';
-      setSubmitError(message);
+      setSubmitError(
+        describeAuthRequestError(err, 'Unable to update password. Please request a new reset link.')
+      );
     } finally {
       setIsSubmitting(false);
     }
