@@ -36,6 +36,7 @@ import {
   formatApplicationWindow,
   getJobApplicationDestination,
   checkProfileEligibilityMatch,
+  findTrackedApplication,
 } from '@/utils/jobHelpers';
 
 export default function JobDetailPage() {
@@ -93,7 +94,30 @@ export default function JobDetailPage() {
     }
   }, [id]);
 
+  // Show the applied state when the student already tracks this job
+  const jobId = job?.id;
+  const jobTitle = job?.title;
+  useEffect(() => {
+    setTrackedSuccess(false);
+    if (isLoading || !isAuthenticated || !user || !jobId) return;
+    let cancelled = false;
+    applicationService
+      .getApplications(jobTitle ? { search: jobTitle } : {})
+      .then((apps) => {
+        if (!cancelled && findTrackedApplication(apps, { id: jobId })) {
+          setTrackedSuccess(true);
+        }
+      })
+      .catch(() => {
+        // Unknown state: keep the apply button available
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [jobId, jobTitle, user, isAuthenticated, isLoading]);
+
   const handleTrackApplication = async () => {
+    if (trackedSuccess || tracking) return;
     if (!user) {
       navigate('/login', { state: { from: `/jobs/${id}` } });
       return;
