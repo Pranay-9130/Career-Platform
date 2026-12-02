@@ -265,3 +265,74 @@ async def test_register_blocks_every_configured_admin_email(client):
             headers=_from_ip("7.7.7.7"),
         )
         assert resp.status_code in (400, 403), email
+
+
+async def _start_reset(client, db_session, email):
+    from app.services.email_service import EmailService
+
+    await make_user(db_session, email, password="OldPassword123!")
+    assert (await client.post("/api/auth/forgot-password", json={"email": email})).status_code == 200
+    return EmailService.get_last_dev_otp(email), EmailService.get_last_dev_reset_token(email)
+
+
+@pytest.mark.asyncio
+async def test_otp_reset_also_kills_the_emailed_link_token(client, db_session):
+    email = "both@example.com"
+    otp, link_token = await _start_reset(client, db_session, email)
+    assert otp and link_token
+    verified = await client.post("/api/auth/verify-reset-otp", json={"email": email, "otp": otp})
+    assert verified.status_code == 200
+    reset = await client.post("/api/auth/reset-password", json={
+        "email": email, "reset_token": verified.json()["reset_token"], "new_password": "NewPassword123!",
+    })
+    assert reset.status_code == 200
+
+    replay = await client.post("/api/auth/reset-password", json={
+        "email": email, "token": link_token, "new_password": "AttackerPass123!",
+    })
+    assert replay.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_reset_token_claimed_once_even_if_read_twice(client, db_session, monkeypatch):
+    """Simulate two requests that both passed the lookup: only the first may change the password."""
+    from app.api.routes import auth
+
+    email = "race@example.com"
+    otp, _ = await _start_reset(client, db_session, email)
+    token = (await client.post("/api/auth/verify-reset-otp", json={"email": email, "otp": otp})).json()["reset_token"]
+
+    real = auth.run_in_threadpool
+    calls = {"n": 0}
+
+    async def hash_then_reuse(fn, *args, **kwargs):
+        # While the first request hashes, a second request with the same token arrives.
+        calls["n"] += 1
+        if calls["n"] == 1:
+            second = await client.post("/api/auth/reset-password", json={
+                "email": email, "reset_token": token, "new_password": "SecondPassword1!",
+            })
+            calls["second"] = second.status_code
+        return await real(fn, *args, **kwargs)
+
+    monkeypatch.setattr(auth, "run_in_threadpool", hash_then_reuse)
+    first = await client.post("/api/auth/reset-password", json={
+        "email": email, "reset_token": token, "new_password": "FirstPassword12!",
+    })
+    monkeypatch.setattr(auth, "run_in_threadpool", real)
+    assert sorted([first.status_code, calls["second"]]) == [200, 400]
+
+
+@pytest.mark.asyncio
+async def test_otp_attempts_counted_in_the_database(client, db_session):
+    from sqlalchemy import select
+    from app.models.password_reset import PasswordResetOTP
+
+    email = "count@example.com"
+    otp, _ = await _start_reset(client, db_session, email)
+    wrong = "000000" if otp != "000000" else "111111"
+    for _ in range(2):
+        await client.post("/api/auth/verify-reset-otp", json={"email": email, "otp": wrong})
+    db_session.expire_all()
+    record = (await db_session.execute(select(PasswordResetOTP).where(PasswordResetOTP.email == email))).scalars().first()
+    assert record.attempt_count == 2

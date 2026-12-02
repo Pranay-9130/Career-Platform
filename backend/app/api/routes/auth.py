@@ -975,10 +975,20 @@ async def verify_reset_otp(
     # Verify OTP hash
     provided_hash = hashlib.sha256(req.otp.encode("utf-8")).hexdigest()
     if provided_hash != otp_record.otp_hash:
-        otp_record.attempt_count += 1
-        remaining = otp_record.max_attempts - otp_record.attempt_count
+        # Increment in SQL so parallel guesses cannot overwrite each other's count.
+        new_count = (await db.execute(
+            update(PasswordResetOTP)
+            .where(PasswordResetOTP.id == otp_record.id)
+            .values(attempt_count=PasswordResetOTP.attempt_count + 1)
+            .returning(PasswordResetOTP.attempt_count)
+        )).scalar_one()
+        remaining = otp_record.max_attempts - new_count
         if remaining <= 0:
-            otp_record.invalidated_at = now_utc
+            await db.execute(
+                update(PasswordResetOTP)
+                .where(PasswordResetOTP.id == otp_record.id)
+                .values(invalidated_at=now_utc)
+            )
             await db.commit()
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -1159,6 +1169,37 @@ async def reset_password(
             detail="The password reset token is invalid, expired, or has already been used.",
         )
 
+    # Claim the token in one conditional UPDATE, so two requests that both passed the
+    # lookup above cannot both change the password.
+    if matched_otp_record:
+        claimed = await db.execute(
+            update(PasswordResetOTP)
+            .where(
+                PasswordResetOTP.id == matched_otp_record.id,
+                PasswordResetOTP.is_used == False,
+                PasswordResetOTP.invalidated_at.is_(None),
+            )
+            .values(is_used=True, used_at=now_utc, invalidated_at=now_utc)
+            .returning(PasswordResetOTP.id)
+        )
+    else:
+        claimed = await db.execute(
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.id == matched_token_record.id,
+                PasswordResetToken.invalidated_at.is_(None),
+            )
+            .values(invalidated_at=now_utc)
+            .returning(PasswordResetToken.id)
+        )
+    if claimed.scalar_one_or_none() is None:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The password reset token is invalid, expired, or has already been used.",
+        )
+    await db.commit()
+
     # 3. Fetch user and update password
     user_query = await db.execute(
         select(User).where(User.id == target_user_id)
@@ -1188,6 +1229,13 @@ async def reset_password(
 
     if matched_token_record:
         matched_token_record.invalidated_at = now_utc
+
+    # Invalidate every emailed reset link for this user too
+    await db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.invalidated_at.is_(None))
+        .values(invalidated_at=now_utc)
+    )
 
     # Invalidate all remaining OTPs for this email
     await db.execute(
