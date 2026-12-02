@@ -107,10 +107,17 @@ async def _compute_project_facets(db: AsyncSession) -> ProjectFacets:
     return facets
 
 
+# First path segments of fixed routes under /api/projects; a slug equal to one of
+# these would be shadowed by that route and the project page could never load.
+RESERVED_PROJECT_SLUGS = {"facets", "bookmarks", "my", "images", "submit", "upload", "new"}
+
+
 def _generate_slug(title: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9\s-]", "", title).strip().lower()
-    slug = re.sub(r"[\s-]+", "-", cleaned).strip("-")
-    return slug or "project"
+    slug = re.sub(r"[\s-]+", "-", cleaned).strip("-") or "project"
+    if slug in RESERVED_PROJECT_SLUGS:
+        slug = f"{slug}-project"
+    return slug
 
 
 def _map_project_to_read(

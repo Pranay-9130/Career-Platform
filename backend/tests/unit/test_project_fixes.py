@@ -133,3 +133,18 @@ async def test_owner_views_do_not_count_and_others_count_once(client, db_session
     db_session.expire_all()
     project = (await db_session.execute(select(Project).where(Project.slug == slug))).scalar_one()
     assert project.views_count == 1
+
+
+@pytest.mark.parametrize("title", ["Facets", "Bookmarks", "My", "Images"])
+def test_slugs_never_collide_with_fixed_project_routes(title):
+    from app.api.routes.projects import _generate_slug
+
+    assert _generate_slug(title) not in {"facets", "bookmarks", "my", "images"}
+
+
+@pytest.mark.asyncio
+async def test_project_titled_facets_is_reachable(client, db_session):
+    owner = await _user(db_session, "facets@school.edu")
+    slug = await _published_project(client, db_session, owner, title="Facets")
+    resp = await client.get(f"/api/projects/{slug}")
+    assert resp.status_code == 200 and resp.json()["title"] == "Facets"
