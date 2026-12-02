@@ -91,3 +91,31 @@ async def test_roadmap_stage_status_is_persisted(client, db_session, monkeypatch
     assert stored.roadmap_progress[1]["status"] == "completed"
     assert stored.roadmap_progress[0]["status"] == "pending"
 
+
+@pytest.mark.asyncio
+async def test_saving_target_role_keeps_learning_progress(client, db_session):
+    from app.models.skill_intelligence import StudentTargetRole
+
+    student = await _user(db_session, "target@test.com")
+    db_session.add(StudentTargetRole(
+        user_id=student.id,
+        target_role="Backend Developer",
+        experience_level="Student / Entry Level",
+        preferences={
+            "resource_progress": {"https://docs.test/a": {"status": "completed"}},
+            "previous_match_percentage": 40.0,
+            "current_match_percentage": 55.0,
+        },
+    ))
+    await db_session.commit()
+
+    resp = await client.put(
+        "/api/skill-intelligence/target-role",
+        json={"target_role": "Data Analyst", "preferences": {"work_mode": "remote"}},
+        headers=_auth(student),
+    )
+    assert resp.status_code == 200
+    prefs = resp.json()["preferences"]
+    assert prefs["work_mode"] == "remote"
+    assert prefs["resource_progress"] == {"https://docs.test/a": {"status": "completed"}}
+    assert prefs["current_match_percentage"] == 55.0

@@ -113,7 +113,8 @@ async def set_target_role_preference(
     if pref:
         pref.target_role = payload.target_role.strip()
         pref.experience_level = payload.experience_level.strip()
-        pref.preferences = payload.preferences
+        # Merge so stored learning progress and fit history survive a role change.
+        pref.preferences = {**(pref.preferences or {}), **payload.preferences}
     else:
         pref = StudentTargetRole(
             user_id=current_user.id,
