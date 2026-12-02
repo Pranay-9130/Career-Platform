@@ -53,11 +53,24 @@ from app.api.dependencies.auth import (
     register_active_session,
     invalidate_session_cache,
 )
-from app.core.rate_limiter import auth_rate_limiter
+from app.core.rate_limiter import auth_rate_limiter, account_rate_limiter
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Accounts"])
 REFRESH_COOKIE_NAME = "career_platform_refresh"
 logger = logging.getLogger(__name__)
+_DUMMY_PASSWORD_HASH: str | None = None
+
+
+def _dummy_password_hash() -> str:
+    """A throwaway bcrypt hash so unknown emails cost the same time as real ones."""
+    global _DUMMY_PASSWORD_HASH
+    if _DUMMY_PASSWORD_HASH is None:
+        _DUMMY_PASSWORD_HASH = get_password_hash(secrets.token_urlsafe(16))
+    return _DUMMY_PASSWORD_HASH
+
+
+def _is_production() -> bool:
+    return settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release"}
 
 
 def login_database_unavailable() -> HTTPException:
@@ -254,6 +267,7 @@ async def login_user(
     """
     t0 = time.perf_counter()
     normalized_email = credentials.email.strip().lower()
+    account_rate_limiter.check_key(f"login:{normalized_email}")
     using_admin_username = normalized_email == settings.ADMIN_USERNAME.strip().lower()
 
     t_lookup_start = time.perf_counter()
@@ -369,9 +383,14 @@ async def login_user(
         t_lookup_ms = round((time.perf_counter() - t_lookup_start) * 1000, 2)
         
         t_pw_start = time.perf_counter()
-        password_valid = bool(user) and await run_in_threadpool(
-            verify_password, credentials.password, user.hashed_password
+        # Always run one bcrypt check so response time does not reveal
+        # whether the email is registered.
+        password_valid = await run_in_threadpool(
+            verify_password,
+            credentials.password,
+            user.hashed_password if user else _dummy_password_hash(),
         )
+        password_valid = bool(user) and password_valid
         t_pw_ms = round((time.perf_counter() - t_pw_start) * 1000, 2)
         if user:
             candidate_timings.append({
@@ -415,13 +434,16 @@ async def login_user(
         "refresh_session_and_commit_ms": t_session_ms,
         "total_login_ms": t_total_ms,
     }
-    response.headers["X-Login-Breakdown"] = json.dumps(timings)
-    response.headers["Server-Timing"] = (
-        f"lookup;dur={t_lookup_ms}, "
-        f"bcrypt;dur={t_pw_ms}, "
-        f"session;dur={t_session_ms}, "
-        f"total;dur={t_total_ms}"
-    )
+    if not _is_production():
+        # Diagnostic timings only outside production: they help profile login
+        # latency but would otherwise leak per-step timing to any caller.
+        response.headers["X-Login-Breakdown"] = json.dumps(timings)
+        response.headers["Server-Timing"] = (
+            f"lookup;dur={t_lookup_ms}, "
+            f"bcrypt;dur={t_pw_ms}, "
+            f"session;dur={t_session_ms}, "
+            f"total;dur={t_total_ms}"
+        )
     logger.info("Login timing breakdown: %s", timings)
 
     return AuthResponse(
@@ -574,14 +596,6 @@ async def google_auth(
             )
         await db.refresh(user)
 
-    # Issue access token
-    access_token = create_access_token(
-        data={
-            "sub": str(user.id),
-            "email": user.email,
-            "role": user.role.value,
-        }
-    )
     access_token = await set_refresh_cookie(response, user, db)
 
     return AuthResponse(
@@ -723,6 +737,7 @@ async def forgot_password(
     To prevent account enumeration, always responds with a generic confirmation message.
     """
     normalized_email = req.email.strip().lower()
+    account_rate_limiter.check_key(f"reset:{normalized_email}")
 
     user_query = await db.execute(
         select(User).where(User.email == normalized_email)
@@ -796,7 +811,7 @@ async def forgot_password(
             await db.commit()
         else:
             await db.rollback()
-            logger.error("[AUTH] Failed to dispatch password reset OTP email for %s", normalized_email)
+            logger.error("[AUTH] Failed to dispatch password reset OTP email")
 
     return ForgotPasswordResponse(
         success=True,
@@ -822,6 +837,7 @@ async def verify_reset_otp(
     Returns a short-lived single-purpose reset token upon verification.
     """
     normalized_email = req.email.strip().lower()
+    account_rate_limiter.check_key(f"otp:{normalized_email}")
     now_utc = datetime.now(timezone.utc)
 
     # Find the most recent active OTP record for this email

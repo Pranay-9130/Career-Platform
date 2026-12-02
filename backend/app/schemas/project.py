@@ -1,7 +1,29 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.core.profile_links import normalize_profile_url
+
+# Fields rendered as clickable links. Only http(s) is accepted so a stored
+# "javascript:" URL can never run in a visitor's or reviewer's browser.
+_LINK_FIELDS = ("github_url", "live_demo_url", "video_demo_url")
+
+
+def _require_http_link(value: Optional[str]) -> Optional[str]:
+    if value is None or not str(value).strip():
+        return None
+    normalized = normalize_profile_url(str(value))
+    if normalized is None:
+        raise ValueError("Links must be valid http:// or https:// URLs.")
+    return normalized
+
+
+def _drop_unsafe_link(value: Optional[str]) -> Optional[str]:
+    if value is None or not str(value).strip():
+        return None
+    return normalize_profile_url(str(value))
+
 
 class ProjectBase(BaseModel):
     title: str = Field(..., min_length=3, max_length=200)
@@ -14,6 +36,11 @@ class ProjectBase(BaseModel):
     github_url: Optional[str] = None
     live_demo_url: Optional[str] = None
     video_demo_url: Optional[str] = None
+
+    @field_validator(*_LINK_FIELDS)
+    @classmethod
+    def validate_links(cls, value):
+        return _require_http_link(value)
 
 class ProjectRead(ProjectBase):
     id: UUID
@@ -33,6 +60,13 @@ class ProjectRead(ProjectBase):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+    # Rows saved before link validation existed may hold unsafe values:
+    # strip them on the way out instead of failing the response.
+    @field_validator(*_LINK_FIELDS)
+    @classmethod
+    def validate_links(cls, value):
+        return _drop_unsafe_link(value)
 
 class BookmarkToggleResponse(BaseModel):
     project_id: UUID
@@ -111,6 +145,11 @@ class ProjectUpdate(BaseModel):
     zip_file_size_bytes: Optional[int] = None
     reviewer_notes: Optional[str] = None
     status: Optional[str] = Field(None, pattern="^(Draft|Submitted)$")
+
+    @field_validator(*_LINK_FIELDS)
+    @classmethod
+    def validate_links(cls, value):
+        return _require_http_link(value)
 
 class ProjectDetailRead(ProjectRead):
     problem_statement: str

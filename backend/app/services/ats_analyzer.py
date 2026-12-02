@@ -188,8 +188,8 @@ async def _gemini_analysis(resume_text: str, job_description: str) -> Dict[str, 
     """
     Calls Google Gemini REST API with structured prompt expecting valid JSON.
     """
-    model = settings.GEMINI_MODEL or "gemini-1.5-pro"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.GEMINI_API_KEY}"
+    model = settings.GEMINI_MODEL or "gemini-2.5-flash"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     system_instruction = (
         "You are an expert enterprise ATS (Applicant Tracking System) parser and principal engineering hiring manager. "
@@ -235,7 +235,7 @@ async def _gemini_analysis(resume_text: str, job_description: str) -> Dict[str, 
     }
 
     async with httpx.AsyncClient(timeout=25.0) as client:
-        resp = await client.post(url, json=payload)
+        resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
         resp.raise_for_status()
         data = resp.json()
 
@@ -399,8 +399,8 @@ async def _gemini_health_analysis(resume_text: str) -> Dict[str, Any]:
     """
     Calls Google Gemini REST API with structured prompt for Resume Health Check.
     """
-    model = settings.GEMINI_MODEL or "gemini-1.5-pro"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.GEMINI_API_KEY}"
+    model = settings.GEMINI_MODEL or "gemini-2.5-flash"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     system_instruction = (
         "You are an expert enterprise resume reviewer, executive technical recruiter, and ATS compliance specialist. "
@@ -499,7 +499,7 @@ async def _gemini_health_analysis(resume_text: str) -> Dict[str, Any]:
     }
 
     async with httpx.AsyncClient(timeout=25.0) as client:
-        resp = await client.post(url, json=payload)
+        resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
         resp.raise_for_status()
         data = resp.json()
 

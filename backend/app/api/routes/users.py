@@ -954,23 +954,31 @@ async def get_public_profile(
         except (ValueError, AttributeError):
             pass
 
-    # 3. Fallback: check if User exists by email prefix or exact email
-    if not profile:
+    # 3. Fallback: email local part (the part before "@"). Full email addresses
+    # are never accepted here, so this public endpoint cannot be used to test
+    # whether an address is registered. LIKE wildcards are escaped, and an
+    # ambiguous prefix shared by several accounts resolves to nothing.
+    if not profile and "@" not in clean_identifier:
         u_stmt = select(User).where(
-            or_(
-                func.lower(User.email).startswith(clean_identifier.lower() + "@"),
-                func.lower(User.email) == clean_identifier.lower(),
-            )
-        )
-        u = (await db.execute(u_stmt)).scalar_one_or_none()
-        if u:
-            profile = await get_or_create_user_profile(u, db)
+            func.lower(User.email).startswith(clean_identifier.lower() + "@", autoescape=True)
+        ).limit(2)
+        matches = (await db.execute(u_stmt)).scalars().all()
+        if len(matches) == 1:
+            profile = await get_or_create_user_profile(matches[0], db)
 
-    # 4. Fallback: check by full name matching (alphanumeric normalized)
+    # 4. Fallback: check by full name matching (alphanumeric normalized).
+    # Narrow candidates in SQL first instead of loading every user per request.
     if not profile:
         normalized_target = re.sub(r"[^a-z0-9]", "", clean_identifier.lower())
         if len(normalized_target) >= 3:
-            all_users_stmt = select(User).where(User.is_active.is_(True))
+            all_users_stmt = (
+                select(User)
+                .where(
+                    User.is_active.is_(True),
+                    func.lower(User.full_name).startswith(normalized_target[0], autoescape=True),
+                )
+                .limit(500)
+            )
             all_users = (await db.execute(all_users_stmt)).scalars().all()
             for cand in all_users:
                 cand_name = re.sub(r"[^a-z0-9]", "", (cand.full_name or "").lower())

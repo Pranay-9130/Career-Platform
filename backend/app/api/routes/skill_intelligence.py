@@ -3,6 +3,7 @@ from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, status
 from sqlalchemy import select, func, desc, delete, and_
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_active_user
@@ -384,7 +385,7 @@ async def extract_skills_from_pdf_upload(
             detail="Invalid file format. Please upload a valid .pdf file.",
         )
 
-    content = await file.read()
+    content = await file.read(10 * 1024 * 1024 + 1)
     file_size = len(content)
     logger.info(
         "PDF upload received for skill extraction: filename=%s, content_type=%s, bytes=%d, user_id=%s",
@@ -401,7 +402,7 @@ async def extract_skills_from_pdf_upload(
         )
 
     try:
-        pdf_text = extract_text_from_pdf(content)
+        pdf_text = await run_in_threadpool(extract_text_from_pdf, content)
     except ValueError as ve:
         logger.warning("PDF extraction user error: filename=%s, error=%s", file.filename, ve)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))

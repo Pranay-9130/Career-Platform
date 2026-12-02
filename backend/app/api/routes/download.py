@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import FileResponse, RedirectResponse
+from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/download", tags=["App Downloads"])
 
@@ -34,6 +35,25 @@ def resolve_apk_path() -> Optional[Path]:
             if candidate.exists() and candidate.is_file() and candidate.stat().st_size > 10 * 1024 * 1024:
                 return candidate
     return None
+
+
+_APK_HASH_CACHE: dict = {}
+
+
+def _sha256_file(path: Path) -> str:
+    """Hash in chunks; cached per (path, size, mtime) so the APK is read once."""
+    stat = path.stat()
+    key = (str(path), stat.st_size, stat.st_mtime)
+    cached = _APK_HASH_CACHE.get(key)
+    if cached:
+        return cached
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    _APK_HASH_CACHE.clear()
+    _APK_HASH_CACHE[key] = digest.hexdigest()
+    return _APK_HASH_CACHE[key]
 
 
 @router.get("/android-apk")
@@ -74,9 +94,8 @@ async def get_app_info():
     sha256_hash = OFFICIAL_APK_SHA256
     if apk_path and apk_path.exists():
         try:
-            with open(apk_path, "rb") as f:
-                sha256_hash = hashlib.sha256(f.read()).hexdigest()
-        except Exception:
+            sha256_hash = await run_in_threadpool(_sha256_file, apk_path)
+        except OSError:
             pass
 
     return {

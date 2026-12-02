@@ -49,6 +49,18 @@ from app.api.dependencies import get_optional_current_user, get_current_active_u
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
+
+async def _ensure_archive_owned(storage_key: str, owner_id, db: AsyncSession) -> None:
+    """Only let a project reference a source archive its owner uploaded."""
+    archive_owner = (await db.execute(
+        select(StoredArchive.owner_id).where(StoredArchive.storage_key == storage_key)
+    )).scalar_one_or_none()
+    if archive_owner is None or archive_owner != owner_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The referenced source archive was not found for this account.",
+        )
+
 # In-memory 60s cache for public project catalog facets to eliminate redundant full table scans
 _PROJECT_FACETS_CACHE: Dict[str, Any] = {"expires_at": 0.0, "data": None}
 _PROJECT_FACETS_CACHE_TTL = 60.0
@@ -953,6 +965,9 @@ async def create_project(
                 detail="At least one deliverable (Live Demo URL, GitHub repository URL, or uploaded ZIP source archive) is mandatory.",
             )
 
+    if payload.zip_storage_key:
+        await _ensure_archive_owned(payload.zip_storage_key, current_user.id, db)
+
     screenshots_json = [s.model_dump() for s in payload.screenshots]
     contributors_json = [c.model_dump() for c in payload.contributors]
 
@@ -1068,9 +1083,10 @@ async def update_project(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="A cover image is mandatory when submitting a project for review.",
             )
-        target_github = payload.github_url if payload.github_url is not None else project.github_url
-        target_zip = payload.zip_storage_key if payload.zip_storage_key is not None else project.zip_storage_key
-        target_demo = payload.live_demo_url if payload.live_demo_url is not None else project.live_demo_url
+        sent = payload.model_fields_set
+        target_github = payload.github_url if "github_url" in sent else project.github_url
+        target_zip = payload.zip_storage_key if "zip_storage_key" in sent else project.zip_storage_key
+        target_demo = payload.live_demo_url if "live_demo_url" in sent else project.live_demo_url
         has_deliverable = bool(
             (target_github and str(target_github).strip())
             or (target_zip and str(target_zip).strip())
@@ -1083,6 +1099,14 @@ async def update_project(
             )
 
     update_dict = payload.model_dump(exclude_unset=True)
+
+    # Reviewer notes belong to moderators; owners must not write them.
+    if current_user.role != UserRole.ADMIN:
+        update_dict.pop("reviewer_notes", None)
+
+    new_key = update_dict.get("zip_storage_key")
+    if new_key and new_key != project.zip_storage_key and current_user.role != UserRole.ADMIN:
+        await _ensure_archive_owned(new_key, current_user.id, db)
 
     if "screenshots" in update_dict and payload.screenshots is not None:
         project.screenshots = [s.model_dump() for s in payload.screenshots]
