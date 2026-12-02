@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
@@ -47,6 +47,12 @@ class ResetPasswordRequest(BaseModel):
         if len(v) < 8:
             raise ValueError("Password must be at least 8 characters long.")
         return v
+
+    @model_validator(mode="after")
+    def require_a_token(self):
+        if not (self.reset_token or self.token):
+            raise ValueError("Password reset token is required.")
+        return self
 
     @property
     def effective_token(self) -> str:
