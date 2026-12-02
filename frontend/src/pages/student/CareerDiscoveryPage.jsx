@@ -1166,9 +1166,9 @@ export default function CareerDiscoveryPage() {
                   onChange={(e) => setLearningPrefs({ ...learningPrefs, weekly_hours: e.target.value })}
                   className="w-full mt-1 px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-brand-primary bg-white"
                 >
-                  <option value="5-10 hrs">5–10 hours / week (Balanced with college exams)</option>
-                  <option value="10-15 hrs">10–15 hours / week (Recommended for rapid growth)</option>
-                  <option value="15-25 hrs">15–25 hours / week (Intensive placement boot)</option>
+                  <option value="5-10 hrs">5-10 hours / week (Balanced with college exams)</option>
+                  <option value="10-15 hrs">10-15 hours / week (Recommended for rapid growth)</option>
+                  <option value="15-25 hrs">15-25 hours / week (Intensive placement boot)</option>
                 </select>
               </div>
             </div>

@@ -386,7 +386,7 @@ export default function MarksCalculator() {
                   <p className="text-xs text-slate-500 font-medium">Marks Gap</p>
                   <p className="text-xl font-bold text-slate-900 mt-0.5">
                     {singleValidationError
-                      ? '—'
+                      ? '-'
                       : Math.max(0, maxNum - obtainedNum)}
                   </p>
                   <p className="text-[11px] text-slate-400">Marks lost from total</p>
@@ -394,7 +394,7 @@ export default function MarksCalculator() {
                 <div className="p-4 bg-white rounded-xl border border-slate-100 shadow-xs">
                   <p className="text-xs text-slate-500 font-medium">Approx. CGPA</p>
                   <p className="text-xl font-bold text-brand-primary mt-0.5">
-                    {singleValidationError ? '—' : singleCgpaEq}{' '}
+                    {singleValidationError ? '-' : singleCgpaEq}{' '}
                     <span className="text-xs font-normal text-slate-500">/ 10</span>
                   </p>
                   <p className="text-[11px] text-slate-400">9.5x scale (capped at 10.0)</p>
@@ -546,7 +546,7 @@ export default function MarksCalculator() {
                 <div className="p-3 bg-white rounded-xl border border-slate-100 flex items-center justify-between text-xs">
                   <span className="text-slate-500">Subject Average:</span>
                   <span className="font-bold text-slate-800">
-                    {multiSubjectErrors ? '—' : `${multiAverage.toFixed(1)} / subject`}
+                    {multiSubjectErrors ? '-' : `${multiAverage.toFixed(1)} / subject`}
                   </span>
                 </div>
 

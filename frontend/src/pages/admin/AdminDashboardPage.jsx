@@ -1671,7 +1671,7 @@ export default function AdminDashboardPage() {
                 Upload Resume Templates
               </h3>
               <p className="text-xs text-blue-100 leading-relaxed">
-                Directly upload resume template files (.pdf, .docx, .doc, image). They will <strong>automatically publish to the student portal</strong> with real document preview and direct candidate download — <em>no manual form entry required!</em>
+                Directly upload resume template files (.pdf, .docx, .doc, image). They will <strong>automatically publish to the student portal</strong> with real document preview and direct candidate download, <em>no manual form entry required!</em>
               </p>
             </div>
 
@@ -2556,7 +2556,7 @@ export default function AdminDashboardPage() {
                 )}
 
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Specify required professional experience (e.g. Fresher, 3–5 Years, or 3+ Years) or leave Not Specified.
+                  Specify required professional experience (e.g. Fresher, 3-5 Years, or 3+ Years) or leave Not Specified.
                 </p>
               </div>
 

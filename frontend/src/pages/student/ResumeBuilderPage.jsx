@@ -849,7 +849,7 @@ export default function ResumeBuilderPage() {
                   <span className="text-[11px] text-slate-400">{summary.length} characters</span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Highlight your core technical strengths, relevant domain focus, and quantifiable achievements in 2–3
+                  Highlight your core technical strengths, relevant domain focus, and quantifiable achievements in 2-3
                   lines.
                 </p>
                 <textarea
@@ -1344,11 +1344,11 @@ export default function ResumeBuilderPage() {
                       <div className="flex justify-between items-baseline text-[11px]">
                         <div>
                           <span className="font-bold text-slate-900">{exp.role || 'Role'}</span>
-                          <span className="text-slate-600 font-medium"> — {exp.company || 'Company'}</span>
+                          <span className="text-slate-600 font-medium">, {exp.company || 'Company'}</span>
                           {exp.location && <span className="text-slate-500 italic"> ({exp.location})</span>}
                         </div>
                         <span className="text-slate-600 font-medium">
-                          {exp.start_date} {exp.start_date && exp.end_date ? '–' : ''} {exp.end_date}
+                          {exp.start_date} {exp.start_date && exp.end_date ? '-' : ''} {exp.end_date}
                         </span>
                       </div>
                       <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-700">

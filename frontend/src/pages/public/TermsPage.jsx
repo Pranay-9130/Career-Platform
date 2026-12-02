@@ -189,7 +189,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 sm:py-12">
       <SEO
-        title="Terms of Service — AspirePath"
+        title="Terms of Service | AspirePath"
         description="Review the Terms of Service for AspirePath, outlining user accounts, intellectual property, proof-of-work guidelines, and placement disclaimers."
       />
 

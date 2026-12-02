@@ -153,7 +153,7 @@ export default function CareerGuidanceWelcomeModal({
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-blue-600 shrink-0" />
             <span className="font-semibold text-slate-800">
-              Estimated duration: <span className="text-blue-700 font-bold">3–5 minutes</span>
+              Estimated duration: <span className="text-blue-700 font-bold">3-5 minutes</span>
             </span>
           </div>
           <div className="flex items-center gap-2">

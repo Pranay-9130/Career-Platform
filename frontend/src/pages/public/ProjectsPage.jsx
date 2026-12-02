@@ -41,7 +41,7 @@ const SORT_OPTIONS = [
   { value: 'popular', label: 'Most Popular' },
   { value: 'stars', label: 'Highest Rated' },
   { value: 'bookmarks', label: 'Most Bookmarked' },
-  { value: 'title', label: 'Title (A — Z)' },
+  { value: 'title', label: 'Title (A to Z)' },
 ];
 
 export default function ProjectsPage() {

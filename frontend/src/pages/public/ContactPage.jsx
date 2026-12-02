@@ -105,7 +105,7 @@ export default function ContactPage() {
   const faqs = [
     {
       q: 'Is the Student Career Platform free for students?',
-      a: 'Yes. All core student features — including project discovery, submission, portfolio showcase, ATS resume builder, and job search — are 100% free for students worldwide.',
+      a: 'Yes. All core student features, including project discovery, submission, portfolio showcase, ATS resume builder, and job search, are 100% free for students worldwide.',
     },
     {
       q: 'Do I need prior GitHub or cloud deployment experience to submit a project?',

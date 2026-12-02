@@ -1734,7 +1734,7 @@ export default function ProjectSubmissionPage() {
                         <span className="truncate">
                           Verified Package: <strong>{formData.zip_filename}</strong> ({Math.round(formData.zip_file_size_bytes / 1024)} KB)
                           {formData.zip_ignored_files_count > 0 && (
-                            <span> — removed {formData.zip_ignored_files_count} generated files</span>
+                            <span>, removed {formData.zip_ignored_files_count} generated files</span>
                           )}
                         </span>
                       </div>

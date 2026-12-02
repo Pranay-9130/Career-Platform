@@ -331,7 +331,7 @@ export default function DesignSystemShowcasePage() {
             checks for security compliance, project ZIP integrity, and clear documentation.
           </p>
           <div className="p-3 bg-brand-veryLight rounded-lg border border-brand-border text-xs text-brand-primary">
-            ✓ Estimated review turnaround: 24–48 hours.
+            ✓ Estimated review turnaround: 24-48 hours.
           </div>
         </div>
       </Modal>

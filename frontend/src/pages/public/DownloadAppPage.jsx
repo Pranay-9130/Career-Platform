@@ -196,7 +196,7 @@ export default function DownloadAppPage() {
               </div>
 
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                From Your First Project to Your First Job – <span className="text-brand-primary">Now on Android.</span>
+                From Your First Project to Your First Job - <span className="text-brand-primary">Now on Android.</span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">

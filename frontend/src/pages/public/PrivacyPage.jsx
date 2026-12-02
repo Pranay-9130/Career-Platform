@@ -178,7 +178,7 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 sm:py-12">
       <SEO
-        title="Privacy Policy — AspirePath"
+        title="Privacy Policy | AspirePath"
         description="Learn how AspirePath protects student data, career documents, resume parsing information, and external portfolio showcases."
       />
 

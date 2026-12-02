@@ -152,7 +152,7 @@ export default function AtsAnalyzerPage() {
 
       if (profile.university || profile.degree) {
         lines.push(
-          `\nEDUCATION\n${profile.degree || 'Degree'} — ${profile.university || 'University'}${
+          `\nEDUCATION\n${profile.degree || 'Degree'}, ${profile.university || 'University'}${
             profile.graduation_year ? ` (${profile.graduation_year})` : ''
           }`
         );

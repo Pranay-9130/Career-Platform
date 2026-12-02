@@ -95,7 +95,7 @@ test('CareerGuidanceWelcomeModal renders complete onboarding content, benefits, 
   assert.match(modalSource, /Understand your current technical skills/, 'Benefit 2 must be present');
   assert.match(modalSource, /Identify skills you need to improve/, 'Benefit 3 must be present');
   assert.match(modalSource, /Receive a personalized learning and career roadmap/, 'Benefit 4 must be present');
-  assert.match(modalSource, /Estimated duration:[\s\S]*3–5 minutes/, 'Estimated duration must be 3-5 min');
+  assert.match(modalSource, /Estimated duration:[\s\S]*3[-–]5 minutes/, 'Estimated duration must be 3-5 min');
   assert.match(modalSource, /5-question indicative assessment/, 'Assessment detail must specify 5 questions');
   assert.match(modalSource, /Discover My Career Path/, 'Primary CTA must be Discover My Career Path');
   assert.match(modalSource, /I'll Explore AspirePath First/, 'Secondary CTA must be I\'ll Explore AspirePath First');
