@@ -82,3 +82,10 @@ test('PublicFooter links Platform column to the core features including Placemen
   assert.match(footerSource, /to="\/templates"/, 'Footer must link to /templates');
   assert.doesNotMatch(footerSource, /\/download-app/, 'Footer must not contain /download-app link');
 });
+
+test('/placement-preparation is registered once, for the signed-in student page', () => {
+  const appSource = fs.readFileSync(path.join(__dirname, '../src/App.jsx'), 'utf8');
+  const routes = appSource.match(/path="\/placement-preparation"[^>]*>/g) || [];
+  assert.equal(routes.length, 1, 'a second route on the same path hides the student page');
+  assert.match(routes[0], /PlacementPrepLandingPage/);
+});

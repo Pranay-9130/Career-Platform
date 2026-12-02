@@ -154,7 +154,6 @@ export default function App() {
                 <Route path="/features/ats-analyzer" element={<PublicAtsAnalyzerPage />} />
                 <Route path="/features/skill-intelligence" element={<PublicSkillIntelligencePage />} />
                 <Route path="/features/resume-builder" element={<Navigate to="/templates" replace />} />
-                <Route path="/placement-preparation" element={<PublicPlacementPrepPage />} />
                 <Route path="/features/placement-preparation" element={<PublicPlacementPrepPage />} />
                 <Route path="/features/college-survival-kit" element={<PublicCollegeSurvivalKitPage />} />
 
