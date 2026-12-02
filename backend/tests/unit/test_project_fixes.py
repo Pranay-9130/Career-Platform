@@ -51,3 +51,62 @@ async def test_admin_edit_of_published_project_stays_published(client, db_sessio
     resp = await client.put(f"/api/projects/{slug}", json={"title": "Admin Typo Fix"}, headers=_auth(admin))
     assert resp.status_code == 200, resp.text
     assert resp.json()["status"] == "Published"
+
+
+async def _job(db_session):
+    from app.models.job import Job
+
+    job = Job(title="Backend Intern", company_name="Acme", location="Remote", work_mode="Remote",
+              apply_url="https://jobs.example.com/1")
+    db_session.add(job)
+    await db_session.commit()
+    await db_session.refresh(job)
+    return job
+
+
+@pytest.mark.asyncio
+async def test_applying_twice_to_one_job_returns_the_same_application(client, db_session):
+    student = await _user(db_session, "twice@school.edu")
+    job = await _job(db_session)
+    body = {"job_id": str(job.id), "company_name": "Acme", "position_title": "Backend Intern", "status": "Applied"}
+    first = await client.post("/api/applications", json=body, headers=_auth(student))
+    second = await client.post("/api/applications", json=body, headers=_auth(student))
+    assert first.status_code == 201
+    assert second.status_code in (200, 201)
+    assert second.json()["id"] == first.json()["id"]
+    listing = await client.get("/api/applications", headers=_auth(student))
+    items = listing.json()["items"] if isinstance(listing.json(), dict) else listing.json()
+    assert len([a for a in items if a.get("job_id") == str(job.id)]) == 1
+
+
+@pytest.mark.asyncio
+async def test_applying_to_a_missing_job_is_404_not_500(client, db_session):
+    student = await _user(db_session, "ghostjob@school.edu")
+    resp = await client.post(
+        "/api/applications",
+        json={"job_id": "00000000-0000-4000-8000-000000000000", "company_name": "X", "position_title": "Y", "status": "Applied"},
+        headers=_auth(student),
+    )
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_null_for_required_application_field_is_422_not_500(client, db_session):
+    student = await _user(db_session, "nullapp@school.edu")
+    created = await client.post(
+        "/api/applications",
+        json={"company_name": "Acme", "position_title": "Intern", "status": "Applied"},
+        headers=_auth(student),
+    )
+    app_id = created.json()["id"]
+    resp = await client.put(f"/api/applications/{app_id}", json={"company_name": None}, headers=_auth(student))
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_null_title_and_long_domain_on_project_update_are_422(client, db_session):
+    owner = await _user(db_session, "nullproj@school.edu")
+    created = await client.post("/api/projects", json=_project_payload(), headers=_auth(owner))
+    slug = created.json()["slug"]
+    assert (await client.put(f"/api/projects/{slug}", json={"title": None}, headers=_auth(owner))).status_code == 422
+    assert (await client.put(f"/api/projects/{slug}", json={"domain": "x" * 150}, headers=_auth(owner))).status_code == 422

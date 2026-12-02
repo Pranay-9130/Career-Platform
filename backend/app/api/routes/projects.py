@@ -46,6 +46,7 @@ from app.schemas.project import (
     ProjectCommentListResponse,
 )
 from app.api.dependencies import get_optional_current_user, get_current_active_user
+from app.api.routes.applications import reject_null_required
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -1099,6 +1100,7 @@ async def update_project(
             )
 
     update_dict = payload.model_dump(exclude_unset=True)
+    reject_null_required(Project, update_dict)
 
     # Reviewer notes belong to moderators; owners must not write them.
     if current_user.role != UserRole.ADMIN:
