@@ -78,3 +78,32 @@ test('storing a refresh result in the same session works', () => {
   assert.equal(authStorage.getToken(), 'tok-2');
   assert.equal(authStorage.isPersistent(), false);
 });
+
+const { readSessionChange } = await import('../src/services/authStorage.js');
+
+test('another tab logging out is seen as a sign-out here', () => {
+  freshWindow();
+  const change = readSessionChange({ key: 'career_platform_token', newValue: null }, 'tok-mine');
+  assert.equal(change.type, 'signed-out');
+});
+
+test('another tab signing in as someone else switches this tab too', () => {
+  const w = freshWindow();
+  w.localStorage.setItem('career_platform_token', 'tok-other');
+  w.localStorage.setItem('career_platform_user', JSON.stringify({ id: 'u2' }));
+  const change = readSessionChange({ key: 'career_platform_token', newValue: 'tok-other' }, 'tok-mine');
+  assert.equal(change.type, 'switched');
+  assert.equal(change.token, 'tok-other');
+  assert.deepEqual(change.user, { id: 'u2' });
+});
+
+test('unrelated storage keys and our own token are ignored', () => {
+  freshWindow();
+  assert.equal(readSessionChange({ key: 'theme', newValue: 'dark' }, 'tok').type, 'ignore');
+  assert.equal(readSessionChange({ key: 'career_platform_token', newValue: 'tok' }, 'tok').type, 'ignore');
+});
+
+test('storage cleared entirely in another tab counts as sign-out', () => {
+  freshWindow();
+  assert.equal(readSessionChange({ key: null, newValue: null }, 'tok').type, 'signed-out');
+});

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { authService } from '@/services/authService';
-import { authStorage, isTokenExpired } from '@/services/authStorage';
+import { authStorage, isTokenExpired, readSessionChange } from '@/services/authStorage';
 import { clearApiCache } from '@/services/api';
 import { isSessionRejection } from '@/services/authErrors';
 
@@ -86,6 +86,27 @@ export function AuthProvider({ children }) {
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, []);
+
+  // Follow logouts and account switches made in other tabs, so this tab never shows
+  // one account while sending another account's token.
+  useEffect(() => {
+    const handleStorage = (event) => {
+      const change = readSessionChange(event, token);
+      if (change.type === 'ignore') return;
+      clearApiCache();
+      if (change.type === 'signed-out') {
+        authStorage.bumpGeneration();
+        setToken(null);
+        setUser(null);
+      } else {
+        // Another tab refreshed the same account (same id) or signed in as someone else.
+        setToken(change.token);
+        setUser(change.user);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [token]);
 
   const login = useCallback((newToken, newUser) => {
     authService.setToken(newToken);

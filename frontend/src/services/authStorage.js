@@ -37,6 +37,24 @@ export const isTokenExpired = (token) => {
   }
 };
 
+/**
+ * Turn a `storage` event (fired when another tab changes localStorage) into what
+ * this tab should do: follow a sign-out, follow an account switch, or nothing.
+ */
+export const readSessionChange = (event, currentToken) => {
+  if (event?.key !== null && event?.key !== TOKEN_KEY) return { type: 'ignore' };
+  const latest = event.key === null
+    ? safely(null, () => window.localStorage.getItem(TOKEN_KEY))
+    : event.newValue;
+  if (!latest) return { type: 'signed-out' };
+  if (latest === currentToken) return { type: 'ignore' };
+  const user = safely(null, () => {
+    const raw = window.localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  });
+  return { type: 'switched', token: latest, user };
+};
+
 export const authStorage = {
   getToken() {
     return safely(null, () =>
