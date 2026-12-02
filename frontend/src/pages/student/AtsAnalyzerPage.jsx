@@ -486,14 +486,14 @@ export default function AtsAnalyzerPage() {
             }}
             className={`p-5 rounded-3xl border-2 text-left transition-all relative overflow-hidden flex items-start gap-4 ${
               analysisMode === 'job_match'
-                ? 'border-indigo-600 bg-indigo-50/80 shadow-sm ring-1 ring-indigo-500/20'
+                ? 'border-blue-600 bg-blue-50/80 shadow-sm ring-1 ring-blue-500/20'
                 : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
             }`}
           >
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
                 analysisMode === 'job_match'
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-blue-600 text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600'
               }`}
             >
@@ -503,12 +503,12 @@ export default function AtsAnalyzerPage() {
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
                   <span>Match a job description</span>
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
                     Job post needed
                   </span>
                 </h3>
                 {analysisMode === 'job_match' && (
-                  <CheckCircle2 className="w-5 h-5 text-indigo-600 shrink-0" />
+                  <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
                 )}
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
@@ -817,7 +817,7 @@ export default function AtsAnalyzerPage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                    <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs">
                       2
                     </div>
                     <div>
@@ -844,7 +844,7 @@ export default function AtsAnalyzerPage() {
                     value={pastedJobDescription}
                     onChange={(e) => setPastedJobDescription(e.target.value)}
                     placeholder="Paste the target job description, responsibilities, and requirements here..."
-                    className="w-full text-xs p-3.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono leading-relaxed"
+                    className="w-full text-xs p-3.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono leading-relaxed"
                   />
                   <div className="flex justify-between items-center text-[11px] text-slate-400">
                     <span>Paste any external or target job spec</span>
@@ -885,7 +885,7 @@ export default function AtsAnalyzerPage() {
               disabled={isAnalyzeDisabled}
               className={`w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl text-white font-bold text-sm shadow-md hover:shadow-lg hover:opacity-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-98 ${
                 analysisMode === 'health_check'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 shadow-blue-500/20'
+                  ? 'bg-brand-primary shadow-blue-500/20'
                   : 'bg-gradient-to-r from-brand-primary to-brand-cyan shadow-teal-500/20'
               }`}
             >
@@ -1061,7 +1061,7 @@ export default function AtsAnalyzerPage() {
                 </div>
 
                 {/* 2. Executive Summary & Disclaimer Banner */}
-                <div className="bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white rounded-3xl border border-blue-200 p-6 space-y-3 shadow-xs">
+                <div className="bg-gradient-to-r from-blue-50/90 via-blue-50/50 to-white rounded-3xl border border-blue-200 p-6 space-y-3 shadow-xs">
                   <div className="flex items-start gap-3">
                     <Info className="w-5 h-5 text-brand-primary shrink-0 mt-0.5" />
                     <div className="space-y-1">

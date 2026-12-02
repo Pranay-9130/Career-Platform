@@ -326,7 +326,7 @@ export default function ProfilePage() {
       </div>
 
       {/* 2. Profile Completeness Progress Meter */}
-      <div className="p-5 bg-gradient-to-r from-blue-900 to-brand-primary rounded-2xl text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-5 bg-blue-900 rounded-2xl text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-cyan-300" />

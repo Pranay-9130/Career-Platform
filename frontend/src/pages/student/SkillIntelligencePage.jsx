@@ -1008,7 +1008,7 @@ export default function SkillIntelligencePage() {
                 {/* Score Breakdown Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Overall Role Match */}
-                  <div className="p-5 bg-gradient-to-br from-blue-50 to-indigo-50/60 rounded-2xl border border-blue-200/80 space-y-2">
+                  <div className="p-5 bg-blue-50 rounded-2xl border border-blue-200/80 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-600">Match score</span>
                       <Award className="w-4 h-4 text-brand-primary" />
@@ -1338,7 +1338,7 @@ export default function SkillIntelligencePage() {
               </div>
 
               {/* Quick Navigation Callout */}
-              <div className="p-6 bg-gradient-to-r from-blue-900 to-brand-primary rounded-3xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-6 bg-blue-900 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h4 className="text-base font-bold font-display text-white">Ready to close your remaining skill gaps?</h4>
                   <p className="text-xs text-blue-100 max-w-xl">
@@ -2082,7 +2082,7 @@ export default function SkillIntelligencePage() {
             <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 space-y-4">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-primary to-blue-700 text-white flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-2xl bg-brand-primary text-white flex items-center justify-center">
                     <BrainCircuit className="w-5 h-5 text-cyan-300" />
                   </div>
                   <div>
@@ -2131,7 +2131,7 @@ export default function SkillIntelligencePage() {
                         <div
                           className={`max-w-[82%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 ${
                             isUser
-                              ? 'bg-gradient-to-r from-brand-primary to-blue-600 text-white rounded-br-xs shadow-xs'
+                              ? 'bg-brand-primary text-white rounded-br-xs shadow-xs'
                               : 'bg-white border border-slate-200 text-brand-text rounded-bl-xs shadow-xs'
                           }`}
                         >
@@ -2574,7 +2574,7 @@ export default function SkillIntelligencePage() {
       >
         <div className="flex flex-col h-[600px] max-h-[75vh]">
           {/* Context Header */}
-          <div className="p-3 bg-gradient-to-r from-blue-900 to-brand-primary rounded-2xl text-white flex items-center justify-between shadow-xs mb-3 shrink-0">
+          <div className="p-3 bg-blue-900 rounded-2xl text-white flex items-center justify-between shadow-xs mb-3 shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-cyan-300">
                 <BrainCircuit className="w-4 h-4" />
@@ -2618,7 +2618,7 @@ export default function SkillIntelligencePage() {
                   <div
                     className={`max-w-[82%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 ${
                       isUser
-                        ? 'bg-gradient-to-r from-brand-primary to-blue-600 text-white rounded-br-xs shadow-xs'
+                        ? 'bg-brand-primary text-white rounded-br-xs shadow-xs'
                         : 'bg-white border border-slate-200 text-brand-text rounded-bl-xs shadow-xs'
                     }`}
                   >
