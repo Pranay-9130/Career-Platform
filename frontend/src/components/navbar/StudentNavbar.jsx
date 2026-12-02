@@ -60,9 +60,9 @@ export default function StudentNavbar({ onToggleSidebar }) {
     '/profile': { label: 'Profile', icon: User },
   };
 
-  const currentMeta = pageMeta[location.pathname] || {
-    label: location.pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard',
-  };
+  const currentMeta = pageMeta[location.pathname] || (location.pathname.startsWith('/resume-builder')
+    ? { label: 'Resume Builder', icon: null }
+    : { label: location.pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard' });
 
   const handleSearch = (event) => {
     event.preventDefault();

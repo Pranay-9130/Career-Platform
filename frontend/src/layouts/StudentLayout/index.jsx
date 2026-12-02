@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { StudentNavbar } from '@/components/navbar';
 import { dashboardService } from '@/services/dashboardService';
+import { FilePenLine } from 'lucide-react';
 
 export default function StudentLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -131,6 +132,11 @@ export default function StudentLayout() {
           name: 'Placement Preparation',
           path: '/placement-preparation',
           icon: BookOpen,
+        },
+        {
+          name: 'Resume Builder',
+          path: '/resume-builder',
+          icon: FilePenLine,
         },
         {
           name: 'Resume Templates',
