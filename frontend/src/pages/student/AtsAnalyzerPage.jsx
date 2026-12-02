@@ -1236,7 +1236,7 @@ export default function AtsAnalyzerPage() {
                         <h4 className="font-bold text-sm text-amber-900">Missing Information & Formatting Gaps</h4>
                       </div>
                       <p className="text-xs text-amber-800">
-                        These valuable elements are missing from your document and would significantly elevate your resume strength:
+                        These valuable elements are missing from your document and would make your resume noticeably stronger:
                       </p>
                       <ul className="list-disc list-inside space-y-1 text-xs text-amber-900">
                         {analysisResult.health_check.missing_sections.map((item, idx) => (
@@ -1551,7 +1551,7 @@ export default function AtsAnalyzerPage() {
                     <div>
                       <div className="flex items-center gap-2">
                         <PenLine className="w-5 h-5 text-brand-primary" />
-                        <h3 className="font-bold text-slate-900 text-base">Gemini AI Bullet-Point Rewrites</h3>
+                        <h3 className="font-bold text-slate-900 text-base">Suggested bullet rewrites</h3>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
                         AI-generated high-impact revisions transforming passive work descriptions into quantifiable achievements integrating your target keywords.

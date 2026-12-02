@@ -467,7 +467,7 @@ export default function SkillIntelligencePage() {
       setChatMessages([
         {
           role: 'assistant',
-          content: `Hello! I am your AspirePath AI Mentor. I have your progress as an aspiring **${activeRoleTitle}** loaded (${gapData?.coverage_percentage ?? 0}% competency coverage, ${confirmedSkills.length} confirmed skills).\n\nHow can I help accelerate your learning, guide your project choices, or prepare for technical interviews today?`,
+          content: `Hello! I'm your AspirePath career mentor. I have your progress as an aspiring **${activeRoleTitle}** loaded (${gapData?.coverage_percentage ?? 0}% competency coverage, ${confirmedSkills.length} confirmed skills).\n\nHow can I help accelerate your learning, guide your project choices, or prepare for technical interviews today?`,
           source: 'Platform AI Coach',
         },
       ]);
@@ -515,7 +515,7 @@ export default function SkillIntelligencePage() {
       console.error('Mentor chat error:', err);
       const detail =
         err.response?.data?.detail ||
-        'Unable to reach AI Mentor. Please check your connection and retry.';
+        'Unable to reach the career mentor. Please check your connection and retry.';
       setChatError(detail);
     } finally {
       setChatLoading(false);
@@ -680,7 +680,7 @@ export default function SkillIntelligencePage() {
             {reassessing ? 'Checking...' : 'Check my match again'}
           </Button>
           <Button variant="ghost" size="sm" leftIcon={MessageSquare} onClick={handleOpenMentorChat}>
-            Ask the AI mentor
+            Ask the mentor
           </Button>
           <p className="text-xs text-slate-500 sm:ml-auto">The match is worked out from the skills each role needs. It is a guide, not a hiring decision.</p>
         </div>
@@ -825,7 +825,7 @@ export default function SkillIntelligencePage() {
             }`}
           >
             <BrainCircuit className="w-4 h-4" />
-            <span>AI Mentor</span>
+            <span>Career Mentor</span>
           </button>
 
           <button
@@ -2110,7 +2110,7 @@ export default function SkillIntelligencePage() {
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-16 space-y-3">
                     <GraduationCap className="w-10 h-10 text-brand-primary mx-auto" />
-                    <h4 className="text-sm font-bold text-brand-text">Ask Your AI Mentor Anything</h4>
+                    <h4 className="text-sm font-bold text-brand-text">Ask about your next step</h4>
                     <p className="text-xs text-brand-muted max-w-sm mx-auto">
                       Get guidance on which skills to tackle first, how to design portfolio projects, or preparing for technical interviews.
                     </p>
@@ -2137,7 +2137,7 @@ export default function SkillIntelligencePage() {
                         >
                           {!isUser && msg.source && (
                             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pb-0.5 border-b border-slate-100 flex items-center justify-between">
-                              <span>AI Mentor</span>
+                              <span>Career Mentor</span>
                               <span className="font-normal lowercase text-[10px] text-slate-400">{msg.source}</span>
                             </div>
                           )}
@@ -2160,7 +2160,7 @@ export default function SkillIntelligencePage() {
                     </div>
                     <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />
-                      <span>AI Mentor is analyzing your gaps & composing personalized guidance...</span>
+                      <span>Reviewing your skill gaps...</span>
                     </div>
                   </div>
                 )}
@@ -2624,7 +2624,7 @@ export default function SkillIntelligencePage() {
                   >
                     {!isUser && msg.source && (
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pb-0.5 border-b border-slate-100 flex items-center justify-between">
-                        <span>AI Mentor</span>
+                        <span>Career Mentor</span>
                         <span className="font-normal lowercase text-[10px] text-slate-400">
                           {msg.source}
                         </span>
@@ -2650,7 +2650,7 @@ export default function SkillIntelligencePage() {
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />
-                  <span>AI Mentor is analyzing your gaps & composing guidance...</span>
+                  <span>Reviewing your skill gaps...</span>
                 </div>
               </div>
             )}
