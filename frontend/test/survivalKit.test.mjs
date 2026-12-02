@@ -8,7 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
 
-test('PublicNavbar registers College Survival Kit in feature dropdown with NEW badge', () => {
+test('PublicNavbar registers College Survival Kit in the Tools menu', () => {
   const navbarSource = fs.readFileSync(
     path.join(projectRoot, 'src', 'components', 'navbar', 'PublicNavbar.jsx'),
     'utf-8'
@@ -16,9 +16,8 @@ test('PublicNavbar registers College Survival Kit in feature dropdown with NEW b
 
   assert.match(navbarSource, /name:\s*['"]College Survival Kit['"]/, 'Navbar must declare College Survival Kit');
   assert.match(navbarSource, /path:\s*['"]\/features\/college-survival-kit['"]/, 'Navbar must route to /features/college-survival-kit');
-  assert.match(navbarSource, /description:\s*['"]Essential tools for everyday college life\.['"]/, 'Navbar must have required description');
-  assert.match(navbarSource, /badge:\s*['"]NEW['"]/, 'Navbar must have NEW badge');
-  assert.match(navbarSource, /location\.pathname\.startsWith\(['"]\/college-survival-kit['"]\)/, 'Navbar must mark features active for /college-survival-kit');
+  // UX revamp (docs/ux-revamp/decisions.md): plain description, no NEW badge, Tools menu active state uses a prefix list.
+  assert.match(navbarSource, /TOOL_PATH_PREFIXES[\s\S]*['"]\/college-survival-kit['"]/, 'Navbar must mark Tools active for /college-survival-kit');
 });
 
 test('App.jsx registers College Survival Kit preview and interactive calculator routes', () => {

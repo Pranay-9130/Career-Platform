@@ -6,7 +6,6 @@ import {
   Briefcase,
   IndianRupee,
   Percent,
-  Sparkles,
   ArrowLeft,
   ChevronRight,
   ShieldCheck,
@@ -122,13 +121,8 @@ export default function CollegeSurvivalKitPage() {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-xs font-semibold text-brand-primary">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>College Survival Kit</span>
-                <span className="text-slate-300">•</span>
-                <span className="text-slate-600 font-normal">Your college life, simplified.</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <p className="text-sm font-medium text-brand-primary">College Survival Kit</p>
+              <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight">
                 {activeTool.name}
               </h1>
               <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">

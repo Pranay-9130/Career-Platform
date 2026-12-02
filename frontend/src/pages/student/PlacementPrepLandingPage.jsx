@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import NextStepCard from '@/components/layout/NextStepCard';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
@@ -99,16 +100,12 @@ export default function PlacementPrepLandingPage() {
       <div className="bg-white border-b border-brand-border/60 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="max-w-3xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-brand-primary/10 text-brand-primary border border-brand-primary/20">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Placement Preparation Library</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Placement Preparation Center
+            <div className="max-w-3xl space-y-2">
+              <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight">
+                Placement Preparation
               </h1>
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                Explore technical question banks and preparation materials designed for your target career role.
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Pick your role and practise common interview questions. Download the guides to study offline.
               </p>
             </div>
 
@@ -122,7 +119,7 @@ export default function PlacementPrepLandingPage() {
                   {loading ? '...' : totalPublishedDocs}
                 </div>
                 <div className="text-xs font-medium text-slate-500">
-                  Published Study Guides
+                  Study guides
                 </div>
               </div>
             </div>
@@ -257,7 +254,7 @@ export default function PlacementPrepLandingPage() {
                         to={`/placement-preparation/${role.slug}`}
                         className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-primary group-hover:text-blue-700 group-hover:translate-x-0.5 transition"
                       >
-                        <span>Explore Materials</span>
+                        <span>Start practising</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
@@ -267,8 +264,9 @@ export default function PlacementPrepLandingPage() {
             </div>
           </div>
         )}
+
+        <NextStepCard stepId="apply" label="After this" className="mt-10" />
       </div>
     </div>
   );
 }
-

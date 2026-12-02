@@ -38,6 +38,8 @@ import {
 export default function JobsPage() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [profile, setProfile] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const [jobs, setJobs] = useState([]);
   const [total, setTotal] = useState(0);
@@ -200,24 +202,21 @@ export default function JobsPage() {
         ])}
       />
       <div className="max-w-7xl mx-auto space-y-8">
-        {/* Hero Section */}
-        <div className="relative rounded-3xl bg-gradient-to-br from-brand-primary/10 via-sky-50 to-white border border-brand-border p-8 sm:p-12 overflow-hidden shadow-sm">
-          <div className="relative z-10 max-w-3xl mx-auto text-center space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-brand-border text-xs font-semibold text-brand-primary backdrop-blur-sm shadow-xs mx-auto">
-              <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
-              Verified Student Opportunities
+        {/* Page header (UX revamp: plain heading instead of the marketing hero) */}
+        <div>
+          <div className="space-y-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight">
+                Jobs and internships
+              </h1>
+              <p className="mt-2 text-sm sm:text-base text-slate-600 max-w-2xl">
+                Internships and fresher jobs with clear eligibility. Filter by batch, work mode and role.
+              </p>
             </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-extrabold text-slate-900 tracking-tight">
-              Launch Your Career With Curated Tech Roles
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto">
-              Browse vetted software engineering internships, junior developer jobs, and entry-level
-              postings aligned with your projects and portfolio.
-            </p>
 
             {/* Live Search Bar */}
             <div className="pt-2">
-              <div className="relative max-w-2xl mx-auto flex items-center shadow-md rounded-2xl bg-white border border-brand-border overflow-hidden focus-within:ring-2 focus-within:ring-brand-primary/30 transition text-left">
+              <div className="relative max-w-2xl flex items-center rounded-2xl bg-white border border-brand-border overflow-hidden focus-within:ring-2 focus-within:ring-brand-primary/30 transition text-left">
                 <Search className="w-5 h-5 text-slate-400 ml-4 shrink-0" />
                 <input
                   type="text"
@@ -239,7 +238,7 @@ export default function JobsPage() {
               </div>
 
               {/* Quick tags */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center gap-1.5 mt-3 text-xs text-slate-500">
                 <span className="font-medium text-slate-400">Popular:</span>
                 {['Remote', 'Frontend', 'Internship', 'AI / Machine Learning', 'Entry Level'].map((tag) => (
                   <button
@@ -263,12 +262,22 @@ export default function JobsPage() {
         {/* Catalog Layout: Filter Controls + Listings */}
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar Filters */}
-          <aside className="w-full lg:w-64 shrink-0 space-y-6">
+          <button
+            type="button"
+            onClick={() => setShowFilters((open) => !open)}
+            aria-expanded={showFilters}
+            aria-controls="job-filters"
+            className="lg:hidden w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700"
+          >
+            <Filter className="w-4 h-4" aria-hidden="true" />
+            {showFilters ? 'Hide filters' : 'Show filters'}
+          </button>
+          <aside id="job-filters" className={`${showFilters ? 'block' : 'hidden'} lg:block w-full lg:w-64 shrink-0 space-y-6`}>
             <div className="bg-white p-5 rounded-2xl border border-brand-border shadow-card space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-brand-border">
                 <div className="flex items-center gap-2 font-display font-bold text-slate-800 text-sm">
                   <Filter className="w-4 h-4 text-brand-primary" />
-                  Filters & Facets
+                  Filters
                 </div>
                 {hasActiveFilters && (
                   <button
@@ -374,6 +383,17 @@ export default function JobsPage() {
                 </select>
               </div>
 
+              <button
+                type="button"
+                onClick={() => setShowMoreFilters((open) => !open)}
+                aria-expanded={showMoreFilters}
+                className="w-full text-left text-sm font-semibold text-brand-primary hover:underline"
+              >
+                {showMoreFilters ? 'Fewer filters' : 'More filters: experience, batch, qualification'}
+              </button>
+
+              {showMoreFilters && (
+                <>
               {/* Experience Level */}
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
@@ -419,7 +439,7 @@ export default function JobsPage() {
                       Class of {b}
                     </option>
                   ))}
-                  <option value="All Batches">Explicitly Open to All Batches</option>
+                  <option value="All Batches">Open to all batches</option>
                 </select>
               </div>
 
@@ -485,6 +505,8 @@ export default function JobsPage() {
                   <span>Show Featured only</span>
                 </label>
               </div>
+                </>
+              )}
             </div>
           </aside>
 
@@ -493,8 +515,8 @@ export default function JobsPage() {
             {/* Sorting & Result Count Bar */}
             <div className="bg-white p-4 rounded-2xl border border-brand-border shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
               <div className="text-slate-600 font-medium">
-                Showing <span className="font-bold text-slate-900">{total}</span> verified{' '}
-                {total === 1 ? 'position' : 'positions'}
+                Showing <span className="font-bold text-slate-900">{total}</span>{' '}
+                {total === 1 ? 'job' : 'jobs'}
                 {domain !== 'All' && ` in ${domain}`}
               </div>
 
@@ -505,7 +527,7 @@ export default function JobsPage() {
                   onChange={(e) => setSort(e.target.value)}
                   className="p-1.5 bg-slate-50 border border-brand-border rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-brand-primary"
                 >
-                  <option value="newest">Featured & Newest</option>
+                  <option value="newest">Newest first</option>
                   <option value="title">Job Title (A-Z)</option>
                   <option value="company">Company Name (A-Z)</option>
                 </select>
@@ -538,16 +560,15 @@ export default function JobsPage() {
                 <div className="w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
                   <Briefcase className="w-6 h-6" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">No matching positions found</h3>
+                <h3 className="text-base font-bold text-slate-800">No jobs match these filters</h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  We couldn't find any opportunities matching your specific filter criteria. Try
-                  loosening filters or clearing search terms.
+                  Try removing a filter or clearing the search.
                 </p>
                 <button
                   onClick={handleResetFilters}
                   className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-brand-primary hover:bg-brand-primaryDark rounded-lg transition shadow-sm"
                 >
-                  Reset All Filters
+                  Clear all filters
                 </button>
               </div>
             ) : (

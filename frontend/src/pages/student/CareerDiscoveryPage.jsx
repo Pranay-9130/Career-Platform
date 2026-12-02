@@ -314,55 +314,49 @@ export default function CareerDiscoveryPage() {
 
     return (
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8 animate-in fade-in duration-200">
-        {/* Header Profile Banner */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-          <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+        {/* Result header (UX revamp: light card instead of the dark gradient banner) */}
+        <div className="bg-white rounded-card border border-slate-200 p-6 sm:p-8">
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-bold uppercase tracking-wider">
-                <Compass className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Your Personalized Career Profile</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Recommended Path: <span className="text-indigo-300">{primary_role?.role_name || 'Software Engineer'}</span>
+              <p className="text-sm font-medium text-brand-primary">Your career path</p>
+              <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-slate-900">
+                {primary_role?.role_name || 'Software Engineer'}
               </h1>
-              <p className="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                {primary_role?.description || 'Your technical strengths and declared interests indicate a high alignment with this engineering track.'}
+              <p className="text-slate-600 text-sm max-w-2xl leading-relaxed">
+                {primary_role?.description || 'Your skills and interests match this path well.'}
               </p>
 
-              {/* Assessment Score Pills */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                <div className="px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md text-xs font-semibold flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <span>Match Score: <strong>{primary_role?.match_percentage || 85}%</strong></span>
+              <dl className="flex flex-wrap items-center gap-2.5 pt-1 text-sm">
+                <div className="px-3 py-1.5 rounded-xl bg-brand-bg border border-slate-200 flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-brand-primary" aria-hidden="true" />
+                  <dt className="text-slate-600">Match</dt>
+                  <dd className="font-semibold text-slate-900">{primary_role?.match_percentage || 85}%</dd>
                 </div>
-                <div className="px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md text-xs font-semibold flex items-center gap-2">
-                  <BrainCircuit className="w-4 h-4 text-cyan-400" />
-                  <span>Assessment: <strong>{assessmentResult.score ?? 0}/{assessmentResult.total ?? 0} ({assessmentResult.accuracy_percentage ?? 0}%)</strong></span>
+                <div className="px-3 py-1.5 rounded-xl bg-brand-bg border border-slate-200 flex items-center gap-2">
+                  <BrainCircuit className="w-4 h-4 text-brand-primary" aria-hidden="true" />
+                  <dt className="text-slate-600">Quiz</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {assessmentResult.score ?? 0}/{assessmentResult.total ?? 0} ({assessmentResult.accuracy_percentage ?? 0}%)
+                  </dd>
                 </div>
-                <div className="px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md text-xs font-semibold flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span>Level: <strong>{assessmentResult.level_label || 'Developing'}</strong></span>
+                <div className="px-3 py-1.5 rounded-xl bg-brand-bg border border-slate-200 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-brand-primary" aria-hidden="true" />
+                  <dt className="text-slate-600">Level</dt>
+                  <dd className="font-semibold text-slate-900">{assessmentResult.level_label || 'Developing'}</dd>
                 </div>
-              </div>
+              </dl>
             </div>
 
-            {/* Retake CTA */}
-            <div className="flex sm:flex-col items-center lg:items-end justify-between gap-3 shrink-0 pt-2 lg:pt-0 border-t border-white/10 lg:border-t-0">
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={RotateCcw}
-                onClick={handleReset}
-                className="text-white border-white/30 hover:bg-white/10 text-xs font-semibold"
-              >
-                Retake Discovery
-              </Button>
-              <div className="text-right">
-                <p className="text-[11px] text-slate-400">Roadmap Progress</p>
-                <p className="text-sm font-black text-white">{completedStages} of {roadmapList.length} Steps ({progressPercent}%)</p>
+            <div className="flex sm:flex-col items-center lg:items-end justify-between gap-3 shrink-0">
+              <div className="text-left lg:text-right">
+                <p className="text-xs text-slate-500">Roadmap progress</p>
+                <p className="text-base font-semibold text-slate-900">
+                  {completedStages} of {roadmapList.length} stages ({progressPercent}%)
+                </p>
               </div>
+              <Button variant="outline" size="sm" leftIcon={RotateCcw} onClick={handleReset}>
+                Retake Career Discovery
+              </Button>
             </div>
           </div>
         </div>
@@ -850,17 +844,13 @@ export default function CareerDiscoveryPage() {
   // =========================================================================
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-8 animate-in fade-in duration-200">
-      {/* Intro Header */}
+      {/* Intro header */}
       <div className="text-center space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold uppercase tracking-wider">
-          <Compass className="w-3.5 h-3.5 text-indigo-600" />
-          <span>Interactive Career Discovery</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          Discover Your Personalized Career Path
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight">
+          Find your career path
         </h1>
-        <p className="text-slate-600 text-xs sm:text-sm max-w-xl mx-auto">
-          Takes only 3–5 minutes. Answer a few questions about your technical interests, skill background, and goals to unlock your tailored 7-stage roadmap.
+        <p className="text-slate-600 text-sm max-w-xl mx-auto">
+          Takes 3 to 5 minutes. Answer a few questions about your interests, skills and goals, and get a 7-stage roadmap made for you.
         </p>
       </div>
 
@@ -890,8 +880,8 @@ export default function CareerDiscoveryPage() {
         {currentStep === 1 && (
           <div className="space-y-4">
             <div className="border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-bold text-slate-900">Education Information</h2>
-              <p className="text-xs text-slate-500">Provide your college details to calibrate placement timelines and eligible hiring drives.</p>
+              <h2 className="text-lg font-bold text-slate-900">Education</h2>
+              <p className="text-xs text-slate-500">Tell us about your college so we can match placement timelines.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -998,8 +988,8 @@ export default function CareerDiscoveryPage() {
         {currentStep === 3 && (
           <div className="space-y-5">
             <div className="border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-bold text-slate-900">Current Skill Level & Tools</h2>
-              <p className="text-xs text-slate-500">Help us tailor question difficulty and gap analysis accurately.</p>
+              <h2 className="text-lg font-bold text-slate-900">Your skill level and tools</h2>
+              <p className="text-xs text-slate-500">This helps us set the right quiz level.</p>
             </div>
 
             {/* Skill Level Selector */}
@@ -1093,8 +1083,8 @@ export default function CareerDiscoveryPage() {
         {currentStep === 4 && (
           <div className="space-y-4">
             <div className="border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-bold text-slate-900">Career Aspirations & Preferences</h2>
-              <p className="text-xs text-slate-500">Define your immediate targets to filter relevant vacancies and timelines.</p>
+              <h2 className="text-lg font-bold text-slate-900">Career goals</h2>
+              <p className="text-xs text-slate-500">Tell us what you want next so we can suggest the right jobs.</p>
             </div>
 
             <div className="space-y-3">

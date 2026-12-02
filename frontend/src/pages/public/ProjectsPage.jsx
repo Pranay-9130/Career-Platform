@@ -10,9 +10,10 @@ import {
   ArrowRight,
   Layers,
   CheckCircle2,
-  Bookmark
+  Bookmark,
+  PlusCircle,
 } from 'lucide-react';
-import { Button, Select, Skeleton } from '@/components/common';
+import { Button, Select, Skeleton, LinkButton } from '@/components/common';
 import ProjectCard from '@/components/cards/ProjectCard';
 import ProjectFilterSidebar from '@/components/discovery/ProjectFilterSidebar';
 import { projectService } from '@/services/projectService';
@@ -282,28 +283,23 @@ export default function ProjectsPage() {
         </div>
       )}
 
-      {/* Hero Header Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-blue-50/80 via-white to-slate-50/60 border-b border-brand-border py-14 lg:py-18">
+      {/* Page header (UX revamp: plain heading instead of the marketing hero) */}
+      <section className="bg-white border-b border-slate-200 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center">
-            {/* Top Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold uppercase tracking-wider mb-4 shadow-xs">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>50+ Production Project Blueprints</span>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <h1 className="font-display font-bold text-2xl sm:text-3xl text-slate-900 tracking-tight">Student projects</h1>
+              <p className="mt-2 text-sm sm:text-base text-slate-600">
+                Projects built and shared by students. Browse for ideas, or add your own.
+              </p>
             </div>
-
-            {/* Headline */}
-            <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-brand-text tracking-tight leading-tight">
-              Build Real-World Projects That <span className="text-brand-primary">Get You Hired</span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="mt-4 text-base sm:text-lg text-brand-muted leading-relaxed">
-              Explore step-by-step problem specs, battle-tested architectural guides, and complete starter kits designed for aspiring engineers.
-            </p>
-
+            <LinkButton to="/submission-guidelines" leftIcon={PlusCircle} className="shrink-0">
+              Add a project
+            </LinkButton>
+          </div>
+          <div>
             {/* Search Input Bar */}
-            <form onSubmit={handleSearchSubmit} className="mt-8 relative max-w-2xl mx-auto">
+            <form onSubmit={handleSearchSubmit} className="mt-6 relative max-w-2xl">
               <div className="relative flex items-center">
                 <Search className="w-5 h-5 absolute left-4 text-slate-400 pointer-events-none" />
                 <input
@@ -333,8 +329,8 @@ export default function ProjectsPage() {
             </form>
 
             {/* Quick Domain Pills Beneath Search */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-              <span className="text-xs text-slate-400 font-medium mr-1">Popular:</span>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-500 font-medium mr-1">Popular:</span>
               {QUICK_DOMAINS.map((domain) => {
                 const isSelected = selectedDomain.toLowerCase() === domain.toLowerCase();
                 return (
@@ -396,7 +392,7 @@ export default function ProjectsPage() {
                 {/* Results Count */}
                 <div className="text-xs sm:text-sm text-brand-muted">
                   {isLoading ? (
-                    <span>Searching catalog...</span>
+                    <span>Loading projects...</span>
                   ) : (
                     <span>
                       Showing <strong className="text-brand-text font-bold">{projects.length}</strong> of{' '}
@@ -426,11 +422,6 @@ export default function ProjectsPage() {
                   </select>
                 </div>
 
-                <Link to="/submission-guidelines">
-                  <Button variant="primary" size="sm" className="text-xs shadow-xs">
-                    Submit Project
-                  </Button>
-                </Link>
               </div>
             </div>
 

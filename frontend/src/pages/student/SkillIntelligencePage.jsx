@@ -35,6 +35,8 @@ import {
   Info,
 } from 'lucide-react';
 import SEO from '@/components/common/SEO';
+import PageHeader from '@/components/layout/PageHeader';
+import NextStepCard from '@/components/layout/NextStepCard';
 import Button from '@/components/common/Button';
 import Badge from '@/components/common/Badge';
 import Skeleton from '@/components/common/Skeleton';
@@ -584,7 +586,7 @@ export default function SkillIntelligencePage() {
   const activeExpTitle = targetRoleData?.experience_level || 'Student / Entry Level';
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-16">
+    <div className="max-w-6xl mx-auto space-y-8 pb-16">
       <SEO
         title="Skill Intelligence & Personalized Roadmap | AspirePath"
         description="Target role competency analysis, resume skill extraction, and personalized engineering learning roadmap."
@@ -608,331 +610,114 @@ export default function SkillIntelligencePage() {
         </div>
       )}
 
-      {/* 1. Hero Section: Modern SaaS Light-Blue & White Gradient */}
-      <div className="relative rounded-3xl bg-gradient-to-br from-blue-50/90 via-sky-50/40 to-white border border-brand-border p-6 sm:p-8 lg:p-10 text-brand-text shadow-card overflow-hidden">
-        {/* Subtle decorative glow accents */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-200/40 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-cyan-200/30 rounded-full blur-2xl pointer-events-none" />
+      {/* Page header (UX revamp: replaces the hero block and the 4 KPI cards) */}
+      <PageHeader
+        title="Skill Intelligence"
+        subtitle="See which skills you have for your target role, and what to learn next."
+        actions={
+          <>
+            <Button variant="outline" leftIcon={Sliders} onClick={() => setRoleModalOpen(true)}>
+              Change role
+            </Button>
+            <Button leftIcon={UploadCloud} onClick={() => setExtractModalOpen(true)}>
+              Add skills from my resume
+            </Button>
+          </>
+        }
+      />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          {/* LEFT SIDE – INTRODUCTION */}
-          <div className="max-w-2xl space-y-4">
-            {/* Top Eyebrow Badges */}
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-100/90 border border-blue-200 text-brand-primary text-xs font-bold shadow-xs">
-                <BrainCircuit className="w-3.5 h-3.5" />
-                <span>SKILL INTELLIGENCE</span>
-              </span>
-
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-brand-border text-slate-700 text-xs font-semibold shadow-xs">
-                <Target className="w-3.5 h-3.5 text-brand-primary" />
-                <span>Target Role: <strong className="text-brand-text font-bold">{activeRoleTitle}</strong></span>
-              </span>
-            </div>
-
-            {/* Main Title */}
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display tracking-tight text-brand-text leading-[1.15]">
-              Personalized{' '}
-              <span className="text-brand-primary">
-                Engineering Competency
-              </span>{' '}
-              System
-            </h1>
-
-            {/* Subtitle / Description */}
-            <p className="text-xs sm:text-sm text-brand-muted leading-relaxed max-w-xl">
-              Bridge the gap between your coursework and industry requirements. Track verified progress across ordered milestones, integrate real project showcases, and unlock technical interviews.
-            </p>
-
-            {/* 3 Compact Feature Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-              <div className="p-3 bg-white border border-brand-border rounded-2xl shadow-xs space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-brand-text">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                  <span>Analyze Skills</span>
-                </div>
-                <p className="text-[11px] text-brand-muted leading-tight">
-                  Match your skills with job roles.
-                </p>
-              </div>
-
-              <div className="p-3 bg-white border border-brand-border rounded-2xl shadow-xs space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-brand-text">
-                  <Clock className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                  <span>Track Progress</span>
-                </div>
-                <p className="text-[11px] text-brand-muted leading-tight">
-                  Monitor your progress across milestones.
-                </p>
-              </div>
-
-              <div className="p-3 bg-white border border-brand-border rounded-2xl shadow-xs space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-brand-text">
-                  <FolderGit2 className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-                  <span>Showcase Work</span>
-                </div>
-                <p className="text-[11px] text-brand-muted leading-tight">
-                  Connect your real projects with career requirements.
-                </p>
-              </div>
-            </div>
-
-            {/* Bottom feature badges */}
-            <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] text-brand-muted">
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-brand-border flex items-center gap-1.5 font-semibold shadow-xs">
-                <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" /> Deterministic Match
-              </span>
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-brand-border flex items-center gap-1.5 font-semibold shadow-xs">
-                <Check className="w-3.5 h-3.5 text-brand-cyan stroke-[3]" /> ATS-Ready Parsing
-              </span>
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-brand-border flex items-center gap-1.5 font-semibold shadow-xs">
-                <Check className="w-3.5 h-3.5 text-indigo-600 stroke-[3]" /> Ordered 4-Stage Roadmap
-              </span>
-            </div>
+      {/* Summary: role, match and progress in one card */}
+      <section aria-label="Your skill summary" className="p-5 sm:p-6 bg-white rounded-card border border-slate-200">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
+          <div className="lg:w-1/3">
+            <p className="text-xs font-medium text-slate-500">Target role</p>
+            <p className="mt-0.5 text-lg font-semibold text-slate-900">{activeRoleTitle}</p>
+            <p className="text-sm text-slate-600">{activeExpTitle}</p>
           </div>
 
-          {/* RIGHT SIDE – ACTIVE CAREER GOAL CARD */}
-          <div className="w-full lg:w-[380px] xl:w-[420px] shrink-0 bg-white border border-brand-border rounded-3xl p-6 shadow-xl space-y-5">
-            {/* Control Deck Header */}
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-brand-border">
-              <div className="space-y-0.5">
-                <span className="text-[10px] uppercase font-extrabold tracking-wider text-brand-primary block">
-                  ACTIVE CAREER GOAL
-                </span>
-                <h4 className="text-base font-bold text-brand-text truncate max-w-[200px]">
-                  {activeRoleTitle}
-                </h4>
-                <span className="text-xs text-brand-muted block">{activeExpTitle}</span>
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <p className="text-xs font-medium text-slate-500">Role match</p>
+              {loading ? (
+                <Skeleton className="mt-1 h-8 w-16" />
+              ) : (
+                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{gapData?.coverage_percentage ?? 0}%</p>
+              )}
+              <div className="mt-2 w-full bg-blue-100 h-2 rounded-full overflow-hidden" aria-hidden="true">
+                <div className="bg-brand-primary h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(gapData?.coverage_percentage ?? 0, 100)}%` }} />
               </div>
-
-              {/* Match Coverage Badge */}
-              <div className="text-right">
-                <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">
-                  {gapData?.coverage_percentage ?? 0}% Fit
-                </span>
-                <span className="text-[10px] text-brand-muted block mt-1">Deterministic</span>
-              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                {gapData?.matched_skills_count ?? 0} of {gapData?.total_role_skills ?? 0} skills
+              </p>
             </div>
-
-            {/* Mini Progress Bar */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-brand-muted font-medium">Competency Baseline</span>
-                <span className="text-brand-primary font-bold">
-                  {gapData?.matched_skills_count ?? 0} / {gapData?.total_role_skills ?? 0} verified
-                </span>
-              </div>
-              <div className="w-full bg-blue-100 h-2.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-brand-primary to-cyan-500 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(gapData?.coverage_percentage ?? 0, 100)}%` }}
-                />
-              </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Must-have skills</p>
+              {loading ? (
+                <Skeleton className="mt-1 h-8 w-16" />
+              ) : (
+                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{gapData?.essential_coverage_percentage ?? 0}%</p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">{gapData?.missing_skills_count ?? 0} still to learn</p>
             </div>
-
-            {/* Interactive Action Grid (2x2) - Visible Website Colors (White & Blue) */}
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              {/* Button 1: Extract from CV (Solid Brand Blue) */}
-              <button
-                type="button"
-                onClick={() => setExtractModalOpen(true)}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-brand-primary hover:bg-blue-600 text-white font-bold text-xs shadow-sm transition-all active:scale-[0.98]"
-              >
-                <UploadCloud className="w-4 h-4 shrink-0 text-white" />
-                <span>Extract from CV</span>
-              </button>
-
-              {/* Button 2: Change Role (White with Blue Text & 2px Border) */}
-              <button
-                type="button"
-                onClick={() => setRoleModalOpen(true)}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-brand-primary border-2 border-brand-primary/40 hover:border-brand-primary font-bold text-xs shadow-xs transition-all active:scale-[0.98]"
-              >
-                <Sliders className="w-4 h-4 shrink-0 text-brand-primary" />
-                <span>Change Role</span>
-              </button>
-
-              {/* Button 3: AI Mentor (Light Blue with Brand Blue Text) */}
-              <button
-                type="button"
-                onClick={handleOpenMentorChat}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-brand-primary border border-blue-200 hover:border-brand-primary font-bold text-xs shadow-xs transition-all active:scale-[0.98]"
-              >
-                <Sparkles className="w-4 h-4 shrink-0 text-brand-primary" />
-                <span>AI Mentor</span>
-              </button>
-
-              {/* Button 4: Reassess Fit (White with Blue Text & 2px Border) */}
-              <button
-                type="button"
-                onClick={handleReassess}
-                disabled={reassessing}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-brand-primary border-2 border-brand-primary/40 hover:border-brand-primary font-bold text-xs shadow-xs transition-all active:scale-[0.98] disabled:opacity-60"
-              >
-                <RefreshCw className={`w-4 h-4 shrink-0 ${reassessing ? 'animate-spin text-brand-primary' : 'text-brand-primary'}`} />
-                <span>{reassessing ? 'Reassessing...' : 'Reassess Fit'}</span>
-              </button>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Learning progress</p>
+              {loading ? (
+                <Skeleton className="mt-1 h-8 w-16" />
+              ) : (
+                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{roadmapData?.overall_progress_percentage ?? 0}%</p>
+              )}
+              <p className="mt-1 text-xs text-slate-500">
+                {roadmapData?.overall_completed_count ?? 0} of {roadmapData?.overall_total_skills ?? 0} skills done
+              </p>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Reassessment Result Report Callout */}
+        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <Button variant="secondary" size="sm" leftIcon={RefreshCw} onClick={handleReassess} isLoading={reassessing}>
+            {reassessing ? 'Checking...' : 'Check my match again'}
+          </Button>
+          <Button variant="ghost" size="sm" leftIcon={Sparkles} onClick={handleOpenMentorChat}>
+            Ask the AI mentor
+          </Button>
+          <p className="text-xs text-slate-500 sm:ml-auto">The match is worked out from the skills each role needs. It is a guide, not a hiring decision.</p>
+        </div>
+      </section>
+
+      {/* Result of "Check my match again" */}
       {reassessmentResult && (
-        <div className="p-5 bg-gradient-to-r from-blue-50 via-cyan-50/50 to-emerald-50 border border-blue-200 rounded-3xl space-y-3 shadow-sm animate-fadeIn">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-blue-100">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-brand-primary shrink-0" />
-              <h4 className="text-sm font-bold text-brand-text">Career Fit Reassessment Report</h4>
-              <span className="text-xs text-brand-muted">• {activeRoleTitle}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-brand-muted">
-                Previous: <strong>{reassessmentResult.previous_match_percentage}%</strong>
-              </span>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
-                reassessmentResult.score_delta >= 0
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-amber-100 text-amber-800'
-              }`}>
-                Current: {reassessmentResult.current_match_percentage}% ({reassessmentResult.score_delta >= 0 ? '+' : ''}{reassessmentResult.score_delta}%)
-              </span>
-            </div>
+        <div role="status" className="p-5 bg-white border border-brand-primary rounded-card space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-slate-900">Your match for {activeRoleTitle}</h2>
+            <p className="text-sm text-slate-600">
+              Before: <strong>{reassessmentResult.previous_match_percentage}%</strong>
+              <ArrowRight className="inline w-3.5 h-3.5 mx-1.5 text-slate-400" aria-hidden="true" />
+              Now:{' '}
+              <strong className={reassessmentResult.score_delta >= 0 ? 'text-emerald-700' : 'text-amber-700'}>
+                {reassessmentResult.current_match_percentage}% ({reassessmentResult.score_delta >= 0 ? '+' : ''}
+                {reassessmentResult.score_delta}%)
+              </strong>
+            </p>
           </div>
-          <p className="text-xs text-slate-700 leading-relaxed">{reassessmentResult.explanation}</p>
+          <p className="text-sm text-slate-700 leading-relaxed">{reassessmentResult.explanation}</p>
           {reassessmentResult.improved_skills?.length > 0 && (
-            <div className="flex items-center gap-1.5 flex-wrap text-xs">
-              <span className="font-bold text-slate-600">Strengthened Competencies:</span>
+            <div className="flex items-center gap-1.5 flex-wrap text-sm">
+              <span className="font-medium text-slate-600">Skills that improved:</span>
               {reassessmentResult.improved_skills.map((s) => (
-                <span key={s} className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-semibold">
-                  ✓ {s}
+                <span key={s} className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-medium border border-emerald-100">
+                  {s}
                 </span>
               ))}
             </div>
           )}
-          <div className="flex items-center justify-between text-[11px] text-brand-primary font-semibold pt-1">
-            <span>💡 {reassessmentResult.career_readiness_impact}</span>
-            <button
-              onClick={() => setReassessmentResult(null)}
-              className="text-slate-400 hover:text-slate-600 text-xs font-normal"
-            >
-              Dismiss
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-slate-600">{reassessmentResult.career_readiness_impact}</span>
+            <button type="button" onClick={() => setReassessmentResult(null)} className="text-slate-500 hover:text-slate-800">
+              Close
             </button>
           </div>
         </div>
       )}
-
-      {/* 2. Top Metric KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: OVERALL CAREER MATCH */}
-        <div className="p-5 bg-white dark:bg-slate-800 rounded-3xl border border-brand-border dark:border-slate-700 shadow-card flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-brand-muted dark:text-slate-400 uppercase tracking-wider">
-              Overall Career Match
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-brand-primary dark:text-cyan-400 flex items-center justify-center">
-              <Award className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-4">
-            {loading ? (
-              <Skeleton className="h-8 w-16" />
-            ) : (
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold font-display text-brand-text dark:text-white">
-                  {gapData?.coverage_percentage ?? 0}%
-                </span>
-                <span className="text-xs font-semibold text-brand-muted dark:text-slate-400">match</span>
-              </div>
-            )}
-            <p className="text-[11px] text-brand-muted dark:text-slate-400 mt-1">
-              {gapData?.matched_skills_count ?? 0} of {gapData?.total_role_skills ?? 0} competencies matched
-            </p>
-          </div>
-        </div>
-
-        {/* Metric 2: ESSENTIAL SKILLS COVERAGE */}
-        <div className="p-5 bg-white dark:bg-slate-800 rounded-3xl border border-brand-border dark:border-slate-700 shadow-card flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-brand-muted dark:text-slate-400 uppercase tracking-wider">
-              Essential Skills Coverage
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-950/60 text-brand-cyan dark:text-cyan-400 flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-4">
-            {loading ? (
-              <Skeleton className="h-8 w-16" />
-            ) : (
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold font-display text-brand-text dark:text-white">
-                  {gapData?.essential_coverage_percentage ?? 0}%
-                </span>
-                <span className="text-xs font-semibold text-brand-muted dark:text-slate-400">essential</span>
-              </div>
-            )}
-            <p className="text-[11px] text-brand-muted dark:text-slate-400 mt-1">
-              {gapData?.missing_skills_count ?? 0} skills remaining to complete role baseline
-            </p>
-          </div>
-        </div>
-
-        {/* Metric 3: SKILLS MASTERED */}
-        <div className="p-5 bg-white dark:bg-slate-800 rounded-3xl border border-brand-border dark:border-slate-700 shadow-card flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-brand-muted dark:text-slate-400 uppercase tracking-wider">
-              Skills Mastered
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-4">
-            {loading ? (
-              <Skeleton className="h-8 w-16" />
-            ) : (
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold font-display text-brand-text dark:text-white">
-                  {roadmapData?.overall_progress_percentage ?? 0}%
-                </span>
-                <span className="text-xs font-semibold text-brand-muted dark:text-slate-400">progress</span>
-              </div>
-            )}
-            <p className="text-[11px] text-brand-muted dark:text-slate-400 mt-1">
-              {roadmapData?.overall_completed_count ?? 0} of {roadmapData?.overall_total_skills ?? 0} skills mastered
-            </p>
-          </div>
-        </div>
-
-        {/* Metric 4: PROJECTS MATCHING YOUR ROLE */}
-        <div className="p-5 bg-white dark:bg-slate-800 rounded-3xl border border-brand-border dark:border-slate-700 shadow-card flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-brand-muted dark:text-slate-400 uppercase tracking-wider">
-              Projects Matching Your Role
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <FolderGit2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-4">
-            {loading ? (
-              <Skeleton className="h-8 w-16" />
-            ) : (
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl font-extrabold font-display text-brand-text dark:text-white">
-                  {projectSuggestions.length}
-                </span>
-                <span className="text-xs font-semibold text-brand-muted dark:text-slate-400">projects</span>
-              </div>
-            )}
-            <p className="text-[11px] text-brand-muted dark:text-slate-400 mt-1">
-              Production blueprints aligned with your target tech stack
-            </p>
-          </div>
-        </div>
-      </div>
 
       {/* 3. Navigation Tabs Bar */}
       <div className="space-y-2">
@@ -1064,9 +849,9 @@ export default function SkillIntelligencePage() {
               {activeTab === 'roadmap' && 'Follow your recommended learning journey.'}
               {activeTab === 'resources' && 'Explore resources to improve your skills.'}
               {activeTab === 'recommendations' && 'Identify which skills deserve your attention first.'}
-              {activeTab === 'projects' && 'Showcase production-grade projects aligned with your target tech stack.'}
-              {activeTab === 'mentor' && 'Interactive engineering guidance tailored to your career milestones.'}
-              {activeTab === 'skills' && 'Manage your verified competencies and self-evaluations.'}
+              {activeTab === 'projects' && 'Projects that use the skills your target role needs.'}
+              {activeTab === 'mentor' && 'Ask questions about your skills and next steps.'}
+              {activeTab === 'skills' && 'Add, remove and rate your skills.'}
             </span>
           </div>
           <span className="hidden sm:inline text-[11px] text-slate-400">
@@ -1223,7 +1008,7 @@ export default function SkillIntelligencePage() {
                   {/* Overall Role Match */}
                   <div className="p-5 bg-gradient-to-br from-blue-50 to-indigo-50/60 rounded-2xl border border-blue-200/80 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-600">Deterministic Match Score</span>
+                      <span className="text-xs font-bold text-slate-600">Match score</span>
                       <Award className="w-4 h-4 text-brand-primary" />
                     </div>
                     <div className="flex items-baseline gap-2">
@@ -1298,7 +1083,7 @@ export default function SkillIntelligencePage() {
                 <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
                   <div className="flex items-center gap-2 font-bold text-slate-700">
                     <Info className="w-4 h-4 text-brand-primary shrink-0" />
-                    <span>Transparent Scoring Methodology</span>
+                    <span>How we score</span>
                   </div>
                   <p className="text-slate-600 font-mono text-[11px] bg-white p-2 rounded-lg border border-slate-200/80">
                     {gapData?.evaluation_formula ||
@@ -1311,7 +1096,7 @@ export default function SkillIntelligencePage() {
                 </div>
               </div>
 
-              {/* Suggested Engineering Roles Matching Your Skills */}
+              {/* Other roles that match your skills */}
               {workspaceSuggestedRoles.length > 0 && (
                 <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 lg:p-8 space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
@@ -1319,7 +1104,7 @@ export default function SkillIntelligencePage() {
                       <div className="flex items-center gap-2">
                         <Sparkles className="w-5 h-5 text-brand-primary" />
                         <h3 className="text-base font-bold font-display text-brand-text">
-                          Suggested Engineering Roles Matching Your Skills
+                          Other roles that match your skills
                         </h3>
                         <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-brand-primary text-[10px] font-bold">
                           Automatic Recommendations
@@ -1532,7 +1317,7 @@ export default function SkillIntelligencePage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-brand-muted">
-                    Role requirements absent from current verified records.
+                    Skills this role needs that you have not added yet.
                   </p>
                   <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                     {gapData?.missing_skills?.slice(0, 8).map((s, idx) => (
@@ -1555,7 +1340,7 @@ export default function SkillIntelligencePage() {
                 <div className="space-y-1">
                   <h4 className="text-base font-bold font-display text-white">Ready to close your remaining skill gaps?</h4>
                   <p className="text-xs text-blue-100 max-w-xl">
-                    Follow your ordered roadmap, engage verified official documentation, or complete practical project showcases.
+                    Follow your roadmap, read the official docs, or build a project that uses the skill.
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
@@ -2109,7 +1894,7 @@ export default function SkillIntelligencePage() {
                 <div>
                   <h3 className="text-sm font-bold text-brand-text">Showcase Code for {activeRoleTitle}</h3>
                   <p className="text-xs text-brand-muted">
-                    Verified practical blueprints in the platform that teach skills from your roadmap.
+                    Student projects on AspirePath that use skills from your roadmap.
                   </p>
                 </div>
                 <Link to="/projects">
@@ -2181,7 +1966,7 @@ export default function SkillIntelligencePage() {
             <div className="space-y-6">
               <div className="p-4 bg-white rounded-2xl border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-bold text-brand-text">Verified Learning Resources for {activeRoleTitle}</h3>
+                  <h3 className="text-sm font-bold text-brand-text">Free learning resources for {activeRoleTitle}</h3>
                   <p className="text-xs text-brand-muted">
                     Curated official documentation, guides, and practical references. Track your progress with Start and Completed markers.
                   </p>
@@ -2423,6 +2208,8 @@ export default function SkillIntelligencePage() {
           )}
         </>
       )}
+
+      <NextStepCard stepId="build" label="After this" />
 
       {/* MODAL 1: TARGET ROLE SELECTION */}
       <Modal
@@ -2780,7 +2567,7 @@ export default function SkillIntelligencePage() {
       <Modal
         isOpen={mentorChatOpen}
         onClose={() => setMentorChatOpen(false)}
-        title="AI Engineering Career Mentor"
+        title="AI career mentor"
         size="xl"
       >
         <div className="flex flex-col h-[600px] max-h-[75vh]">
@@ -2932,7 +2719,7 @@ export default function SkillIntelligencePage() {
             </div>
             <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
               <span>Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for new line</span>
-              <span>Grounded in verified platform records</span>
+              <span>Answers use your AspirePath data</span>
             </div>
           </div>
         </div>

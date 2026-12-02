@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { useSlowHint, SLOW_SERVER_MESSAGE } from '@/hooks/useSlowHint';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Mail,
@@ -32,6 +33,7 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const showSlowHint = useSlowHint(isSubmitting);
   const [loginError, setLoginError] = useState(null);
   const submissionInFlight = useRef(false);
 
@@ -348,8 +350,13 @@ export default function LoginPage() {
               isLoading={isSubmitting}
               rightIcon={ArrowRight}
             >
-              {isSubmitting ? 'Authenticating...' : 'Sign In'}
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
             </Button>
+            {showSlowHint ? (
+              <p role="status" className="text-sm text-slate-600 text-center">
+                {SLOW_SERVER_MESSAGE}
+              </p>
+            ) : null}
           </form>
 
         </Card>

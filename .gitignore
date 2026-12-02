@@ -86,3 +86,9 @@ backup_*.json
 *.db
 *.sqlite
 *.sqlite3
+# Local databases and data exports (never commit real user data)
+*.db
+*.sqlite
+*.sqlite3
+*_export.sql
+*.dump
