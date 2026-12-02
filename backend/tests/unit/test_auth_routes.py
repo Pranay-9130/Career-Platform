@@ -418,6 +418,13 @@ async def test_rotated_and_logged_out_credentials_cannot_be_reused(client):
     assert refreshed.status_code == 200
     current_cookie = client.cookies.get('career_platform_refresh')
     current_access = refreshed.json()['access_token']
+    # A just-rotated cookie is honored briefly (second browser tab): it returns the same successor.
+    replay = await client.post('/api/auth/refresh', headers={'Cookie': f'career_platform_refresh={original_cookie}'})
+    assert replay.status_code == 200
+    assert replay.json()['access_token'] == current_access
+    from app.api.routes import auth as auth_routes
+    for key, entry in list(auth_routes._ROTATED.items()):
+        auth_routes._ROTATED[key] = (0.0, *entry[1:])
     replay = await client.post('/api/auth/refresh', headers={'Cookie': f'career_platform_refresh={original_cookie}'})
     assert replay.status_code == 401
     assert (await client.get('/api/auth/me', headers={'Authorization': f'Bearer {original_access}'})).status_code == 401

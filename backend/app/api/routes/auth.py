@@ -98,17 +98,28 @@ async def public_auth_config():
     return {'google_client_id': settings.GOOGLE_CLIENT_ID}
 
 
-async def set_refresh_cookie(response: Response, user: User, db: AsyncSession) -> str:
-    """Store a rotated refresh credential where browser JavaScript cannot read it."""
-    session_id = uuid.uuid4()
-    refresh_token = create_refresh_token({"sub": str(user.id), "sid": str(session_id)})
-    db.add(AuthSession(
-        id=session_id, user_id=user.id,
-        token_hash=hashlib.sha256(refresh_token.encode()).hexdigest(),
-        expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
-    ))
-    await db.commit()
-    register_active_session(session_id, user.id)
+# A refresh cookie that was just rotated stays usable for a short grace period, so a
+# second browser tab (or a retried request) that sent the same cookie gets the same
+# successor instead of a 401 that would sign the user out. In memory, like the session
+# cache: correct while the API runs one worker process.
+REFRESH_GRACE_SECONDS = 30
+_ROTATED: dict = {}  # old token hash -> (expires_at, user_id, refresh_token, access_token)
+_ROTATION_LOCKS: dict = {}
+
+
+def _prune_rotated(now: float) -> None:
+    for key in [k for k, v in _ROTATED.items() if v[0] <= now]:
+        _ROTATED.pop(key, None)
+
+
+def forget_rotated_tokens(user_id) -> None:
+    """Drop grace entries for a user whose sessions were revoked (logout, password reset)."""
+    uid = str(user_id)
+    for key in [k for k, v in _ROTATED.items() if v[1] == uid]:
+        _ROTATED.pop(key, None)
+
+
+def _write_refresh_cookie(response: Response, refresh_token: str) -> None:
     is_production = settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release"}
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
@@ -119,10 +130,31 @@ async def set_refresh_cookie(response: Response, user: User, db: AsyncSession) -
         samesite="lax",
         path="/api/auth",
     )
-    return create_access_token({
+
+
+async def _create_session(user: User, db: AsyncSession) -> tuple[str, str]:
+    """Create a server-side session; returns (access_token, refresh_token)."""
+    session_id = uuid.uuid4()
+    refresh_token = create_refresh_token({"sub": str(user.id), "sid": str(session_id)})
+    db.add(AuthSession(
+        id=session_id, user_id=user.id,
+        token_hash=hashlib.sha256(refresh_token.encode()).hexdigest(),
+        expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    ))
+    await db.commit()
+    register_active_session(session_id, user.id)
+    access_token = create_access_token({
         "sub": str(user.id), "email": user.email, "role": user.role.value,
         "sid": str(session_id),
     })
+    return access_token, refresh_token
+
+
+async def set_refresh_cookie(response: Response, user: User, db: AsyncSession) -> str:
+    """Store a rotated refresh credential where browser JavaScript cannot read it."""
+    access_token, refresh_token = await _create_session(user, db)
+    _write_refresh_cookie(response, refresh_token)
+    return access_token
 
 
 def validate_session_origin(request: Request):
@@ -563,6 +595,7 @@ async def google_auth(
                     .values(invalidated_at=datetime.now(timezone.utc))
                 )
                 invalidate_session_cache(user_id=user.id)
+                forget_rotated_tokens(user.id)
 
         # This flag records provider-backed email verification; it is not an
         # authorization gate for email/password accounts.
@@ -668,20 +701,44 @@ async def refresh_session(
             detail="The user session is no longer active.",
         )
 
-    now = datetime.now(timezone.utc)
-    consumed = await db.execute(update(AuthSession).where(
-        AuthSession.user_id == user_id,
-        AuthSession.token_hash == hashlib.sha256(refresh_token.encode()).hexdigest(),
-        AuthSession.invalidated_at.is_(None),
-        AuthSession.expires_at > now,
-    ).values(invalidated_at=now).returning(AuthSession.id))
-    consumed_sid = consumed.scalar_one_or_none()
-    if consumed_sid is None:
-        await db.rollback()
-        raise HTTPException(status_code=401, detail="Session has been revoked or already refreshed.")
-    invalidate_session_cache(session_id=consumed_sid, user_id=user.id)
+    token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
+    # One rotation at a time per cookie, so a second tab waits and then reuses the result.
+    lock = _ROTATION_LOCKS.setdefault(token_hash, asyncio.Lock())
+    try:
+        async with lock:
+            _prune_rotated(time.monotonic())
+            rotated = _ROTATED.get(token_hash)
+            if rotated and rotated[1] == str(user_id):
+                _, _, successor_refresh, access_token = rotated
+                _write_refresh_cookie(response, successor_refresh)
+                return AuthResponse(
+                    access_token=access_token,
+                    token_type="bearer",
+                    user=user,
+                    message="Session refreshed successfully.",
+                )
 
-    access_token = await set_refresh_cookie(response, user, db)
+            now = datetime.now(timezone.utc)
+            consumed = await db.execute(update(AuthSession).where(
+                AuthSession.user_id == user_id,
+                AuthSession.token_hash == token_hash,
+                AuthSession.invalidated_at.is_(None),
+                AuthSession.expires_at > now,
+            ).values(invalidated_at=now).returning(AuthSession.id))
+            consumed_sid = consumed.scalar_one_or_none()
+            if consumed_sid is None:
+                await db.rollback()
+                raise HTTPException(status_code=401, detail="Session has been revoked or already refreshed.")
+            invalidate_session_cache(session_id=consumed_sid, user_id=user.id)
+
+            access_token, successor_refresh = await _create_session(user, db)
+            _write_refresh_cookie(response, successor_refresh)
+            if REFRESH_GRACE_SECONDS > 0:
+                _ROTATED[token_hash] = (
+                    time.monotonic() + REFRESH_GRACE_SECONDS, str(user_id), successor_refresh, access_token,
+                )
+    finally:
+        _ROTATION_LOCKS.pop(token_hash, None)
     return AuthResponse(
         access_token=access_token,
         token_type="bearer",
@@ -704,6 +761,8 @@ async def logout_user(
             decoded = decode_token(refresh_token, expected_type="refresh")
             if decoded:
                 invalidate_session_cache(session_id=decoded.get("sid"), user_id=decoded.get("sub"))
+                if decoded.get("sub"):
+                    forget_rotated_tokens(decoded["sub"])
             revoked = await db.execute(update(AuthSession).where(
                 AuthSession.token_hash == hashlib.sha256(refresh_token.encode()).hexdigest(),
                 AuthSession.invalidated_at.is_(None),
@@ -1120,6 +1179,7 @@ async def reset_password(
 
     await db.commit()
     invalidate_session_cache(user_id=user.id)
+    forget_rotated_tokens(user.id)
 
     return PasswordResetResponse(
         success=True,

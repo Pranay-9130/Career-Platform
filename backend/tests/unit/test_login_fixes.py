@@ -138,3 +138,51 @@ async def test_refresh_cookie_is_lax_and_secure_in_production(client, db_session
     assert resp.status_code == 200
     cookie = resp.headers["set-cookie"].lower()
     assert "samesite=lax" in cookie and "secure" in cookie and "httponly" in cookie
+
+
+def _refresh_cookie(resp):
+    from app.api.routes.auth import REFRESH_COOKIE_NAME
+
+    return {"Cookie": f"{REFRESH_COOKIE_NAME}={resp.cookies[REFRESH_COOKIE_NAME]}"}
+
+
+@pytest.mark.asyncio
+async def test_second_refresh_with_same_cookie_within_grace_succeeds(client, db_session):
+    await make_user(db_session, "tabs@example.com", password="TabsPass12345!")
+    login = await client.post("/api/auth/login", json={"email": "tabs@example.com", "password": "TabsPass12345!"})
+    old = _refresh_cookie(login)
+
+    first = await client.post("/api/auth/refresh", headers=old)
+    second = await client.post("/api/auth/refresh", headers=old)  # another tab, same cookie
+    assert first.status_code == 200 and second.status_code == 200
+    assert second.json()["access_token"] == first.json()["access_token"]
+    assert second.cookies.get("career_platform_refresh") == first.cookies.get("career_platform_refresh")
+
+    me = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {second.json()['access_token']}"})
+    assert me.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_reused_refresh_cookie_after_grace_is_rejected(client, db_session):
+    from app.api.routes import auth
+
+    await make_user(db_session, "late@example.com", password="LatePass123456!")
+    login = await client.post("/api/auth/login", json={"email": "late@example.com", "password": "LatePass123456!"})
+    old = _refresh_cookie(login)
+    assert (await client.post("/api/auth/refresh", headers=old)).status_code == 200
+
+    for key, entry in list(auth._ROTATED.items()):  # age every grace entry past its window
+        auth._ROTATED[key] = (0.0, *entry[1:])
+    assert (await client.post("/api/auth/refresh", headers=old)).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_logout_ends_grace_for_the_old_cookie(client, db_session):
+    await make_user(db_session, "out@example.com", password="OutPass1234567!")
+    login = await client.post("/api/auth/login", json={"email": "out@example.com", "password": "OutPass1234567!"})
+    old = _refresh_cookie(login)
+    rotated = await client.post("/api/auth/refresh", headers=old)
+    new_cookie = _refresh_cookie(rotated)
+
+    assert (await client.post("/api/auth/logout", headers=new_cookie)).status_code == 204
+    assert (await client.post("/api/auth/refresh", headers=old)).status_code == 401
