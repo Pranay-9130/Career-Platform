@@ -234,6 +234,37 @@ async def test_ats_falls_back_to_rules_when_gemini_is_down():
 
 
 @pytest.mark.asyncio
+async def test_ai_status_is_admin_only_and_hides_keys():
+    from httpx import ASGITransport, AsyncClient
+    from app.main import app
+    from app.core.security import create_access_token
+    from app.api.dependencies import auth as auth_deps
+    from app.models.user import UserRole
+
+    secret = "AQ.SECRET-FOR-STATUS"
+    reset_gemini_client(GeminiClient([secret], ["m1"]))
+
+    class FakeUser:
+        def __init__(self, role):
+            self.role = role
+            self.is_active = True
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+            assert (await http.get("/api/admin/ai-status")).status_code == 401
+            app.dependency_overrides[auth_deps.get_current_active_user] = lambda: FakeUser(UserRole.STUDENT)
+            assert (await http.get("/api/admin/ai-status")).status_code == 403
+            app.dependency_overrides[auth_deps.get_current_active_user] = lambda: FakeUser(UserRole.ADMIN)
+            resp = await http.get("/api/admin/ai-status")
+            assert resp.status_code == 200
+            assert resp.json()["keys"][0]["key"] == "#1"
+            assert secret not in resp.text
+    finally:
+        app.dependency_overrides.clear()
+        reset_gemini_client(None)
+
+
+@pytest.mark.asyncio
 async def test_ats_uses_gemini_answer_when_available():
     answer = json.dumps({"overall_score": 91, "verdict": "High Match"})
     gc, _ = client({("m1", "*"): ok(answer, model="gemini-test")})

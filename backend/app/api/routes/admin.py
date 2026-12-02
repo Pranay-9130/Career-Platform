@@ -33,6 +33,14 @@ from app.api.routes.resumes import AVAILABLE_TEMPLATES
 router = APIRouter(prefix="/admin", tags=["Admin Moderation"])
 
 
+@router.get("/ai-status", dependencies=[Depends(require_role(UserRole.ADMIN))])
+async def get_ai_status():
+    """Gemini key, model, queue and cache health. Keys are shown by position only."""
+    from app.services.gemini_client import get_gemini_client
+
+    return get_gemini_client().status()
+
+
 @router.get(
     "/stats",
     response_model=AdminStats,
