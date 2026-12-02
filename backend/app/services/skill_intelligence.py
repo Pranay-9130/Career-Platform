@@ -1972,8 +1972,8 @@ async def generate_ai_skill_advice(
     """
     if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
         try:
-            model = settings.GEMINI_MODEL or "gemini-1.5-pro"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.GEMINI_API_KEY}"
+            model = settings.GEMINI_MODEL or "gemini-2.5-flash"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
             prompt = (
                 f"You are a principal software engineering mentor on CareerPlatform. "
@@ -1996,7 +1996,7 @@ async def generate_ai_skill_advice(
             }
 
             async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(url, json=payload)
+                resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
                 resp.raise_for_status()
                 data = resp.json()
 
@@ -2092,8 +2092,8 @@ async def chat_with_ai_mentor(
     # 4. Attempt Google Gemini Call
     if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
         try:
-            model = settings.GEMINI_MODEL or "gemini-1.5-pro"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.GEMINI_API_KEY}"
+            model = settings.GEMINI_MODEL or "gemini-2.5-flash"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
             contents = [
                 {
@@ -2119,7 +2119,7 @@ async def chat_with_ai_mentor(
             }
 
             async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(url, json=payload)
+                resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
                 resp.raise_for_status()
                 data = resp.json()
 

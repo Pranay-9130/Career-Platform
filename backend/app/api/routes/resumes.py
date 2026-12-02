@@ -8,6 +8,7 @@ from fastapi.responses import Response
 from sqlalchemy import select, func, desc, update
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.core.database import get_db
 from app.core.profile_links import clean_social_profile_url
@@ -107,7 +108,16 @@ async def serve_template_file(
 ):
     """
     Public direct download and preview endpoint for uploaded resume templates.
+    Only template uploads ("templates/..." or legacy flat keys) are served here;
+    project source ZIPs ("<project>/...") and system files ("system/...") share
+    the table and must not be reachable without the project's own access checks.
     """
+    is_template_key = storage_key.startswith("templates/") or "/" not in storage_key
+    if not is_template_key or ".." in storage_key:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Template file not found.",
+        )
     from pathlib import Path
     from app.models.stored_archive import StoredArchive
 
@@ -514,11 +524,10 @@ async def extract_resume_file_text(
             detail="Unsupported file format. Please upload a PDF (.pdf) or Word document (.docx).",
         )
 
-    content = await file.read()
-    file_size = len(content)
-
-    # 5 MB maximum file size limit
+    # 5 MB maximum file size limit; never buffer more than limit + 1 bytes.
     MAX_FILE_SIZE = 5 * 1024 * 1024
+    content = await file.read(MAX_FILE_SIZE + 1)
+    file_size = len(content)
     if file_size > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -531,7 +540,7 @@ async def extract_resume_file_text(
         )
 
     try:
-        extracted = extract_text_from_resume_file(content, safe_filename)
+        extracted = await run_in_threadpool(extract_text_from_resume_file, content, safe_filename)
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
     except RuntimeError as re:

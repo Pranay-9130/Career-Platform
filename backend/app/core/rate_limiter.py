@@ -2,12 +2,36 @@ import time
 from typing import Dict, List, Optional
 from fastapi import Request, HTTPException, status
 
+from app.core.config import settings
+
+
+def client_ip(request: Request) -> str:
+    """
+    Resolve the caller's IP without trusting client-supplied forwarding headers.
+
+    Each trusted proxy appends the address it saw to X-Forwarded-For, so the
+    real client is the entry TRUSTED_PROXY_COUNT positions from the right.
+    Anything further left was sent by the client and can be forged.
+    """
+    peer = request.client.host if request.client else "127.0.0.1"
+    forwarded = request.headers.get("X-Forwarded-For")
+    proxies = max(0, int(settings.TRUSTED_PROXY_COUNT or 0))
+    if not forwarded or proxies == 0:
+        return peer
+    hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+    if not hops:
+        return peer
+    return hops[-min(proxies, len(hops))]
+
 
 class SlidingWindowRateLimiter:
     """
     In-memory sliding-window rate limiter protecting API routes from brute-force
     attacks, credential stuffing, inquiry spamming, and AI quota exhaustion.
     """
+
+    # Hard cap on tracked keys so forged identifiers cannot exhaust memory.
+    MAX_TRACKED_KEYS = 20000
 
     def __init__(self, max_requests: int, window_seconds: int, name: str = "RateLimiter"):
         self.max_requests = max_requests
@@ -17,17 +41,26 @@ class SlidingWindowRateLimiter:
         self._history: Dict[str, List[float]] = {}
 
     def _get_client_id(self, request: Request) -> str:
-        # Check for proxy forwarding headers or client host
-        forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            ip = forwarded.split(",")[0].strip()
-        else:
-            ip = request.client.host if request.client else "127.0.0.1"
-        return f"{self.name}:{ip}"
+        return f"{self.name}:{client_ip(request)}"
+
+    def _prune(self, now: float) -> None:
+        window_start = now - self.window_seconds
+        stale = [k for k, ts in self._history.items() if not ts or ts[-1] <= window_start]
+        for key in stale:
+            self._history.pop(key, None)
+        # Still too many live keys: drop the oldest ones.
+        overflow = len(self._history) - self.MAX_TRACKED_KEYS
+        if overflow > 0:
+            oldest = sorted(self._history, key=lambda k: self._history[k][-1])[:overflow]
+            for key in oldest:
+                self._history.pop(key, None)
 
     def check(self, client_id: str) -> None:
         now = time.time()
         window_start = now - self.window_seconds
+
+        if len(self._history) >= self.MAX_TRACKED_KEYS:
+            self._prune(now)
 
         timestamps = self._history.get(client_id, [])
         # Prune older than sliding window
@@ -44,6 +77,11 @@ class SlidingWindowRateLimiter:
         valid_timestamps.append(now)
         self._history[client_id] = valid_timestamps
 
+    def check_key(self, key: Optional[str]) -> None:
+        """Rate-limit on an arbitrary identifier, such as a normalized account email."""
+        if key:
+            self.check(f"{self.name}:{key}")
+
     async def __call__(self, request: Request):
         client_id = self._get_client_id(request)
         self.check(client_id)
@@ -55,6 +93,8 @@ class SlidingWindowRateLimiter:
 
 # Pre-configured security rate limiters
 auth_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60, name="AuthLimiter")
+# Per-account limits hold even when an attacker rotates IP addresses.
+account_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=300, name="AccountLimiter")
 contact_rate_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=60, name="ContactLimiter")
 ai_rate_limiter = SlidingWindowRateLimiter(max_requests=20, window_seconds=60, name="AILimiter")
 general_rate_limiter = SlidingWindowRateLimiter(max_requests=120, window_seconds=60, name="GeneralLimiter")

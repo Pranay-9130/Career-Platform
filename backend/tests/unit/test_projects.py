@@ -655,6 +655,10 @@ async def test_create_project_requires_github_or_zip_when_submitted(client, db_s
     zip_payload = dict(base_payload)
     zip_payload["title"] = "ZIP Archive Project"
     zip_payload["zip_storage_key"] = "test-archive-key.zip"
+    # Archives must belong to the submitting student.
+    from app.models.stored_archive import StoredArchive
+    db_session.add(StoredArchive(storage_key="test-archive-key.zip", owner_id=student.id, content=b"PK"))
+    await db_session.commit()
     ok_zip_resp = await client.post("/api/projects", json=zip_payload, headers=headers)
     assert ok_zip_resp.status_code == 201
 

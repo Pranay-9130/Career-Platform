@@ -9,6 +9,7 @@ os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 import pytest
 from app.core.rate_limiter import (
     auth_rate_limiter,
+    account_rate_limiter,
     contact_rate_limiter,
     ai_rate_limiter,
     general_rate_limiter,
@@ -22,6 +23,7 @@ def isolate_test_runtime():
     preventing cross-test pollution while keeping rate limiting fully enabled.
     """
     auth_rate_limiter.reset()
+    account_rate_limiter.reset()
     contact_rate_limiter.reset()
     ai_rate_limiter.reset()
     general_rate_limiter.reset()
@@ -33,6 +35,7 @@ def isolate_test_runtime():
     settings.ENVIRONMENT = previous_environment
     settings.EMAIL_PROVIDER = previous_email_provider
     auth_rate_limiter.reset()
+    account_rate_limiter.reset()
     contact_rate_limiter.reset()
     ai_rate_limiter.reset()
     general_rate_limiter.reset()

@@ -1,4 +1,5 @@
 import asyncio
+import html
 import logging
 import re
 import smtplib
@@ -220,6 +221,9 @@ class EmailService:
             "password_reset": "Reset Your Career Platform Password",
         }
         subject = subject_map.get(purpose, "Your Verification Code")
+        safe_name = html.escape(recipient_name or "Student")
+        safe_purpose = html.escape(purpose)
+        expiry_minutes = int(settings.OTP_EXPIRE_MINUTES)
 
         html_body = f"""
         <!DOCTYPE html>
@@ -241,11 +245,11 @@ class EmailService:
           <div class="card">
             <div class="brand">CareerPlatform</div>
             <h1 class="title">Verify Your Email</h1>
-            <p class="subtitle">Hello {recipient_name}, please use the 6-digit code below to complete your {purpose} verification.</p>
+            <p class="subtitle">Hello {safe_name}, please use the 6-digit code below to complete your {safe_purpose} verification.</p>
             <div class="otp-box">
               <div class="otp-code">{otp_code}</div>
             </div>
-            <p class="subtitle">This code is valid for <strong>5 minutes</strong>. For security, never share this code with anyone.</p>
+            <p class="subtitle">This code is valid for <strong>{expiry_minutes} minutes</strong>. For security, never share this code with anyone.</p>
             <p class="warning">If you did not request this verification code, you can safely ignore this email.</p>
           </div>
         </body>
@@ -282,7 +286,8 @@ class EmailService:
         if cls._development_dispatch():
             cls._dev_otp_store[normalized_email] = otp_code
 
-        subject = "AspirePath – Your Password Reset OTP"
+        subject = "AspirePath: Your Password Reset OTP"
+        expiry_minutes = int(settings.OTP_EXPIRE_MINUTES)
 
         html_body = f"""<!DOCTYPE html>
 <html>
@@ -323,11 +328,11 @@ class EmailService:
     <div class="otp-card">
       <div class="otp-label">Your Verification Code</div>
       <div class="otp-digits">{otp_code}</div>
-      <div class="expiry-badge">Expires in 5 minutes</div>
+      <div class="expiry-badge">Expires in {expiry_minutes} minutes</div>
     </div>
 
     <p class="content-text" style="font-size: 13.5px; color: #475569;">
-      This code expires in 5 minutes.
+      This code expires in {expiry_minutes} minutes.
     </p>
 
     <p class="security-note">
@@ -347,7 +352,7 @@ class EmailService:
 </body>
 </html>"""
 
-        logger.info(f"[EMAIL SERVICE] Dispatching password reset OTP email to {normalized_email}")
+        logger.info("[EMAIL SERVICE] Dispatching password reset OTP email")
         return await cls._dispatch_email(
             to_email=normalized_email,
             subject=subject,
@@ -371,6 +376,8 @@ class EmailService:
 
         base_frontend = settings.FRONTEND_URL.rstrip("/")
         final_url = reset_url or f"{base_frontend}/reset-password?{urlencode({'token': reset_token, 'email': normalized_email})}"
+        safe_url = html.escape(final_url, quote=True)
+        safe_name = html.escape(recipient_name or "Student")
 
         html_body = f"""
         <!DOCTYPE html>
@@ -392,10 +399,10 @@ class EmailService:
           <div class="card">
             <div class="brand">CareerPlatform</div>
             <h1 class="title">Reset Your Password</h1>
-            <p class="subtitle">Hello {recipient_name}, we received a request to reset the password for your CareerPlatform account.</p>
-            <a href="{final_url}" class="btn">Reset Password</a>
+            <p class="subtitle">Hello {safe_name}, we received a request to reset the password for your CareerPlatform account.</p>
+            <a href="{safe_url}" class="btn">Reset Password</a>
             <p class="subtitle" style="font-size: 12px;">Or copy and paste this URL into your browser:</p>
-            <p class="link-text">{final_url}</p>
+            <p class="link-text">{safe_url}</p>
             <p class="subtitle">This link is valid for <strong>15 minutes</strong> and can only be used once.</p>
             <p class="warning">If you did not request a password reset, no action is needed. Your account remains secure.</p>
           </div>
@@ -437,8 +444,14 @@ class EmailService:
             action, ("Status Updated", "#3B82F6", "#EFF6FF")
         )
 
-        subject = f"Project Submission Update: {project_title} [{label}]"
-        base_frontend = settings.FRONTEND_URL.rstrip("/")
+        # Titles, names and notes are user-written: escape them for HTML and
+        # keep line breaks out of the subject header.
+        clean_title = " ".join(str(project_title or "").split())
+        subject = f"Project Submission Update: {clean_title} [{label}]"
+        base_frontend = html.escape(settings.FRONTEND_URL.rstrip("/"), quote=True)
+        safe_title = html.escape(clean_title)
+        safe_student = html.escape(student_name or "Student")
+        safe_notes = html.escape(reviewer_notes or "No additional feedback notes provided.")
 
         html_body = f"""
         <!DOCTYPE html>
@@ -465,12 +478,12 @@ class EmailService:
             <div style="text-align: center; margin-bottom: 12px;">
               <span class="status-pill">{label}</span>
             </div>
-            <h1 class="title">{project_title}</h1>
-            <p class="subtitle">Hello {student_name}, your project submission has been reviewed by the platform moderation team.</p>
+            <h1 class="title">{safe_title}</h1>
+            <p class="subtitle">Hello {safe_student}, your project submission has been reviewed by the platform moderation team.</p>
             
             <div class="notes-box">
               <div class="notes-header">Reviewer Feedback & Comments:</div>
-              <div class="notes-content">{reviewer_notes or "No additional feedback notes provided."}</div>
+              <div class="notes-content">{safe_notes}</div>
             </div>
 
             <a href="{base_frontend}/my-projects" class="btn">View Your Projects Workspace</a>
@@ -492,6 +505,29 @@ class EmailService:
         return await cls._dispatch_email(
             to_email=normalized_email,
             subject=subject,
+            html_body=html_body,
+        )
+
+    @classmethod
+    async def send_contact_inquiry_email(
+        cls,
+        to_email: str,
+        name: str,
+        reply_to: str,
+        subject: str,
+        message: str,
+    ) -> bool:
+        """Forwards a public contact-form inquiry to the team inbox."""
+        clean_subject = " ".join(str(subject or "").split())[:150]
+        html_body = f"""<!DOCTYPE html>
+<html><body style="font-family: Arial, sans-serif; color: #0F172A;">
+  <p><strong>From:</strong> {html.escape(name)} &lt;{html.escape(reply_to)}&gt;</p>
+  <p><strong>Subject:</strong> {html.escape(clean_subject)}</p>
+  <p style="white-space: pre-wrap;">{html.escape(message)}</p>
+</body></html>"""
+        return await cls._dispatch_email(
+            to_email=to_email.strip().lower(),
+            subject=f"Contact inquiry: {clean_subject}",
             html_body=html_body,
         )
 

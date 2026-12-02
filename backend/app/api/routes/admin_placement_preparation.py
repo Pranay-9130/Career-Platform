@@ -481,7 +481,7 @@ async def admin_upload_material(
             raise HTTPException(status_code=404, detail="Selected topic not found.")
 
     # Read and validate PDF file
-    file_bytes = await file.read()
+    file_bytes = await file.read(MAX_FILE_SIZE + 1)
     is_valid, error_msg = validate_pdf_content(file_bytes)
     if not is_valid:
         raise HTTPException(
@@ -625,7 +625,7 @@ async def admin_replace_material_pdf(
     if not material:
         raise HTTPException(status_code=404, detail="Preparation document not found.")
 
-    file_bytes = await file.read()
+    file_bytes = await file.read(MAX_FILE_SIZE + 1)
     is_valid, error_msg = validate_pdf_content(file_bytes)
     if not is_valid:
         raise HTTPException(

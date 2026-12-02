@@ -134,6 +134,10 @@ class Settings(BaseSettings):
         self.SYNC_DATABASE_URL = sync_url
 
         production_names = {"production", "prod", "release"}
+        # Never expose API docs or echo SQL (with bound parameters) in production
+        # just because DEBUG was left unset.
+        if self.ENVIRONMENT.strip().lower() in production_names and "DEBUG" not in self.model_fields_set:
+            self.DEBUG = False
         weak_secrets = {
             "development_secret_change_in_production_minimum_64_characters_random_hex",
             "replace_with_a_secure_random_64_character_hex_key",
@@ -180,16 +184,24 @@ class Settings(BaseSettings):
     OTP_MAX_ATTEMPTS: int = 5
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
 
+    # Where public contact-form inquiries are forwarded. Empty disables forwarding.
+    CONTACT_EMAIL: str = ""
+
+    # Number of reverse proxies in front of the API that append to X-Forwarded-For.
+    # Production path is browser -> Vercel rewrite -> Render, so 2.
+    TRUSTED_PROXY_COUNT: int = 2
+
     # Google Gemini AI (Backend Only)
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-1.5-pro"
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
-    # Storage
+    # Storage (only "database" is implemented; the bucket settings are reserved)
     STORAGE_PROVIDER: str = "database"
     STORAGE_BUCKET: str = "student-career-platform-uploads"
     STORAGE_REGION: str = "us-east-1"
     STORAGE_ACCESS_KEY: str = ""
     STORAGE_SECRET_KEY: str = ""
+    STORAGE_ENDPOINT_URL: str = ""
 
     model_config = SettingsConfigDict(
         env_file=(".env", "backend/.env", "../.env"),

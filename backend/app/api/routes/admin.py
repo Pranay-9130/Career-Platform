@@ -983,7 +983,16 @@ async def serve_template_file(
 ):
     """
     Public direct download and preview endpoint for uploaded resume templates.
+    Only template uploads ("templates/..." or legacy flat keys) are served here;
+    project source ZIPs ("<project>/...") and system files ("system/...") share
+    the table and must not be reachable without the project's own access checks.
     """
+    is_template_key = storage_key.startswith("templates/") or "/" not in storage_key
+    if not is_template_key or ".." in storage_key:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Template file not found.",
+        )
     stmt = select(StoredArchive).where(StoredArchive.storage_key == storage_key)
     archive = (await db.execute(stmt)).scalar_one_or_none()
 
