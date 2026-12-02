@@ -6,17 +6,17 @@
   "redirects": [
     {
       "source": "/downloads/AspirePath.apk",
-      "destination": "https://expo.dev/artifacts/eas/zVJ-as3Qdp-t5M8h1qzQJb9p7Koe_JRoYa4GdH3gro0.apk",
+      "destination": "https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk",
       "permanent": false
     },
     {
       "source": "/downloads/AspirePath-production.apk",
-      "destination": "https://expo.dev/artifacts/eas/zVJ-as3Qdp-t5M8h1qzQJb9p7Koe_JRoYa4GdH3gro0.apk",
+      "destination": "https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk",
       "permanent": false
     },
     {
       "source": "/downloads/AspirePath-v1.0.0.apk",
-      "destination": "https://expo.dev/artifacts/eas/zVJ-as3Qdp-t5M8h1qzQJb9p7Koe_JRoYa4GdH3gro0.apk",
+      "destination": "https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk",
       "permanent": false
     }
   ],
@@ -31,23 +31,6 @@
     }
   ],
   "headers": [
-    {
-      "source": "/downloads/(.*\\.apk)",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/vnd.android.package-archive"
-        },
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"AspirePath-v1.0.0.apk\""
-        },
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=86400, must-revalidate"
-        }
-      ]
-    },
     {
       "source": "/assets/(.*)",
       "headers": [

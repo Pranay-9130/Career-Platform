@@ -51,33 +51,25 @@ test('Android application directory structure contains core files and navigation
   assert.ok(fs.existsSync(path.join(androidRoot, 'app/tools/placement-prep.tsx')), 'Placement prep screen must exist');
 });
 
-test('Valid release APK is hosted in frontend/public/downloads/ and backend/downloads/', () => {
-  const frontendApk = path.join(frontendRoot, 'public', 'downloads', 'AspirePath-v1.0.0.apk');
-  assert.ok(fs.existsSync(frontendApk), 'frontend/public/downloads/AspirePath-v1.0.0.apk must exist');
-  const backendApk = path.join(repoRoot, 'backend', 'downloads', 'AspirePath-v1.0.0.apk');
-  assert.ok(fs.existsSync(backendApk), 'backend/downloads/AspirePath-v1.0.0.apk must exist');
-
-  const frontendStat = fs.statSync(frontendApk);
-  const backendStat = fs.statSync(backendApk);
-
-  assert.ok(frontendStat.size > 20 * 1024 * 1024, 'Frontend APK must be a complete binary (>20MB)');
-  assert.ok(backendStat.size > 20 * 1024 * 1024, 'Backend APK must be a complete binary (>20MB)');
-  assert.equal(frontendStat.size, backendStat.size, 'Frontend and backend APK binaries must match byte size');
+test('Release APK is hosted on GitHub Releases, not committed to the repo', () => {
+  for (const dir of [path.join(frontendRoot, 'public', 'downloads'), path.join(repoRoot, 'backend', 'downloads')]) {
+    const apks = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.apk')) : [];
+    assert.deepEqual(apks, [], `${dir} must not contain committed APK files`);
+  }
+  const route = fs.readFileSync(path.join(repoRoot, 'backend', 'app', 'api', 'routes', 'download.py'), 'utf8');
+  assert.match(route, /https:\/\/github\.com\/Pranay-9130\/Career-Platform\/releases\/download\/android-v1\.0\.0\/AspirePath\.apk/, 'Download route must redirect to the GitHub Release asset');
 });
 
-test('frontend/vercel.json configures APK content-type and attachment headers', () => {
+test('frontend/vercel.json redirects legacy APK paths to the GitHub Release', () => {
   const vercelFile = path.join(frontendRoot, 'vercel.json');
   assert.ok(fs.existsSync(vercelFile), 'vercel.json must exist');
 
   const content = JSON.parse(fs.readFileSync(vercelFile, 'utf8'));
-  const apkHeaderRule = content.headers?.find((rule) =>
-    rule.source && rule.source.includes('.apk')
-  );
-
-  assert.ok(apkHeaderRule, 'vercel.json must define headers for APK downloads');
-  const headers = Object.fromEntries(apkHeaderRule.headers.map((h) => [h.key, h.value]));
-  assert.equal(headers['Content-Type'], 'application/vnd.android.package-archive');
-  assert.match(headers['Content-Disposition'], /attachment;\s*filename="AspirePath-v1\.0\.0\.apk"/);
+  const apkRedirects = (content.redirects || []).filter((r) => r.source && r.source.endsWith('.apk'));
+  assert.ok(apkRedirects.length >= 1, 'vercel.json must redirect /downloads/*.apk');
+  for (const r of apkRedirects) {
+    assert.equal(r.destination, 'https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk');
+  }
 });
 
 test('DownloadAppPage.jsx implements stateful download and troubleshooting guidance', () => {
@@ -89,11 +81,11 @@ test('DownloadAppPage.jsx implements stateful download and troubleshooting guida
   assert.match(content, /Installation/, 'Must include installation instructions');
 });
 
-test('.gitignore explicitly un-ignores release APK packages so Vercel can bundle them', () => {
+test('.gitignore keeps APK binaries out of the repo', () => {
   const gitignoreFile = path.join(repoRoot, '.gitignore');
   assert.ok(fs.existsSync(gitignoreFile), '.gitignore must exist');
 
   const content = fs.readFileSync(gitignoreFile, 'utf8');
-  assert.match(content, /!frontend\/public\/downloads\/\*\.apk/, 'Must un-ignore frontend APKs');
-  assert.match(content, /!backend\/downloads\/\*\.apk/, 'Must un-ignore backend APKs');
+  assert.match(content, /^\*\.apk\r?$/m, 'Must ignore *.apk');
+  assert.doesNotMatch(content, /!.*\.apk/, 'Must not un-ignore APK files');
 });
