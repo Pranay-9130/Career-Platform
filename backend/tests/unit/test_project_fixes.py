@@ -110,3 +110,26 @@ async def test_null_title_and_long_domain_on_project_update_are_422(client, db_s
     slug = created.json()["slug"]
     assert (await client.put(f"/api/projects/{slug}", json={"title": None}, headers=_auth(owner))).status_code == 422
     assert (await client.put(f"/api/projects/{slug}", json={"domain": "x" * 150}, headers=_auth(owner))).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_cannot_bookmark_someone_elses_draft(client, db_session):
+    owner = await _user(db_session, "draftowner@school.edu")
+    other = await _user(db_session, "snoop@school.edu")
+    created = await client.post("/api/projects", json=_project_payload(), headers=_auth(owner))
+    slug = created.json()["slug"]  # still a Draft
+    resp = await client.post(f"/api/projects/{slug}/bookmark", headers=_auth(other))
+    assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_owner_views_do_not_count_and_others_count_once(client, db_session):
+    owner = await _user(db_session, "viewowner@school.edu")
+    visitor = await _user(db_session, "visitor@school.edu")
+    slug = await _published_project(client, db_session, owner)
+
+    await client.get(f"/api/projects/{slug}", headers=_auth(owner))
+    await client.get(f"/api/projects/{slug}", headers=_auth(visitor))
+    db_session.expire_all()
+    project = (await db_session.execute(select(Project).where(Project.slug == slug))).scalar_one()
+    assert project.views_count == 1
