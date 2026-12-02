@@ -148,3 +148,16 @@ async def test_project_titled_facets_is_reachable(client, db_session):
     slug = await _published_project(client, db_session, owner, title="Facets")
     resp = await client.get(f"/api/projects/{slug}")
     assert resp.status_code == 200 and resp.json()["title"] == "Facets"
+
+
+@pytest.mark.parametrize("schema_name", ["JobCreate", "JobUpdate"])
+def test_job_dates_with_and_without_timezone_are_compared_safely(schema_name):
+    from pydantic import ValidationError
+    from app.schemas import job as job_schemas
+
+    schema = getattr(job_schemas, schema_name)
+    base = {"title": "Intern", "company_name": "Acme"}
+    ok = schema(**base, application_start_date="2026-12-01T00:00:00", deadline="2026-12-10T00:00:00+05:30")
+    assert ok.deadline is not None
+    with pytest.raises(ValidationError):
+        schema(**base, application_start_date="2026-12-10T00:00:00", deadline="2026-12-01T00:00:00+05:30")

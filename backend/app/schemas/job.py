@@ -1,7 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
 from uuid import UUID
 import re
+
+
+def _utc(value: datetime) -> datetime:
+    """Dates without a timezone are taken as UTC so they compare with aware ones."""
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
 from urllib.parse import urlparse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -149,7 +154,7 @@ class JobBase(BaseModel):
                 self.apply_url = ""
 
         if self.application_start_date and self.deadline:
-            if self.deadline < self.application_start_date:
+            if _utc(self.deadline) < _utc(self.application_start_date):
                 raise ValueError("Application deadline cannot be earlier than the application start date.")
         return self
 
@@ -254,7 +259,7 @@ class JobUpdate(BaseModel):
                 self.recruiter_email = validate_recruiter_email(self.recruiter_email)
                 self.apply_url = f"mailto:{self.recruiter_email}"
         if self.application_start_date is not None and self.deadline is not None:
-            if self.deadline < self.application_start_date:
+            if _utc(self.deadline) < _utc(self.application_start_date):
                 raise ValueError("Application deadline cannot be earlier than the application start date.")
         return self
 
