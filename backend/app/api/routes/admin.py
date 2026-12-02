@@ -12,6 +12,7 @@ import json
 from app.core.database import get_db
 from app.models.project import Project
 from app.models.user import User, UserRole
+from app.models.profile import Profile
 from app.models.job import Job
 from app.models.notification import Notification
 from app.models.stored_archive import StoredArchive
@@ -26,7 +27,6 @@ from app.schemas.admin import (
 )
 from app.api.dependencies.auth import require_role, get_current_active_user
 from app.api.routes.projects import _map_project_to_detail_read
-from app.api.routes.users import get_or_create_user_profile
 from app.services.email_service import EmailService
 from app.api.routes.resumes import AVAILABLE_TEMPLATES
 
@@ -489,35 +489,33 @@ async def delete_admin_job(identifier: str, db: AsyncSession = Depends(get_db)):
     dependencies=[Depends(require_role(UserRole.ADMIN))],
 )
 async def get_admin_students(
-    search: Optional[str] = Query(None, description="Search by name, email, or university"),
+    search: Optional[str] = Query(None, max_length=100, description="Search by name, email, or university"),
+    limit: int = Query(200, ge=1, le=500),
+    offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
 ):
     """
-    List all registered student profiles with their submission count and academic details.
+    List registered student profiles with their submission count and academic details.
+    Read-only: students without a profile are listed with empty academic fields.
     """
-    conditions = [User.role.in_([UserRole.STUDENT, UserRole.CONTRIBUTOR])]
-
     stmt = (
         select(User)
+        .outerjoin(Profile, Profile.user_id == User.id)
         .options(selectinload(User.profile))
-        .where(*conditions)
-        .order_by(desc(User.created_at))
+        .where(User.role.in_([UserRole.STUDENT, UserRole.CONTRIBUTOR]))
     )
-    result = await db.execute(stmt)
-    users = result.scalars().all()
 
-    # Filter by search in python if present
     if search and search.strip():
         term = search.strip().lower()
-        filtered = []
-        for u in users:
-            prof = u.profile
-            match_name = u.full_name and term in u.full_name.lower()
-            match_email = term in u.email.lower()
-            match_uni = prof and prof.university and term in prof.university.lower()
-            if match_name or match_email or match_uni:
-                filtered.append(u)
-        users = filtered
+        stmt = stmt.where(or_(
+            func.lower(User.full_name).contains(term, autoescape=True),
+            func.lower(User.email).contains(term, autoescape=True),
+            func.lower(Profile.university).contains(term, autoescape=True),
+        ))
+
+    stmt = stmt.order_by(desc(User.created_at), User.id).offset(offset).limit(limit)
+    result = await db.execute(stmt)
+    users = result.scalars().all()
 
     # Fetch project counts per user
     user_ids = [u.id for u in users]
@@ -535,12 +533,6 @@ async def get_admin_students(
     items = []
     for u in users:
         prof = u.profile
-        if not prof and u.is_active:
-            try:
-                prof = await get_or_create_user_profile(u, db)
-            except Exception:
-                prof = None
-
         items.append(
             StudentAdminRead(
                 id=u.id,

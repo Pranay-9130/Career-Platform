@@ -1,7 +1,7 @@
 import uuid
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
-from sqlalchemy import select, desc
+from sqlalchemy import select, desc, or_, func, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -626,6 +626,8 @@ async def get_dashboard_summary(
 @router.get("/project-suggestions", response_model=List[RelatedProjectSummary])
 async def get_project_suggestions(
     target_role: Optional[str] = None,
+    limit: int = Query(20, ge=1, le=50),
+    offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
@@ -642,8 +644,17 @@ async def get_project_suggestions(
     role_info = CURATED_ROLES.get(resolved_role) or CURATED_ROLES["Software Engineer"]
     role_skill_names = [s["name"].lower() for s in role_info.get("skills", [])]
 
-    stmt = select(Project).where(Project.status == "Published").order_by(desc(Project.stars_count))
-    projects = (await db.scalars(stmt)).all()
+    # Pre-filter in SQL: the tech stack JSON text must mention at least one role skill.
+    stack_text = func.lower(cast(Project.tech_stack, String))
+    stmt = (
+        select(Project)
+        .where(Project.status == "Published")
+        .where(or_(*[stack_text.contains(name, autoescape=True) for name in role_skill_names]))
+        .order_by(desc(Project.stars_count), Project.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    projects = (await db.scalars(stmt)).all() if role_skill_names else []
 
     matched_projects = []
     for p in projects:

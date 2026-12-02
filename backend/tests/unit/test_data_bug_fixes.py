@@ -214,3 +214,57 @@ async def test_moderation_only_allowed_for_projects_awaiting_review(client, db_s
     )
     assert resp.status_code == 200
     assert resp.json()["status"] == "Published"
+
+
+@pytest.mark.asyncio
+async def test_admin_student_list_is_paged_searched_in_sql_and_read_only(client, db_session):
+    from app.models.profile import Profile
+
+    admin = await _user(db_session, "list-admin@test.com", role=UserRole.ADMIN)
+    headers = _auth(admin)
+    for i in range(3):
+        await _user(db_session, f"plain{i}@test.com", full_name=f"Plain Student {i}")
+    campus = await _user(db_session, "campus@test.com", full_name="Campus Student")
+    db_session.add(Profile(user_id=campus.id, username="campus", university="Northfield Institute"))
+    await db_session.commit()
+
+    resp = await client.get("/api/admin/students", params={"search": "northfield"}, headers=headers)
+    assert resp.status_code == 200
+    assert [s["email"] for s in resp.json()] == ["campus@test.com"]
+
+    resp = await client.get("/api/admin/students", params={"limit": 2}, headers=headers)
+    assert resp.status_code == 200
+    assert len(resp.json()) == 2
+
+    resp = await client.get("/api/admin/students", params={"limit": 100000}, headers=headers)
+    assert resp.status_code == 422
+
+    profiles = (await db_session.scalars(select(Profile))).all()
+    assert [p.username for p in profiles] == ["campus"]
+
+
+@pytest.mark.asyncio
+async def test_project_suggestions_are_limited(client, db_session):
+    student = await _user(db_session, "suggest@test.com")
+    for i in range(4):
+        await _project(db_session, student, f"react-app-{i}", status="Published", tech_stack=["React", "Node.js"])
+    await _project(db_session, student, "draft-react", status="Draft", tech_stack=["React"])
+    await _project(db_session, student, "cobol-only", status="Published", tech_stack=["COBOL"])
+    headers = _auth(student)
+
+    resp = await client.get(
+        "/api/skill-intelligence/project-suggestions",
+        params={"target_role": "Frontend Developer"},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    slugs = {p["slug"] for p in resp.json()}
+    assert slugs == {f"react-app-{i}" for i in range(4)}
+
+    resp = await client.get(
+        "/api/skill-intelligence/project-suggestions",
+        params={"target_role": "Frontend Developer", "limit": 2},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    assert len(resp.json()) == 2
