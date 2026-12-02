@@ -336,3 +336,13 @@ async def test_otp_attempts_counted_in_the_database(client, db_session):
     db_session.expire_all()
     record = (await db_session.execute(select(PasswordResetOTP).where(PasswordResetOTP.email == email))).scalars().first()
     assert record.attempt_count == 2
+
+
+def test_reset_token_expiry_handles_naive_datetimes():
+    from datetime import datetime, timedelta
+    from app.models.password_reset import PasswordResetToken
+
+    past = PasswordResetToken(expires_at=datetime.utcnow() - timedelta(minutes=1))
+    future = PasswordResetToken(expires_at=datetime.utcnow() + timedelta(minutes=10))
+    assert past.is_expired is True
+    assert future.is_expired is False
