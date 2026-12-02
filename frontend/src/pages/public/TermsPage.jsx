@@ -66,13 +66,13 @@ export default function TermsPage() {
       content: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
           <p>
-            AspirePath provides engineering students with deterministic career development tools designed to benchmark competencies,
+            AspirePath provides engineering students with career development tools designed to benchmark competencies,
             prepare for technical campus interviews, build ATS-optimized resumes, and publish verified projects.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <span className="font-bold text-slate-800 block text-xs uppercase tracking-wide">ATS Resume Analyzer</span>
-              <span className="text-xs text-slate-600">Deterministic keyword gap analysis and format compliance scoring against target job descriptions.</span>
+              <span className="text-xs text-slate-600">Keyword gap analysis and format compliance scoring against target job descriptions.</span>
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <span className="font-bold text-slate-800 block text-xs uppercase tracking-wide">Resume Builder</span>

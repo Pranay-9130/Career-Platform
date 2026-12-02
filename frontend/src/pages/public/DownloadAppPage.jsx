@@ -108,7 +108,7 @@ export default function DownloadAppPage() {
     },
     {
       title: 'Instant ATS Resume Analyzer',
-      desc: 'Evaluate your resume compatibility against any job description with deterministic scoring and keyword gap insights.',
+      desc: 'Evaluate your resume compatibility against any job description with a clear score and a list of missing keywords.',
       icon: ScanSearch,
       color: 'bg-cyan-50 text-brand-cyan border-cyan-100',
     },

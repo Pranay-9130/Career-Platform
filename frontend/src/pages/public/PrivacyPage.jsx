@@ -46,7 +46,7 @@ export default function PrivacyPage() {
       icon: Database,
       content: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-          <p>We collect information you provide directly to provide transparent, deterministic career tools:</p>
+          <p>We collect information you provide directly so the career tools on AspirePath can work for you:</p>
           <ul className="list-disc list-inside space-y-2 pl-2">
             <li>
               <strong>Account & Profile Information:</strong> Name, university email address, graduation year, university/college name,
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
       icon: Eye,
       content: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-          <p>Your data is used exclusively to deliver deterministic, helpful career tools. We use it to:</p>
+          <p>Your data is used exclusively to run the career tools you use on AspirePath. We use it to:</p>
           <ul className="list-disc list-inside space-y-1.5 pl-2">
             <li>Benchmark your resume against standard ATS rules and generate keyword gap analyses.</li>
             <li>Calculate verifiable role fit scores across our 13 technical engineering roadmaps.</li>
