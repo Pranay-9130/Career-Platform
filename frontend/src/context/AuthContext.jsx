@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { retryTransient } from '@/utils/retryTransient';
 import { authService } from '@/services/authService';
 import { authStorage, isTokenExpired, readSessionChange } from '@/services/authStorage';
 import { clearApiCache } from '@/services/api';
@@ -41,9 +42,13 @@ export function AuthProvider({ children }) {
           }
         }
       } else if (authStorage.hasActiveSessionHint()) {
-        // Access token is missing or expired, but an active session hint exists (silent token restoration)
+        // Access token is missing or expired, but an active session hint exists (silent token restoration).
+        // The free API instance can take about a minute to wake, so temporary failures are retried
+        // instead of sending a signed-in user to the login page.
         try {
-          const refreshData = await authService.refreshToken();
+          const refreshData = await retryTransient(() => authService.refreshToken(), {
+            isFinal: (error) => !active || isSessionRejection(error) || Boolean(error?.signedOut),
+          });
           if (active && refreshData?.access_token && refreshData?.user) {
             setToken(refreshData.access_token);
             setUser(refreshData.user);

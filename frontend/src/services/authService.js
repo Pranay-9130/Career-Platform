@@ -76,7 +76,7 @@ export const authService = {
     const response = await executeTokenRefresh();
     const { access_token, user } = response.data;
     if (startedGeneration !== authStorage.getGeneration()) {
-      throw new Error('Signed out while the session was being restored.');
+      throw Object.assign(new Error('Signed out while the session was being restored.'), { signedOut: true });
     }
     if (access_token && user) authStorage.setSession(access_token, user, authStorage.isPersistent());
     return response.data;
