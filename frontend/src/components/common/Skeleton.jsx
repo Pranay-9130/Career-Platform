@@ -2,9 +2,9 @@ import React from 'react';
 
 export default function Skeleton({ className = '', rounded = 'rounded-lg' }) {
   return (
-    <div
+    <span
       aria-hidden="true"
-      className={`animate-pulse bg-slate-200/70 ${rounded} ${className}`}
+      className={`block animate-pulse bg-slate-200/70 ${rounded} ${className}`}
     />
   );
 }
