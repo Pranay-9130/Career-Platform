@@ -250,3 +250,18 @@ async def test_login_attempts_do_not_use_up_the_register_bucket(client):
         headers=same_ip,
     )
     assert resp.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_register_blocks_every_configured_admin_email(client):
+    from app.core.config import settings
+
+    blocked = {settings.ADMIN_EMAIL, *settings.ADMIN_EMAILS}
+    assert len(blocked) >= 2
+    for email in blocked:
+        resp = await client.post(
+            "/api/auth/register",
+            json={"email": email.upper(), "password": "AdminSquat12345!", "full_name": "Squatter"},
+            headers=_from_ip("7.7.7.7"),
+        )
+        assert resp.status_code in (400, 403), email

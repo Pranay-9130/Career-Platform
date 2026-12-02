@@ -206,7 +206,9 @@ async def register_user(
     completed later through the legacy OTP endpoints.
     """
     normalized_email = user_in.email.strip().lower()
-    if normalized_email == settings.ADMIN_EMAIL.strip().lower():
+    reserved_emails = {settings.ADMIN_EMAIL.strip().lower()}
+    reserved_emails.update(str(e).strip().lower() for e in (settings.ADMIN_EMAILS or []))
+    if normalized_email in reserved_emails:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This address is reserved for the administrator.",
