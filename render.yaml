@@ -1,40 +1,39 @@
+# Mirrors the live Render service "aspirepath" (careerplatform-api.onrender.com).
+# Every env var is sync: false so a Blueprint sync never overwrites values set
+# in the Render dashboard; set them there.
 services:
   - type: web
-    name: careerplatform-api
+    name: aspirepath
     runtime: docker
+    region: oregon
+    plan: free
+    branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health/ready
-    plan: free
     autoDeploy: true
     envVars:
       - key: ENVIRONMENT
-        value: production
-      - key: STORAGE_PROVIDER
-        value: database
+        sync: false
       - key: DEBUG
-        value: "false"
-      - key: WEB_CONCURRENCY
-        value: "1"
-      - key: RUN_MIGRATIONS_ON_STARTUP
-        value: "false"
-      - key: ALLOWED_ORIGINS
-        value: "https://aspirepath.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
-      - key: FRONTEND_URL
-        value: "https://aspirepath.vercel.app"
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: STORAGE_PROVIDER
+        sync: false
       - key: EMAIL_PROVIDER
-        value: resend
+        sync: false
       - key: EMAIL_FROM
         sync: false
       - key: EMAIL_API_KEY
         sync: false
-      - key: CONTACT_EMAIL
-        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GEMINI_API_KEY
+        sync: false
+      - key: CONTACT_EMAIL
         sync: false
