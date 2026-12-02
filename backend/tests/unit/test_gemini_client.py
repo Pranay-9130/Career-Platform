@@ -6,6 +6,7 @@ import logging
 import httpx
 import pytest
 
+from app.services import ats_analyzer
 from app.services.gemini_client import (
     GeminiClient,
     GeminiUnavailable,
@@ -218,3 +219,27 @@ async def test_keys_never_appear_in_status_or_logs(caplog):
 def test_split_keys_and_models():
     assert split_keys("a, b", "b\nc;d", "") == ["a", "b", "c", "d"]
     assert split_models("m1", "m2, m1 ,m3") == ["m1", "m2", "m3"]
+
+
+@pytest.mark.asyncio
+async def test_ats_falls_back_to_rules_when_gemini_is_down():
+    gc, _ = client({("m1", "*"): err(503, "UNAVAILABLE"), ("m2", "*"): err(503, "UNAVAILABLE")})
+    reset_gemini_client(gc)
+    try:
+        result = await ats_analyzer.analyze_ats("Python developer with FastAPI", "Need Python and Docker")
+    finally:
+        reset_gemini_client(None)
+    assert "overall_score" in result
+    assert result["analyzed_with"] == "rule-based-nlp-engine"
+
+
+@pytest.mark.asyncio
+async def test_ats_uses_gemini_answer_when_available():
+    answer = json.dumps({"overall_score": 91, "verdict": "High Match"})
+    gc, _ = client({("m1", "*"): ok(answer, model="gemini-test")})
+    reset_gemini_client(gc)
+    try:
+        result = await ats_analyzer.analyze_ats("resume", "job")
+    finally:
+        reset_gemini_client(None)
+    assert result["overall_score"] == 91 and result["analyzed_with"] == "gemini-test"

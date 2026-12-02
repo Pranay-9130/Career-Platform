@@ -4,11 +4,10 @@ import re
 import uuid
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional, Tuple
-import httpx
 from sqlalchemy import select, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
+from app.services.gemini_client import get_gemini_client, text_contents
 from app.models.job import Job
 from app.models.project import Project
 from app.models.skill_intelligence import StudentTargetRole, StudentSkill, SkillStatus
@@ -1968,11 +1967,8 @@ async def generate_ai_skill_advice(
     Calls Google Gemini AI to provide structured mentor advice grounded in the student's actual gaps,
     with automatic graceful fallback if Gemini API is unconfigured or encounters an error.
     """
-    if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
+    if get_gemini_client().configured:
         try:
-            model = settings.GEMINI_MODEL or "gemini-2.5-flash"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-
             prompt = (
                 f"You are a principal software engineering mentor on CareerPlatform. "
                 f"A student aiming for the role of '{target_role}' ({experience_level}) has asked for skill advice.\n\n"
@@ -1988,20 +1984,12 @@ async def generate_ai_skill_advice(
                 "3. Offer an encouraging interview prep tip. Do not use generic filler."
             )
 
-            payload = {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.3, "maxOutputTokens": 800},
-            }
-
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
-                resp.raise_for_status()
-                data = resp.json()
-
-            candidates = data.get("candidates") or []
-            if candidates:
-                advice_text = candidates[0]["content"]["parts"][0]["text"].strip()
-                return {"advice": advice_text, "source": f"gemini-ai ({model})", "target_role": target_role}
+            result = await get_gemini_client().generate(
+                contents=text_contents(prompt),
+                generation_config={"temperature": 0.3, "maxOutputTokens": 800},
+                budget=15.0,
+            )
+            return {"advice": result.text, "source": f"gemini-ai ({result.model})", "target_role": target_role}
         except Exception as exc:
             logger.warning("Gemini AI skill advice failed, falling back to rule-based engine: %s", exc)
 
@@ -2088,11 +2076,8 @@ async def chat_with_ai_mentor(
     )
 
     # 4. Attempt Google Gemini Call
-    if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
+    if get_gemini_client().configured:
         try:
-            model = settings.GEMINI_MODEL or "gemini-2.5-flash"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-
             contents = [
                 {
                     "role": "user",
@@ -2108,22 +2093,16 @@ async def chat_with_ai_mentor(
                 g_role = "user" if m.get("role") == "user" else "model"
                 contents.append({"role": g_role, "parts": [{"text": m.get("content", "")}]})
 
-            payload = {
-                "contents": contents,
-                "generationConfig": {
-                    "temperature": 0.4,
-                    "maxOutputTokens": 900,
-                },
-            }
-
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
-                resp.raise_for_status()
-                data = resp.json()
-
-            candidates = data.get("candidates") or []
-            if candidates:
-                raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
+            # Each chat turn is unique, so it skips the cache.
+            result = await get_gemini_client().generate(
+                contents=contents,
+                generation_config={"temperature": 0.4, "maxOutputTokens": 900},
+                cache=False,
+                budget=15.0,
+            )
+            model = result.model
+            if result.text:
+                raw_text = result.text
                 # Parse [FOLLOWUP]: lines
                 reply_lines = []
                 followups = []
