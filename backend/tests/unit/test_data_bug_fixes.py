@@ -295,3 +295,53 @@ async def test_portfolio_contributors_matched_by_profile_username_only(client, d
     assert resp.status_code == 200
     projects = {p["slug"]: p["role"] for p in resp.json()["projects"]}
     assert projects == {"real-collab": "Backend"}
+
+
+@pytest.mark.asyncio
+async def test_deleted_default_announcements_are_not_reseeded(client, db_session):
+    from app.models.announcement import FeatureAnnouncement
+    from app.services.announcement_service import AnnouncementService
+
+    student = await _user(db_session, "ann-reader@test.com")
+    headers = _auth(student)
+
+    # Admin removed every announcement; reading the feed must not bring them back.
+    resp = await client.get("/api/announcements/active", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json()["announcements"] == []
+
+    # Startup seeding only runs on a brand new database, not one with accounts.
+    await AnnouncementService.seed_defaults_if_empty(db_session)
+    count = len((await db_session.scalars(select(FeatureAnnouncement))).all())
+    assert count == 0
+
+
+@pytest.mark.asyncio
+async def test_startup_seeds_announcements_on_fresh_database(db_session):
+    from app.models.announcement import FeatureAnnouncement
+    from app.services.announcement_service import AnnouncementService, DEFAULT_INITIAL_ANNOUNCEMENTS
+
+    await AnnouncementService.seed_defaults_if_empty(db_session)
+    count = len((await db_session.scalars(select(FeatureAnnouncement))).all())
+    assert count == len(DEFAULT_INITIAL_ANNOUNCEMENTS)
+
+
+@pytest.mark.asyncio
+async def test_tracking_requires_a_published_announcement(client, db_session):
+    import uuid
+    from app.models.announcement import FeatureAnnouncement
+
+    student = await _user(db_session, "ann-tracker@test.com")
+    headers = _auth(student)
+    draft = FeatureAnnouncement(title="Draft", description="Not live yet", status="DRAFT")
+    live = FeatureAnnouncement(title="Live", description="Out now", status="PUBLISHED")
+    db_session.add_all([draft, live])
+    await db_session.commit()
+    draft_id, live_id = draft.id, live.id
+
+    for ann_id in (uuid.uuid4(), draft_id):
+        resp = await client.post(f"/api/announcements/{ann_id}/track", json={"status": "SEEN"}, headers=headers)
+        assert resp.status_code == 404
+
+    resp = await client.post(f"/api/announcements/{live_id}/track", json={"status": "SEEN"}, headers=headers)
+    assert resp.status_code == 200
