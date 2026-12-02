@@ -23,6 +23,7 @@ class Resume(BaseUUIDModel):
     projects = Column(JSON, default=list, nullable=False)
     skills = Column(JSON, default=list, nullable=False)
     certifications = Column(JSON, default=list, nullable=False)
+    section_order = Column(JSON, nullable=True)
     is_primary = Column(Boolean, default=False, nullable=False, index=True)
 
     user = relationship("User", backref="resumes", lazy="selectin")
