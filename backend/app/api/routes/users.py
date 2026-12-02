@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Dict, Any, Tuple, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, func, desc, or_, true, inspect
+from sqlalchemy import select, func, desc, or_, true, inspect, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import NO_VALUE
 
@@ -41,6 +41,9 @@ from app.schemas.profile import (
 from app.api.dependencies.auth import get_current_active_user
 
 router = APIRouter(prefix="/users", tags=["User Profile & Workspace"])
+
+# Most projects of each kind shown on a public portfolio.
+PORTFOLIO_PROJECT_LIMIT = 50
 
 # 60-second in-memory cache for platform-wide public recommendations
 _RECOMMENDATIONS_CACHE: Dict[str, Any] = {"expires_at": 0.0, "items": []}
@@ -1007,17 +1010,25 @@ async def get_public_profile(
         .where(Project.owner_id == profile.user_id)
         .where(Project.status == "Published")
         .order_by(Project.created_at.desc())
+        .limit(PORTFOLIO_PROJECT_LIMIT)
     )
     authored_projects = (await db.execute(stmt_authored)).scalars().all()
 
-    # 2. Projects where user is attributed as contributor (published only, non-owned)
-    stmt_other = (
-        select(Project)
-        .where(Project.owner_id != profile.user_id)
-        .where(Project.status == "Published")
-        .order_by(Project.created_at.desc())
-    )
-    other_projects = (await db.execute(stmt_other)).scalars().all()
+    # 2. Projects that credit this profile's username as a contributor (published
+    # only, non-owned). SQL narrows to projects whose contributor JSON mentions the
+    # username; the exact profile_username match happens below.
+    username_lower = (profile.username or "").strip().lower()
+    other_projects = []
+    if username_lower:
+        stmt_other = (
+            select(Project)
+            .where(Project.owner_id != profile.user_id)
+            .where(Project.status == "Published")
+            .where(func.lower(cast(Project.contributors, String)).contains(username_lower, autoescape=True))
+            .order_by(Project.created_at.desc())
+            .limit(PORTFOLIO_PROJECT_LIMIT)
+        )
+        other_projects = (await db.execute(stmt_other)).scalars().all()
 
     projects_list = []
     total_stars = 0
@@ -1048,37 +1059,18 @@ async def get_public_profile(
             )
         )
 
-    # Process co-authored projects
-    username_lower = (profile.username or "").lower()
-    full_name_lower = (user.full_name or "").lower() if user and user.full_name else ""
-    github_profile_url = clean_social_profile_url(profile.github_url, "github")
-    github_handle = (
-        github_profile_url.rstrip("/").split("/")[-1].lower()
-        if github_profile_url
-        else ""
-    )
-
+    # Process co-authored projects. Only a contributor entry linked to this exact
+    # profile username counts; free-text names or typed GitHub handles could
+    # belong to anyone.
     for p in other_projects:
         if not p.contributors or not isinstance(p.contributors, list):
             continue
         matched_role = None
         for c in p.contributors:
             if not isinstance(c, dict):
-                c_str = str(c or "").strip().lower()
-                if (c_str and c_str == username_lower) or (full_name_lower and c_str == full_name_lower):
-                    matched_role = "Co-Author"
-                    break
                 continue
-
-            c_name = str(c.get("name") or "").strip().lower()
-            c_github = str(c.get("github_username") or "").strip().lower()
             c_profile = str(c.get("profile_username") or "").strip().lower()
-
-            if (
-                (c_profile and c_profile == username_lower)
-                or (github_handle and c_github and c_github == github_handle)
-                or (full_name_lower and c_name and c_name == full_name_lower)
-            ):
+            if c_profile and c_profile == username_lower:
                 matched_role = str(c.get("role") or "Co-Author")
                 break
 

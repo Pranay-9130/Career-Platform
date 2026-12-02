@@ -268,3 +268,30 @@ async def test_project_suggestions_are_limited(client, db_session):
     )
     assert resp.status_code == 200
     assert len(resp.json()) == 2
+
+
+@pytest.mark.asyncio
+async def test_portfolio_contributors_matched_by_profile_username_only(client, db_session):
+    from app.models.profile import Profile
+
+    alice = await _user(db_session, "alice@test.com", full_name="Alex Morgan")
+    bob = await _user(db_session, "bob@test.com", full_name="Bob Lee")
+    db_session.add(Profile(user_id=alice.id, username="alexm", github_url="https://github.com/alexm"))
+    db_session.add(Profile(user_id=bob.id, username="boblee"))
+    await db_session.commit()
+
+    await _project(db_session, bob, "real-collab", status="Published",
+                   contributors=[{"name": "Someone", "profile_username": "alexm", "role": "Backend"}])
+    await _project(db_session, bob, "same-name-stranger", status="Published",
+                   contributors=[{"name": "Alex Morgan", "role": "Designer"}])
+    await _project(db_session, bob, "plain-string-name", status="Published",
+                   contributors=["Alex Morgan", "alexm"])
+    await _project(db_session, bob, "typed-github-handle", status="Published",
+                   contributors=[{"name": "X", "github_username": "alexm"}])
+    await _project(db_session, bob, "draft-collab", status="Draft",
+                   contributors=[{"name": "Someone", "profile_username": "alexm"}])
+
+    resp = await client.get("/api/users/public/alexm")
+    assert resp.status_code == 200
+    projects = {p["slug"]: p["role"] for p in resp.json()["projects"]}
+    assert projects == {"real-collab": "Backend"}
