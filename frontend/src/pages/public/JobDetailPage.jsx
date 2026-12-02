@@ -547,7 +547,7 @@ export default function JobDetailPage() {
             </div>
 
             {/* Career Pipeline Card */}
-            <div className="bg-gradient-to-br from-brand-primary/10 to-sky-50 rounded-3xl border border-brand-border p-6 space-y-3">
+            <div className="bg-brand-primary/10 rounded-3xl border border-brand-border p-6 space-y-3">
               <div className="flex items-center gap-2 text-brand-primary font-bold text-sm">
                 <ClipboardList className="w-4 h-4" />
                 Student Career Tracker

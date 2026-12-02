@@ -178,7 +178,7 @@ export default function DownloadAppPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-20">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-blue-50/80 via-white to-slate-50 border-b border-brand-border/60 pt-12 pb-16 lg:pt-16 lg:pb-24">
+      <section className="relative overflow-hidden bg-blue-50/80 border-b border-brand-border/60 pt-12 pb-16 lg:pt-16 lg:pb-24">
         {/* Subtle decorative background shapes */}
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">

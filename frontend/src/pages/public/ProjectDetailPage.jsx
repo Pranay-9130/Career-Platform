@@ -226,7 +226,7 @@ function ProjectHeroCanvas({ project }) {
               href={project.live_demo_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-primary hover:from-blue-500 hover:to-blue-500 text-white font-medium text-xs shadow-md transition-all hover:scale-105"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-primary text-white font-medium text-xs shadow-md transition-all hover:scale-105"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Open Live Demo</span>
@@ -577,7 +577,7 @@ export default function ProjectDetailPage() {
       {/* Main Content Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         {/* Project Header Banner Card */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/40 border border-slate-200/80 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm mb-8">
+        <div className="relative overflow-hidden bg-blue-50/40 border border-slate-200/80 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm mb-8">
           {/* Subtle decorative radial light */}
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -902,7 +902,7 @@ export default function ProjectDetailPage() {
 
             {/* Expected Learning Outcomes */}
             {project.expected_outcome && (
-              <div className="bg-gradient-to-tr from-brand-veryLight/50 to-blue-50/40 border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
+              <div className="bg-brand-veryLight/50 border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
                 <h2 className="font-display font-bold text-base text-brand-text flex items-center gap-2">
                   <GraduationCap className="w-5 h-5 text-brand-primary" />
                   What You'll Learn & Portfolio Talking Points
@@ -937,7 +937,7 @@ export default function ProjectDetailPage() {
                         className="flex items-center justify-between p-3.5 rounded-2xl border border-brand-border bg-slate-50/60 hover:bg-slate-50 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-primary to-brand-cyan text-white font-display font-bold text-xs flex items-center justify-center shrink-0 shadow-xs overflow-hidden relative">
+                          <div className="w-10 h-10 rounded-xl bg-brand-primary text-white font-display font-bold text-xs flex items-center justify-center shrink-0 shadow-xs overflow-hidden relative">
                             {contributor.avatar_url && (
                               <img
                                 src={contributor.avatar_url}

@@ -342,7 +342,7 @@ export default function MarksCalculator() {
           </Card>
 
           {/* Results Card */}
-          <Card className="lg:col-span-6 p-6 flex flex-col justify-between space-y-6 bg-gradient-to-br from-white to-slate-50">
+          <Card className="lg:col-span-6 p-6 flex flex-col justify-between space-y-6 bg-slate-50">
             <div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <h3 className="text-base font-bold text-slate-900">Academic Standing</h3>
@@ -513,7 +513,7 @@ export default function MarksCalculator() {
           </Card>
 
           {/* Aggregator Results */}
-          <Card className="lg:col-span-4 p-6 space-y-6 flex flex-col justify-between bg-gradient-to-br from-white to-slate-50">
+          <Card className="lg:col-span-4 p-6 space-y-6 flex flex-col justify-between bg-slate-50">
             <div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-bold text-slate-900">Total Aggregate</h3>
@@ -700,7 +700,7 @@ export default function MarksCalculator() {
           </Card>
 
           {/* Target Result */}
-          <Card className="lg:col-span-6 p-6 space-y-6 flex flex-col justify-between bg-gradient-to-br from-white to-slate-50">
+          <Card className="lg:col-span-6 p-6 space-y-6 flex flex-col justify-between bg-slate-50">
             <div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-bold text-slate-900">Required Exam Score</h3>

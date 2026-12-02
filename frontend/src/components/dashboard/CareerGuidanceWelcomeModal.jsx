@@ -149,7 +149,7 @@ export default function CareerGuidanceWelcomeModal({
         </div>
 
         {/* Estimated Duration & Assessment Highlights */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-blue-50/90 via-blue-50/50 to-white border border-blue-200/60 mb-6 text-xs text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-blue-50/90 border border-blue-200/60 mb-6 text-xs text-slate-700">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-blue-600 shrink-0" />
             <span className="font-semibold text-slate-800">

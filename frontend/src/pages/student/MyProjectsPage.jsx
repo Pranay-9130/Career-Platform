@@ -331,7 +331,7 @@ export default function MyProjectsPage() {
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-blue-50 to-slate-100 flex items-center justify-center text-slate-300">
+                    <div className="w-full h-full bg-blue-50 flex items-center justify-center text-slate-300">
                       <FolderGit2 className="w-10 h-10 text-brand-primary/40" />
                     </div>
                   )}

@@ -2971,7 +2971,7 @@ export default function AdminDashboardPage() {
               {/* Left Column: Form Fields */}
               <form onSubmit={handleSaveTemplate} className="lg:col-span-7 space-y-4 text-xs">
                 {/* 1. Resume Template File (Direct Upload) - FIRST SECTION */}
-                <div className="bg-gradient-to-br from-blue-50/80 via-blue-50/60 to-white p-4 rounded-2xl border-2 border-dashed border-brand-primary/40 space-y-3 shadow-xs">
+                <div className="bg-blue-50/80 p-4 rounded-2xl border-2 border-dashed border-brand-primary/40 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <label className="block font-bold text-slate-900 text-sm flex items-center gap-1.5">
                       <Upload className="w-4 h-4 text-brand-primary" />

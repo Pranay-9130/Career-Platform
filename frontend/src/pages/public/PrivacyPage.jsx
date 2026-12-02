@@ -239,7 +239,7 @@ export default function PrivacyPage() {
         </div>
 
         {/* Footer Navigation Action */}
-        <div className="bg-gradient-to-r from-slate-900 to-blue-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+        <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
           <div className="space-y-1 text-center sm:text-left">
             <h3 className="font-bold font-display text-base sm:text-lg">Looking for our Terms of Service?</h3>
             <p className="text-xs text-slate-300">Read our guidelines governing user accounts, submissions, and code ownership.</p>

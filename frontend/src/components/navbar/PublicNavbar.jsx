@@ -181,7 +181,7 @@ export default function PublicNavbar() {
             </picture>
           ) : (
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-primary to-cyan-500 flex items-center justify-center text-white font-black text-sm shadow-xs">
+              <div className="w-8 h-8 rounded-xl bg-brand-primary flex items-center justify-center text-white font-black text-sm shadow-xs">
                 A
               </div>
               <span className="font-display font-extrabold text-xl tracking-tight text-slate-900">

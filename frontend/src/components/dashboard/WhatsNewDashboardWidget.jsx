@@ -103,7 +103,7 @@ export default function WhatsNewDashboardWidget({
               className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative overflow-hidden group ${
                 isExplored
                   ? 'bg-slate-50/60 border-slate-200/80 hover:border-slate-300'
-                  : 'bg-gradient-to-b from-blue-50/40 via-white to-white border-blue-200/90 hover:border-blue-300 shadow-xs'
+                  : 'bg-blue-50/40 border-blue-200/90 hover:border-blue-300 shadow-xs'
               }`}
             >
               <div>

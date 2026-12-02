@@ -707,7 +707,7 @@ export default function ProjectSubmissionPage() {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-24">
       {/* Top Banner Header */}
-      <section className="bg-gradient-to-b from-blue-50/80 via-white to-slate-50/60 border-b border-brand-border py-8 lg:py-10">
+      <section className="bg-blue-50/80 border-b border-brand-border py-8 lg:py-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -1299,7 +1299,7 @@ export default function ProjectSubmissionPage() {
                   </div>
 
                   {/* Screenshots Clarification Guide Card */}
-                  <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/70 via-blue-50/40 to-slate-50 p-4 space-y-3">
+                  <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-lg bg-brand-primary text-white flex items-center justify-center shadow-xs">
                         <HelpCircle className="w-3.5 h-3.5" />
@@ -2121,7 +2121,7 @@ export default function ProjectSubmissionPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-8 sm:p-10 bg-gradient-to-br from-blue-50 via-white to-slate-50 space-y-3">
+                  <div className="p-8 sm:p-10 bg-blue-50 space-y-3">
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-primary text-white">
                         {formData.domain}

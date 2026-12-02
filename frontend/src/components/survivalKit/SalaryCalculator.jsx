@@ -222,7 +222,7 @@ export default function SalaryCalculator() {
 
         {/* Right Column: Net In-Hand Highlight & Deductions Breakdown */}
         <div className="lg:col-span-6 space-y-4">
-          <Card className="p-6 border-blue-200 bg-gradient-to-br from-blue-50/70 via-white to-blue-50/50 shadow-card space-y-5">
+          <Card className="p-6 border-blue-200 bg-blue-50/70 shadow-card space-y-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Estimated Monthly Take-Home</span>
               <Badge variant="primary" size="sm">

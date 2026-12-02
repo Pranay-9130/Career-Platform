@@ -291,7 +291,7 @@ export default function JobsPage() {
 
               {/* Profile-based convenience */}
               {user && hasProfileData && (
-                <div className="p-3 bg-gradient-to-r from-brand-primary/10 to-sky-50 rounded-xl border border-brand-primary/20 space-y-2">
+                <div className="p-3 bg-brand-primary/10 rounded-xl border border-brand-primary/20 space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-brand-primary">
                     <Target className="w-3.5 h-3.5 text-brand-primary" />
                     <span>Quick Profile Match</span>

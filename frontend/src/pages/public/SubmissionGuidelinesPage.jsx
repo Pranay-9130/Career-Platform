@@ -137,7 +137,7 @@ export default function SubmissionGuidelinesPage() {
       />
 
       {/* Hero Header */}
-      <section className="bg-gradient-to-b from-blue-50/80 via-white to-slate-50/60 border-b border-brand-border py-12 lg:py-16">
+      <section className="bg-blue-50/80 border-b border-brand-border py-12 lg:py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-brand-text tracking-tight">
             Project Submission Guidelines

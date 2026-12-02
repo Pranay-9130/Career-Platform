@@ -187,7 +187,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
             aria-expanded={profileDropdownOpen}
             aria-label="Student Account Menu"
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-primary to-brand-cyan text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-brand-primary text-white flex items-center justify-center font-bold text-xs shadow-xs">
               {getInitials(displayName)}
             </div>
             <div className="hidden lg:block text-left text-xs">

@@ -230,7 +230,7 @@ export default function PublicProfilePage() {
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-brand-primary/20 shadow-xs"
               />
             ) : (
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-brand-primary to-brand-cyan text-white flex items-center justify-center font-display font-bold text-2xl sm:text-3xl shadow-sm">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-display font-bold text-2xl sm:text-3xl shadow-sm">
                 {getInitials(profile?.full_name)}
               </div>
             )}

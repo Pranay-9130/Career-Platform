@@ -886,7 +886,7 @@ export default function AtsAnalyzerPage() {
               className={`w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl text-white font-bold text-sm shadow-md hover:shadow-lg hover:opacity-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-98 ${
                 analysisMode === 'health_check'
                   ? 'bg-brand-primary shadow-blue-500/20'
-                  : 'bg-gradient-to-r from-brand-primary to-brand-cyan shadow-teal-500/20'
+                  : 'bg-brand-primary shadow-teal-500/20'
               }`}
             >
               {analyzing ? (
@@ -1061,7 +1061,7 @@ export default function AtsAnalyzerPage() {
                 </div>
 
                 {/* 2. Executive Summary & Disclaimer Banner */}
-                <div className="bg-gradient-to-r from-blue-50/90 via-blue-50/50 to-white rounded-3xl border border-blue-200 p-6 space-y-3 shadow-xs">
+                <div className="bg-blue-50/90 rounded-3xl border border-blue-200 p-6 space-y-3 shadow-xs">
                   <div className="flex items-start gap-3">
                     <Info className="w-5 h-5 text-brand-primary shrink-0 mt-0.5" />
                     <div className="space-y-1">

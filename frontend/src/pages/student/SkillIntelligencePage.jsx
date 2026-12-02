@@ -1026,7 +1026,7 @@ export default function SkillIntelligencePage() {
                   </div>
 
                   {/* Core Requirements */}
-                  <div className="p-5 bg-gradient-to-br from-cyan-50 to-blue-50/60 rounded-2xl border border-cyan-200/80 space-y-2">
+                  <div className="p-5 bg-cyan-50 rounded-2xl border border-cyan-200/80 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-600">Core Essential Coverage</span>
                       <CheckCircle2 className="w-4 h-4 text-cyan-600" />
@@ -1049,7 +1049,7 @@ export default function SkillIntelligencePage() {
                   </div>
 
                   {/* Active Resume / Assessment Basis */}
-                  <div className="p-5 bg-gradient-to-br from-slate-50 to-slate-100/60 rounded-2xl border border-slate-200 space-y-2">
+                  <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-600">Resume / Profile Basis</span>
                       <FileText className="w-4 h-4 text-slate-600" />
@@ -1127,7 +1127,7 @@ export default function SkillIntelligencePage() {
                           key={item.role_title || idx}
                           className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
                             item.is_recommended
-                              ? 'bg-gradient-to-br from-blue-50/70 via-white to-cyan-50/30 border-blue-200 shadow-sm'
+                              ? 'bg-blue-50/70 border-blue-200 shadow-sm'
                               : 'bg-slate-50/60 border-slate-200'
                           }`}
                         >
@@ -1374,7 +1374,7 @@ export default function SkillIntelligencePage() {
                   className="bg-white rounded-3xl border border-brand-border shadow-card overflow-hidden"
                 >
                   {/* Stage Header */}
-                  <div className="p-5 bg-gradient-to-r from-slate-50 via-white to-blue-50/30 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-5 bg-slate-50 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="w-6 h-6 rounded-lg bg-brand-primary text-white text-xs font-bold flex items-center justify-center">
@@ -2470,7 +2470,7 @@ export default function SkillIntelligencePage() {
                       key={role.role_title || idx}
                       className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
                         role.is_recommended
-                          ? 'bg-gradient-to-br from-blue-50/80 via-white to-cyan-50/30 border-blue-200 shadow-xs'
+                          ? 'bg-blue-50/80 border-blue-200 shadow-xs'
                           : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >

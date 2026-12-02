@@ -259,7 +259,7 @@ export default function ProfilePage() {
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-brand-primary/20 shadow-xs"
               />
             ) : (
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-brand-primary to-brand-cyan text-white flex items-center justify-center font-display font-bold text-xl sm:text-2xl shadow-xs">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-display font-bold text-xl sm:text-2xl shadow-xs">
                 {getInitials(formData.full_name)}
               </div>
             )}
@@ -351,7 +351,7 @@ export default function ProfilePage() {
           </div>
           <div className="w-full bg-blue-950/80 h-2.5 rounded-full overflow-hidden">
             <div
-              className="bg-gradient-to-r from-cyan-400 to-blue-200 h-full rounded-full transition-all duration-700"
+              className="bg-cyan-400 h-full rounded-full transition-all duration-700"
               style={{ width: `${completionPercentage}%` }}
             />
           </div>
