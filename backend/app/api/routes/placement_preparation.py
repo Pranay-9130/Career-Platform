@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.api.dependencies.auth import get_optional_current_user
+from app.models.user import User, UserRole
 from app.models.placement_preparation import (
     PreparationRole,
     PreparationTopic,
@@ -23,6 +25,18 @@ from app.schemas.placement_preparation import (
 from app.services.placement_prep_service import format_file_size
 
 router = APIRouter(prefix="/placement-preparation", tags=["Placement Preparation"])
+
+
+async def _get_visible_material(
+    material_id: uuid.UUID, db: AsyncSession, user: Optional[User]
+) -> PreparationMaterial:
+    """Unpublished materials are only served to admins."""
+    stmt = select(PreparationMaterial).where(PreparationMaterial.id == material_id)
+    material = (await db.execute(stmt)).scalars().first()
+    is_admin = user is not None and user.role == UserRole.ADMIN
+    if not material or (not material.is_published and not is_admin):
+        raise HTTPException(status_code=404, detail="Preparation document not found.")
+    return material
 
 # In-memory 60s cache for active placement preparation roles
 _ROLES_CACHE = {"expires_at": 0.0, "data": None}
@@ -257,15 +271,12 @@ async def list_role_materials(
 async def preview_material_pdf(
     material_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    user: Optional[User] = Depends(get_optional_current_user),
 ):
     """
     Streams the PDF document inline for the in-app embedded PDF viewer.
     """
-    stmt = select(PreparationMaterial).where(PreparationMaterial.id == material_id)
-    material = (await db.execute(stmt)).scalars().first()
-
-    if not material:
-        raise HTTPException(status_code=404, detail="Preparation document not found.")
+    material = await _get_visible_material(material_id, db, user)
 
     safe_filename = material.file_name.replace('"', '\\"')
 
@@ -354,16 +365,13 @@ async def preview_material_pdf(
 async def download_material_pdf(
     material_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    user: Optional[User] = Depends(get_optional_current_user),
 ):
     """
     Downloads the PDF document as an attachment and increments the download count.
     Never returns 404 for existing materials.
     """
-    stmt = select(PreparationMaterial).where(PreparationMaterial.id == material_id)
-    material = (await db.execute(stmt)).scalars().first()
-
-    if not material:
-        raise HTTPException(status_code=404, detail="Preparation document not found.")
+    material = await _get_visible_material(material_id, db, user)
 
     safe_filename = material.file_name.replace('"', '\\"') if material.file_name else f"{material.title}.pdf"
     if not safe_filename.lower().endswith(".pdf"):
