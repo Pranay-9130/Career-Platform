@@ -186,3 +186,67 @@ async def test_logout_ends_grace_for_the_old_cookie(client, db_session):
 
     assert (await client.post("/api/auth/logout", headers=new_cookie)).status_code == 204
     assert (await client.post("/api/auth/refresh", headers=old)).status_code == 401
+
+
+def _from_ip(ip):
+    return {"X-Forwarded-For": f"{ip}, 10.0.0.1"}
+
+
+@pytest.mark.asyncio
+async def test_successful_logins_never_lock_the_account(client, db_session):
+    await make_user(db_session, "busy@example.com", password="BusyPass12345!")
+    for i in range(12):
+        resp = await client.post(
+            "/api/auth/login",
+            json={"email": "busy@example.com", "password": "BusyPass12345!"},
+            headers=_from_ip(f"3.3.{i}.1"),
+        )
+        assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_one_attackers_failures_do_not_lock_out_the_owner_elsewhere(client, db_session):
+    await make_user(db_session, "target@example.com", password="TargetPass1234!")
+    attacker = _from_ip("1.1.1.1")
+    codes = [
+        (await client.post("/api/auth/login", json={"email": "target@example.com", "password": "wrong-password"}, headers=attacker)).status_code
+        for _ in range(11)
+    ]
+    assert codes[:10] == [401] * 10 and codes[10] == 429  # attacker is throttled
+
+    owner = await client.post(
+        "/api/auth/login",
+        json={"email": "target@example.com", "password": "TargetPass1234!"},
+        headers=_from_ip("2.2.2.2"),
+    )
+    assert owner.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_many_ips_failing_one_account_still_trip_the_account_limit(client, db_session):
+    await make_user(db_session, "spray@example.com", password="SprayPass12345!")
+    for i in range(30):
+        await client.post(
+            "/api/auth/login",
+            json={"email": "spray@example.com", "password": "wrong-password"},
+            headers=_from_ip(f"4.4.{i}.1"),
+        )
+    blocked = await client.post(
+        "/api/auth/login",
+        json={"email": "spray@example.com", "password": "SprayPass12345!"},
+        headers=_from_ip("5.5.5.5"),
+    )
+    assert blocked.status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_login_attempts_do_not_use_up_the_register_bucket(client):
+    same_ip = _from_ip("6.6.6.6")
+    for _ in range(10):
+        await client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "wrong-password"}, headers=same_ip)
+    resp = await client.post(
+        "/api/auth/register",
+        json={"email": "fresh@example.com", "password": "FreshPass12345!", "full_name": "Fresh"},
+        headers=same_ip,
+    )
+    assert resp.status_code == 201

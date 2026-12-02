@@ -53,7 +53,17 @@ from app.api.dependencies.auth import (
     register_active_session,
     invalidate_session_cache,
 )
-from app.core.rate_limiter import auth_rate_limiter, account_rate_limiter
+from app.core.rate_limiter import (
+    account_rate_limiter,
+    login_rate_limiter,
+    register_rate_limiter,
+    google_rate_limiter,
+    forgot_rate_limiter,
+    otp_rate_limiter,
+    login_failure_limiter,
+    account_failure_limiter,
+    client_ip,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Accounts"])
 REFRESH_COOKIE_NAME = "career_platform_refresh"
@@ -183,7 +193,7 @@ def validate_session_origin(request: Request):
     response_model=AuthResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new student or contributor account",
-    dependencies=[Depends(auth_rate_limiter), Depends(validate_session_origin)],
+    dependencies=[Depends(register_rate_limiter), Depends(validate_session_origin)],
 )
 async def register_user(
     user_in: UserCreate,
@@ -286,10 +296,11 @@ async def verify_otp(req: OTPVerifyRequest = None):
     response_model=AuthResponse,
     status_code=status.HTTP_200_OK,
     summary="Authenticate user and issue JWT access token",
-    dependencies=[Depends(auth_rate_limiter), Depends(validate_session_origin)],
+    dependencies=[Depends(login_rate_limiter), Depends(validate_session_origin)],
 )
 async def login_user(
     credentials: UserLogin,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ):
@@ -299,7 +310,11 @@ async def login_user(
     """
     t0 = time.perf_counter()
     normalized_email = credentials.email.strip().lower()
-    account_rate_limiter.check_key(f"login:{normalized_email}")
+    # Only failed attempts count, so correct logins (and an attacker's noise from one IP)
+    # cannot lock the real owner out.
+    failure_key = f"{normalized_email}:{client_ip(request)}"
+    login_failure_limiter.peek_key(failure_key)
+    account_failure_limiter.peek_key(normalized_email)
     using_admin_username = normalized_email == settings.ADMIN_USERNAME.strip().lower()
 
     t_lookup_start = time.perf_counter()
@@ -436,6 +451,8 @@ async def login_user(
         or (using_admin_username and user.role != UserRole.ADMIN)
         or not password_valid
     ):
+        login_failure_limiter.record_key(failure_key)
+        account_failure_limiter.record_key(normalized_email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
@@ -491,7 +508,7 @@ async def login_user(
     response_model=AuthResponse,
     status_code=status.HTTP_200_OK,
     summary="Authenticate or register user using Google Cloud ID token",
-    dependencies=[Depends(auth_rate_limiter), Depends(validate_session_origin)],
+    dependencies=[Depends(google_rate_limiter), Depends(validate_session_origin)],
 )
 async def google_auth(
     req: GoogleLoginRequest,
@@ -797,7 +814,7 @@ async def logout_user(
     response_model=PasswordResetResponse,
     status_code=status.HTTP_200_OK,
     summary="Request a 6-digit password recovery OTP via email",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(forgot_rate_limiter)],
 )
 async def forgot_password(
     req: ForgotPasswordRequest,
@@ -897,7 +914,7 @@ async def forgot_password(
     response_model=VerifyResetOTPResponse,
     status_code=status.HTTP_200_OK,
     summary="Step 2: Verify 6-digit OTP and issue a single-purpose password reset token",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(otp_rate_limiter)],
 )
 async def verify_reset_otp(
     req: VerifyResetOTPRequest,
