@@ -550,6 +550,19 @@ async def google_auth(
                     detail="This email is already linked to another Google account.",
                 )
             user.google_sub = google_sub
+            if not user.is_verified:
+                # Nobody proved they own this email before Google did, so whoever
+                # registered it may not be this person. Drop their password and
+                # sessions; the real owner can set a password via reset.
+                user.hashed_password = await run_in_threadpool(
+                    get_password_hash, secrets.token_urlsafe(32)
+                )
+                await db.execute(
+                    update(AuthSession)
+                    .where(AuthSession.user_id == user.id, AuthSession.invalidated_at.is_(None))
+                    .values(invalidated_at=datetime.now(timezone.utc))
+                )
+                invalidate_session_cache(user_id=user.id)
 
         # This flag records provider-backed email verification; it is not an
         # authorization gate for email/password accounts.
