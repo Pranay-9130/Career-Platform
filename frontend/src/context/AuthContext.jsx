@@ -3,6 +3,7 @@ import { authService } from '@/services/authService';
 import { authStorage, isTokenExpired } from '@/services/authStorage';
 import { clearApiCache } from '@/services/api';
 import { isSessionRejection } from '@/services/authErrors';
+import { clearUserScopedData } from '@/utils/userScopedStorage';
 
 const AuthContext = createContext(null);
 
@@ -115,6 +116,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     // 1. Immediately wipe client credentials & cache for instant zero-latency redirect
+    clearUserScopedData(authService.getUser()?.id);
     setToken(null);
     setUser(null);
     authService.clearAuth();

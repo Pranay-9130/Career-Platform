@@ -39,6 +39,7 @@ import { Button, Badge, Card, Skeleton, Breadcrumbs } from '@/components/common'
 import ProjectCard from '@/components/cards/ProjectCard';
 import { projectService } from '@/services/projectService';
 import { useAuth } from '@/context/AuthContext';
+import { readSavedProjects, writeSavedProjects } from '@/utils/userScopedStorage';
 import SEO from '@/components/common/SEO';
 import { getProjectCreativeWorkSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
 import { resolveMediaUrl } from '@/utils/media';
@@ -314,12 +315,8 @@ export default function ProjectDetailPage() {
 
         // Check local saved status if not logged in
         if (!isAuthenticated) {
-          try {
-            const localSaved = JSON.parse(localStorage.getItem('student_saved_projects') || '[]');
-            data.is_bookmarked = localSaved.includes(data.slug) || localSaved.includes(data.id);
-          } catch (e) {
-            // ignore
-          }
+          const localSaved = readSavedProjects(null);
+          data.is_bookmarked = localSaved.includes(data.slug) || localSaved.includes(data.id);
         }
 
         setProject(data);
@@ -385,7 +382,7 @@ export default function ProjectDetailPage() {
       }
     } else {
       try {
-        let localSaved = JSON.parse(localStorage.getItem('student_saved_projects') || '[]');
+        let localSaved = readSavedProjects(null);
         if (nextSaved) {
           if (!localSaved.includes(project.slug)) localSaved.push(project.slug);
           showToast('Saved to browser bookmarks! Sign in to sync across devices.');
@@ -393,7 +390,7 @@ export default function ProjectDetailPage() {
           localSaved = localSaved.filter((s) => s !== project.slug);
           showToast('Project removed from bookmarks.');
         }
-        localStorage.setItem('student_saved_projects', JSON.stringify(localSaved));
+        writeSavedProjects(localSaved, null);
         setProject((prev) => ({
           ...prev,
           is_bookmarked: nextSaved,

@@ -37,6 +37,7 @@ import {
   Cpu,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { PROJECT_DRAFT_KEY, readScoped, removeScoped, writeScoped } from '@/utils/userScopedStorage';
 import { projectService } from '@/services/projectService';
 import { Button, Input, Textarea, Select, Badge, Card, Alert, Modal, Spinner } from '@/components/common';
 import { resolveMediaUrl } from '@/utils/media';
@@ -48,7 +49,6 @@ import {
   isStep2ProblemAndFeaturesValid,
 } from '@/utils/projectSubmission';
 
-const STORAGE_KEY = 'student_project_draft';
 
 const DOMAIN_OPTIONS = [
   'Web Development',
@@ -140,6 +140,7 @@ const INITIAL_FORM_STATE = {
 
 export default function ProjectSubmissionPage() {
   const { user } = useAuth();
+  const draftOwnerId = user?.id ?? null;
   const navigate = useNavigate();
 
   const { slug } = useParams();
@@ -223,37 +224,27 @@ export default function ProjectSubmissionPage() {
 
   // Load saved draft on mount (only if not in edit mode)
   useEffect(() => {
-    if (isEditMode) return;
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.title || parsed.short_description || parsed.tech_stack?.length) {
-          setFormData(parsed);
-          setIsDraftRestored(true);
-        }
-      }
-    } catch {
-      // Fallback silently if storage read fails
+    if (isEditMode || !draftOwnerId) return;
+    const parsed = readScoped(PROJECT_DRAFT_KEY, draftOwnerId);
+    if (parsed && (parsed.title || parsed.short_description || parsed.tech_stack?.length)) {
+      setFormData(parsed);
+      setIsDraftRestored(true);
     }
-  }, [isEditMode]);
+  }, [isEditMode, draftOwnerId]);
 
   // Autosave to localStorage on form changes (only when not in edit mode)
   useEffect(() => {
-    if (isEditMode) return;
+    if (isEditMode || !draftOwnerId) return;
     if (!formData.title && !formData.short_description && formData.features.length === 0) {
       return;
     }
     const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+      if (writeScoped(PROJECT_DRAFT_KEY, draftOwnerId, formData)) {
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      } catch {
-        // Storage full or restricted
       }
     }, 600);
     return () => clearTimeout(timer);
-  }, [formData, isEditMode]);
+  }, [formData, isEditMode, draftOwnerId]);
 
   const updateField = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -261,7 +252,7 @@ export default function ProjectSubmissionPage() {
 
   const handleClearDraft = () => {
     if (window.confirm('Are you sure you want to discard your saved draft and start over?')) {
-      localStorage.removeItem(STORAGE_KEY);
+      removeScoped(PROJECT_DRAFT_KEY, draftOwnerId);
       setFormData(INITIAL_FORM_STATE);
       setCurrentStep(1);
       setIsDraftRestored(false);
@@ -579,7 +570,7 @@ export default function ProjectSubmissionPage() {
       } else {
         res = await projectService.createProject(payload);
       }
-      localStorage.removeItem(STORAGE_KEY);
+      removeScoped(PROJECT_DRAFT_KEY, draftOwnerId);
       window.dispatchEvent(new CustomEvent('workspace-counts-updated'));
       setSuccessData({ project: res, isDraft: true });
     } catch (err) {
@@ -618,7 +609,7 @@ export default function ProjectSubmissionPage() {
       } else {
         res = await projectService.createProject(payload);
       }
-      localStorage.removeItem(STORAGE_KEY);
+      removeScoped(PROJECT_DRAFT_KEY, draftOwnerId);
       window.dispatchEvent(new CustomEvent('workspace-counts-updated'));
       setSuccessData({ project: res, isDraft: false });
     } catch (err) {
