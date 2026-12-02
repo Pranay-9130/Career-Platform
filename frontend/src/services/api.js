@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { authStorage } from './authStorage.js';
+import { authStorage, tokenFromOtherTab } from './authStorage.js';
 import { isSessionRejection } from './authErrors.js';
 
 const getBaseURL = () => {
@@ -101,6 +101,15 @@ api.interceptors.response.use(
         error.config.headers.Authorization = `Bearer ${accessToken}`;
         return api.request(error.config);
       } catch (refreshError) {
+        // Another tab may have refreshed the shared session first; use its token
+        // instead of signing everyone out.
+        const usedToken = (error.config.headers?.Authorization || '').replace(/^Bearer /, '');
+        const otherTabToken = isSessionRejection(refreshError) ? tokenFromOtherTab(usedToken) : null;
+        if (otherTabToken) {
+          error.config.headers = error.config.headers || {};
+          error.config.headers.Authorization = `Bearer ${otherTabToken}`;
+          return api.request(error.config);
+        }
         // A cold start, timeout, or temporary 5xx must not destroy a valid
         // local session. Clear it only when the server definitively rejects
         // the refresh credential.

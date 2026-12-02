@@ -107,3 +107,27 @@ test('storage cleared entirely in another tab counts as sign-out', () => {
   freshWindow();
   assert.equal(readSessionChange({ key: null, newValue: null }, 'tok').type, 'signed-out');
 });
+
+const { tokenFromOtherTab } = await import('../src/services/authStorage.js');
+
+const fakeJwt = (secondsFromNow) => {
+  const body = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + secondsFromNow })).toString('base64url');
+  return `h.${body}.s`;
+};
+
+test('a fresh token saved by another tab is reused instead of signing out', () => {
+  freshWindow();
+  global.atob = (s) => Buffer.from(s, 'base64').toString('binary');
+  const fresh = fakeJwt(600);
+  authStorage.setSession(fresh, { id: 'u1' }, true);
+  assert.equal(tokenFromOtherTab('tok-old'), fresh);
+});
+
+test('no other-tab token when storage still holds the token that failed or an expired one', () => {
+  freshWindow();
+  global.atob = (s) => Buffer.from(s, 'base64').toString('binary');
+  const expired = fakeJwt(-60);
+  authStorage.setSession(expired, { id: 'u1' }, true);
+  assert.equal(tokenFromOtherTab('tok-old'), null);
+  assert.equal(tokenFromOtherTab(expired), null);
+});

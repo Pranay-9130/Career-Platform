@@ -55,6 +55,16 @@ export const readSessionChange = (event, currentToken) => {
   return { type: 'switched', token: latest, user };
 };
 
+/**
+ * When this tab's refresh is rejected, another tab may already have refreshed the
+ * shared session. Returns that newer, unexpired token, or null if there is none.
+ */
+export const tokenFromOtherTab = (failedToken) => {
+  const latest = safely(null, () => authStorage.getToken());
+  if (!latest || latest === failedToken || isTokenExpired(latest)) return null;
+  return latest;
+};
+
 export const authStorage = {
   getToken() {
     return safely(null, () =>
