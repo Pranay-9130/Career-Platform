@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Mail,
-  KeyRound,
   Lock,
   Eye,
   EyeOff,
@@ -11,7 +10,6 @@ import {
   CheckCircle2,
   RotateCw,
   ShieldCheck,
-  AlertCircle,
   Clock,
   Check,
 } from 'lucide-react';
@@ -307,11 +305,6 @@ export default function ForgotPasswordPage() {
         {/* Step Indicator Header (Steps 1 to 3) */}
         {step < 4 && (
           <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold mb-4 shadow-sm">
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>Password Recovery</span>
-            </div>
-
             <h1 className="text-3xl font-display font-bold text-brand-text tracking-tight">
               {step === 1 && 'Forgot password?'}
               {step === 2 && 'Enter verification code'}

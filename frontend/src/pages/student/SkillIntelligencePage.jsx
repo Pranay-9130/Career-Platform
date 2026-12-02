@@ -4,7 +4,6 @@ import {
   BrainCircuit,
   Target,
   CheckCircle2,
-  Clock,
   ArrowRight,
   BookOpen,
   FolderGit2,
@@ -24,13 +23,9 @@ import {
   Code2,
   Database,
   Cloud,
-  Shield,
-  HelpCircle,
-  Lightbulb,
   Send,
   RotateCcw,
   MessageSquare,
-  TrendingUp,
   Info,
   Briefcase,
   GraduationCap,
@@ -877,10 +872,6 @@ export default function SkillIntelligencePage() {
               <div className="bg-white dark:bg-slate-900 rounded-3xl border border-brand-border dark:border-slate-800 shadow-card p-6 lg:p-8 space-y-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
                   <div className="space-y-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-brand-primary dark:text-cyan-400 text-xs font-bold border border-blue-200 dark:border-blue-800">
-                      <Target className="w-3.5 h-3.5" />
-                      <span>CAREER MATCH ANALYSIS</span>
-                    </span>
                     <h3 className="text-xl sm:text-2xl font-bold font-display text-brand-text dark:text-white">
                       Selected Role: <span className="text-brand-primary dark:text-cyan-400">{activeRoleTitle}</span>
                     </h3>

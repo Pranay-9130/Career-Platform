@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
-  Smartphone,
   ShieldCheck,
   CheckCircle2,
   ArrowRight,
@@ -10,14 +9,10 @@ import {
   BrainCircuit,
   Briefcase,
   BookOpen,
-  QrCode,
   AlertCircle,
-  HardDrive,
-  Cpu,
   Layers,
   ChevronDown,
   ChevronUp,
-  Share2,
   Loader2,
   RefreshCw,
   ExternalLink,
@@ -190,11 +185,6 @@ export default function DownloadAppPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: Headlines & CTA */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-primary/10 text-brand-primary border border-brand-primary/20">
-                <Smartphone className="w-4 h-4" />
-                <span>AspirePath for Android • Official Release</span>
-              </div>
-
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
                 From Your First Project to Your First Job - <span className="text-brand-primary">Now on Android.</span>
               </h1>
