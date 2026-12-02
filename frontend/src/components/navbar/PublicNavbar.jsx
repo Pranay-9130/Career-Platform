@@ -7,34 +7,98 @@ import {
   LayoutDashboard,
   LogOut,
   FolderGit2,
-  FileText,
-  Sparkles,
-  Send,
-  Bookmark,
-  User,
   PlusCircle,
+  Send,
+  User,
   ExternalLink,
   ChevronDown,
-  ShieldCheck,
   Compass,
-  BrainCircuit,
+  Target,
+  FileCheck2,
   BookOpen,
-  GraduationCap,
+  Calculator,
 } from 'lucide-react';
-import { Button } from '@/components/common';
+import { LinkButton } from '@/components/common';
 import { useAuth } from '@/context/AuthContext';
 import { getDashboardPath } from '@/utils/navigation';
+
+/*
+ * Tools menu. Names are the module names students already know.
+ * Keep these literal: test/featuresNavbar.test.mjs checks the names and /features/* links.
+ * Descriptions match frontend/src/constants/journey.js.
+ */
+const TOOL_LINKS = [
+  {
+    name: 'Career Discovery',
+    description: 'Answer a few questions and get a personal roadmap.',
+    path: '/features/career-discovery',
+    icon: Compass,
+  },
+  {
+    name: 'Skill Intelligence',
+    description: 'Pick a job role and see which skills you still need.',
+    path: '/features/skill-intelligence',
+    icon: Target,
+  },
+  {
+    name: 'ATS Resume Analyzer',
+    description: 'Upload your resume and get clear tips to improve it.',
+    path: '/features/ats-analyzer',
+    icon: FileCheck2,
+  },
+  {
+    name: 'Placement Preparation',
+    description: 'Practise common interview questions for your role.',
+    path: '/features/placement-preparation',
+    icon: BookOpen,
+  },
+  {
+    name: 'College Survival Kit',
+    description: 'Attendance, CGPA, eligibility and salary calculators.',
+    path: '/features/college-survival-kit',
+    icon: Calculator,
+  },
+];
+
+const MAIN_LINKS = [
+  { name: 'Projects', path: '/projects' },
+  { name: 'Jobs', path: '/jobs' },
+  { name: 'Templates', path: '/templates' },
+  { name: 'About', path: '/about' },
+];
+
+const TOOL_PATH_PREFIXES = [
+  '/features',
+  '/career-discovery',
+  '/ats-analyzer',
+  '/skill-intelligence',
+  '/placement-preparation',
+  '/college-survival-kit',
+];
+
+const linkBase =
+  'px-3 py-2 rounded-lg text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary';
+const linkIdle = 'text-slate-600 hover:text-brand-primary hover:bg-slate-50';
+const linkActive = 'text-brand-primary bg-brand-veryLight font-semibold';
+
+function getInitials(name) {
+  if (!name) return 'ST';
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .substring(0, 2)
+    .toUpperCase();
+}
 
 export default function PublicNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [featuresMenuOpen, setFeaturesMenuOpen] = useState(false);
-  const [mobileFeaturesOpen, setMobileFeaturesOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
   const userMenuRef = useRef(null);
-  const featuresMenuRef = useRef(null);
-  const featuresTimeoutRef = useRef(null);
+  const toolsMenuRef = useRef(null);
 
   const location = useLocation();
   const { isAuthenticated, user, logout } = useAuth();
@@ -42,153 +106,67 @@ export default function PublicNavbar() {
   useEffect(() => {
     setMobileMenuOpen(false);
     setUserMenuOpen(false);
-    setFeaturesMenuOpen(false);
-    setMobileFeaturesOpen(false);
+    setToolsMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
 
     const previousOverflow = document.body.style.overflow;
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false);
-    };
-
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [mobileMenuOpen]);
 
-  // Handle click outside dropdowns and Escape key navigation
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
-        setUserMenuOpen(false);
-      }
-      if (featuresMenuRef.current && !featuresMenuRef.current.contains(e.target)) {
-        setFeaturesMenuOpen(false);
-      }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) setUserMenuOpen(false);
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target)) setToolsMenuOpen(false);
     };
-
-    const handleGlobalKeyDown = (e) => {
+    const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setUserMenuOpen(false);
-        setFeaturesMenuOpen(false);
+        setToolsMenuOpen(false);
+        setMobileMenuOpen(false);
       }
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleGlobalKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleGlobalKeyDown);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
-  // Features mega-menu list — 5 Core Career Tools
-  const featureTools = [
-    {
-      name: 'Career Discovery',
-      description: 'Discover your strengths, assess competencies, and generate your personalized roadmap.',
-      path: '/features/career-discovery',
-      icon: Compass,
-      iconBg: 'bg-indigo-50 text-indigo-600',
-      badge: 'Interactive AI',
-    },
-    {
-      name: 'ATS Resume Analyzer',
-      description: 'Analyze resumes against job descriptions with deterministic match scoring.',
-      path: '/features/ats-analyzer',
-      icon: Sparkles,
-      iconBg: 'bg-blue-50 text-brand-primary',
-      badge: 'ATS Scoring',
-    },
-    {
-      name: 'Skill Intelligence',
-      description: 'Discover skill gaps and track career readiness across engineering roles.',
-      path: '/features/skill-intelligence',
-      icon: BrainCircuit,
-      iconBg: 'bg-cyan-50 text-cyan-600',
-      badge: '13-Role Matrix',
-    },
-    {
-      name: 'Placement Preparation',
-      description: 'Prepare for technical interviews and placement assessments with curated guides.',
-      path: '/features/placement-preparation',
-      icon: BookOpen,
-      iconBg: 'bg-emerald-50 text-emerald-600',
-      badge: 'Interview Prep',
-    },
-    {
-      name: 'College Survival Kit',
-      description: 'Essential tools for everyday college life.',
-      path: '/features/college-survival-kit',
-      icon: GraduationCap,
-      iconBg: 'bg-amber-50 text-amber-600',
-      badge: 'NEW',
-    },
-  ];
-
-  // Primary top-level navigation links in exact required structure:
-  // Home | Features ▼ | Projects | Jobs | Templates | About | Contact
-  const secondaryNavLinks = [
-    { name: 'Projects', path: '/projects' },
-    { name: 'Jobs', path: '/jobs' },
-    { name: 'Templates', path: '/templates' },
-    { name: 'About', path: '/about' },
-    { name: 'Contact', path: '/contact' },
-  ];
-
   const isActive = (path) => {
-    if (path === '/') return location.pathname === '';
+    if (path === '/') return location.pathname === '/';
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
-
-  const isFeaturesActive =
-    location.pathname.startsWith('/features') ||
-    location.pathname === '/career-discovery' ||
-    location.pathname === '/ats-analyzer' ||
-    location.pathname === '/skill-intelligence' ||
-    location.pathname.startsWith('/placement-preparation') ||
-    location.pathname.startsWith('/college-survival-kit');
-
-  const handleFeaturesMouseEnter = () => {
-    if (featuresTimeoutRef.current) clearTimeout(featuresTimeoutRef.current);
-    setFeaturesMenuOpen(true);
-  };
-
-  const handleFeaturesMouseLeave = () => {
-    featuresTimeoutRef.current = setTimeout(() => {
-      setFeaturesMenuOpen(false);
-    }, 180);
-  };
-
-  const getInitials = (name) => {
-    if (!name) return 'ST';
-    return name
-      .split(' ')
-      .map((part) => part[0])
-      .join('')
-      .substring(0, 2)
-      .toUpperCase();
-  };
+  const isToolsActive = TOOL_PATH_PREFIXES.some((prefix) => location.pathname.startsWith(prefix));
 
   const displayName = user?.full_name || 'Student';
   const displayEmail = user?.email || '';
-  const workspaceLabel = user?.role === 'CONTRIBUTOR' ? 'Job Seeker' : 'Student';
+  const isAdmin = user?.role === 'ADMIN';
+
+  const accountLinks = [
+    { name: 'Dashboard', path: getDashboardPath(user), icon: LayoutDashboard },
+    ...(!isAdmin
+      ? [
+          { name: 'My projects', path: '/my-projects', icon: FolderGit2 },
+          { name: 'Add a project', path: '/projects/submit', icon: PlusCircle },
+          { name: 'My applications', path: '/applications', icon: Send },
+        ]
+      : []),
+    { name: 'Profile', path: '/profile', icon: User },
+  ];
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand Logo with Guaranteed Fallback */}
-        <Link
-          to="/"
-          className="flex items-center gap-2.5 group shrink-0"
-          aria-label="AspirePath Home"
-        >
+        {/* Logo (markup unchanged; pinned by tests) */}
+        <Link to="/" className="flex items-center gap-2.5 group shrink-0" aria-label="AspirePath Home">
           {!logoError ? (
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
@@ -198,7 +176,7 @@ export default function PublicNavbar() {
                 width="140"
                 height="36"
                 onError={() => setLogoError(true)}
-                className="h-9 w-auto max-h-9 object-contain transition-transform group-hover:scale-[1.02]"
+                className="h-9 w-auto max-h-9 object-contain"
               />
             </picture>
           ) : (
@@ -213,562 +191,231 @@ export default function PublicNavbar() {
           )}
         </Link>
 
-        {/* Desktop Navigation Links: Visible on lg screens (>= 1024px) with optimized spacing */}
-        <nav
-          aria-label="Primary Public Navigation"
-          className="hidden lg:flex items-center gap-1 xl:gap-1.5"
-        >
-          {/* Home Link */}
+        {/* Desktop navigation */}
+        <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
           <Link
             to="/"
             aria-current={isActive('/') ? 'page' : undefined}
-            className={`relative px-3 py-2 rounded-lg text-sm transition-all flex items-center gap-1.5 ${
-              isActive('/')
-                ? 'text-brand-primary font-bold bg-brand-veryLight ring-1 ring-brand-primary/20 shadow-xs'
-                : 'text-slate-600 hover:text-brand-primary hover:bg-slate-50 font-medium'
-            }`}
+            className={`${linkBase} ${isActive('/') ? linkActive : linkIdle}`}
           >
-            <span>Home</span>
-            {isActive('/') && (
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
-            )}
+            Home
           </Link>
 
-          {/* Features Mega-Menu Dropdown (Desktop) */}
-          <div
-            className="relative"
-            ref={featuresMenuRef}
-            onMouseEnter={handleFeaturesMouseEnter}
-            onMouseLeave={handleFeaturesMouseLeave}
-          >
+          <div className="relative" ref={toolsMenuRef}>
             <button
               type="button"
-              onClick={() => setFeaturesMenuOpen(!featuresMenuOpen)}
-              aria-expanded={featuresMenuOpen}
-              aria-haspopup="true"
-              className={`relative px-3 py-2 rounded-lg text-sm transition-all flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 ${
-                isFeaturesActive
-                  ? 'text-brand-primary font-bold bg-brand-veryLight ring-1 ring-brand-primary/20 shadow-xs'
-                  : 'text-slate-600 hover:text-brand-primary hover:bg-slate-50 font-medium'
-              }`}
+              onClick={() => setToolsMenuOpen((open) => !open)}
+              aria-expanded={toolsMenuOpen}
+              aria-controls="tools-menu"
+              className={`${linkBase} flex items-center gap-1 ${isToolsActive ? linkActive : linkIdle}`}
             >
-              <span>Features</span>
+              Tools
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                  featuresMenuOpen ? 'rotate-180 text-brand-primary' : 'text-slate-400'
-                }`}
+                className={`w-4 h-4 transition-transform ${toolsMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
               />
-              {isFeaturesActive && (
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
-              )}
             </button>
 
-            {/* Features Mega-Menu Panel */}
-            {featuresMenuOpen && (
+            {toolsMenuOpen && (
               <div
-                role="menu"
-                aria-label="Career Features Menu"
-                className="absolute top-full left-0 mt-1.5 w-[390px] sm:w-[420px] bg-white rounded-2xl border border-brand-border shadow-modal p-3 z-50 animate-in fade-in zoom-in-95 duration-150"
+                id="tools-menu"
+                className="absolute top-full left-0 mt-2 w-[360px] bg-white rounded-card border border-slate-200 shadow-modal p-2 z-50"
               >
-                <div className="px-3 pt-2 pb-2.5 border-b border-slate-100 flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                    Core Career Tools
-                  </span>
-                  <span className="text-[10px] font-semibold text-brand-primary bg-blue-50 px-2 py-0.5 rounded-md">
-                    Deterministic AI
-                  </span>
-                </div>
-
-                <div className="py-1.5 space-y-1">
-                  {featureTools.map((tool) => (
-                    <Link
-                      key={tool.path}
-                      to={tool.path}
-                      role="menuitem"
-                      onClick={() => setFeaturesMenuOpen(false)}
-                      className="group flex items-start gap-3.5 p-2.5 rounded-xl hover:bg-brand-veryLight/90 transition-colors"
-                    >
-                      <div className={`w-9 h-9 rounded-xl ${tool.iconBg} flex items-center justify-center shrink-0 mt-0.5 group-hover:scale-105 transition-transform shadow-xs`}>
-                        <tool.icon className="w-4 h-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-brand-text group-hover:text-brand-primary transition-colors">
-                            {tool.name}
-                          </span>
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-blue-100 group-hover:text-brand-primary transition-colors">
-                            {tool.badge}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-brand-muted leading-relaxed mt-0.5">
-                          {tool.description}
-                        </p>
-                      </div>
-                    </Link>
+                <ul className="space-y-0.5">
+                  {TOOL_LINKS.map((tool) => (
+                    <li key={tool.path}>
+                      <Link
+                        to={tool.path}
+                        className="flex items-start gap-3 p-3 rounded-xl hover:bg-brand-veryLight focus:outline-none focus-visible:bg-brand-veryLight"
+                      >
+                        <tool.icon className="w-5 h-5 mt-0.5 text-brand-primary shrink-0" aria-hidden="true" />
+                        <span>
+                          <span className="block text-sm font-semibold text-slate-900">{tool.name}</span>
+                          <span className="block text-xs text-slate-600 mt-0.5">{tool.description}</span>
+                        </span>
+                      </Link>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             )}
           </div>
 
-          {/* Secondary Links: Projects | Jobs | Templates | About | Contact */}
-          {secondaryNavLinks.map((link) => {
-            const active = isActive(link.path);
-            return (
-              <Link
-                key={link.path}
-                to={link.path}
-                aria-current={active ? 'page' : undefined}
-                className={`relative px-3 py-2 rounded-lg text-sm transition-all flex items-center gap-1.5 ${
-                  active
-                    ? 'text-brand-primary font-bold bg-brand-veryLight ring-1 ring-brand-primary/20 shadow-xs'
-                    : 'text-slate-600 hover:text-brand-primary hover:bg-slate-50 font-medium'
-                }`}
-              >
-                <span>{link.name}</span>
-                {active && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
-                )}
-              </Link>
-            );
-          })}
+          {MAIN_LINKS.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              aria-current={isActive(link.path) ? 'page' : undefined}
+              className={`${linkBase} ${isActive(link.path) ? linkActive : linkIdle}`}
+            >
+              {link.name}
+            </Link>
+          ))}
         </nav>
 
-        {/* Actions & Responsive Menu Toggle */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Account area */}
+        <div className="flex items-center gap-2">
           {isAuthenticated ? (
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Quick Submit Project CTA */}
-              <Link to="/projects/submit" className="hidden sm:inline-flex">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  leftIcon={PlusCircle}
-                  className="border-brand-primary/30 text-brand-primary hover:bg-brand-veryLight font-semibold text-xs px-2.5 sm:px-3"
+            <div className="relative" ref={userMenuRef}>
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((open) => !open)}
+                aria-expanded={userMenuOpen}
+                aria-controls="account-menu"
+                aria-label="Account menu"
+                className="flex items-center gap-2 p-1.5 rounded-xl border border-slate-200 hover:border-brand-light transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+              >
+                <span className="w-8 h-8 rounded-lg bg-brand-primary text-white flex items-center justify-center font-semibold text-xs">
+                  {getInitials(displayName)}
+                </span>
+                <span className="hidden lg:block text-sm font-medium text-slate-800 truncate max-w-[120px]">
+                  {displayName}
+                </span>
+                <ChevronDown className="w-4 h-4 text-slate-400" aria-hidden="true" />
+              </button>
+
+              {userMenuOpen && (
+                <div
+                  id="account-menu"
+                  className="absolute right-0 mt-2 w-60 bg-white rounded-card border border-slate-200 shadow-modal py-2 z-50"
                 >
-                  Submit Project
-                </Button>
-              </Link>
-
-              {/* User Dropdown Menu */}
-              <div className="relative" ref={userMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  aria-expanded={userMenuOpen}
-                  aria-label="User Account Menu"
-                  className="flex items-center gap-2.5 p-1.5 rounded-xl border border-brand-border bg-slate-50/60 hover:bg-white hover:border-brand-primary/40 hover:shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
-                >
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-primary to-brand-cyan text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                    {getInitials(displayName)}
+                  <div className="px-4 py-2 border-b border-slate-100">
+                    <p className="text-sm font-semibold text-slate-900 truncate">{displayName}</p>
+                    <p className="text-xs text-slate-500 truncate">{displayEmail}</p>
                   </div>
-                  <div className="text-left hidden lg:block text-xs pr-1">
-                    <p className="font-semibold text-slate-800 leading-tight truncate max-w-[110px]">
-                      {displayName}
-                    </p>
-                    <p className="text-[10px] text-brand-primary font-medium">
-                      {user?.role === 'ADMIN' ? 'Administrator' : `${workspaceLabel} Workspace`}
-                    </p>
-                  </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                </button>
-
-                {userMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-brand-border shadow-modal py-2 z-50 animate-in fade-in zoom-in-95 duration-100 divide-y divide-slate-100">
-                    {/* User summary header */}
-                    <div className="px-4 py-2.5">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold text-brand-text truncate">{displayName}</p>
-                        {user?.role === 'ADMIN' ? (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
-                            Admin
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-brand-primary border border-brand-border">
-                            {workspaceLabel}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 truncate mt-0.5">{displayEmail}</p>
-                    </div>
-
-                    {/* Primary Workspace Links */}
-                    <div className="py-1 text-xs">
-                      <Link
-                        to={getDashboardPath(user)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-brand-text hover:bg-brand-veryLight hover:text-brand-primary transition-colors font-medium"
-                      >
-                        <LayoutDashboard className="w-4 h-4 text-brand-primary" />
-                        <span>Workspace Overview</span>
-                      </Link>
-
-                      {user?.role !== 'ADMIN' && (
-                        <>
-                          <Link
-                            to="/my-projects"
-                            className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                          >
-                            <FolderGit2 className="w-4 h-4 text-slate-400" />
-                            <span>My Projects</span>
-                          </Link>
-
-                          <Link
-                            to="/templates"
-                            className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                          >
-                            <FileText className="w-4 h-4 text-slate-400" />
-                            <span>Resume Templates</span>
-                          </Link>
-
-                          <Link
-                            to="/ats-analyzer"
-                            className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                          >
-                            <Sparkles className="w-4 h-4 text-slate-400" />
-                            <span>ATS Resume Analyzer</span>
-                          </Link>
-
-                          <Link
-                            to="/skill-intelligence"
-                            className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                          >
-                            <BrainCircuit className="w-4 h-4 text-slate-400" />
-                            <span>Skill Intelligence</span>
-                          </Link>
-
-                          <Link
-                            to="/placement-preparation"
-                            className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                          >
-                            <BookOpen className="w-4 h-4 text-slate-400" />
-                            <span>Placement Preparation</span>
-                          </Link>
-
-                          <Link
-                            to="/applications"
-                            className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                          >
-                            <Send className="w-4 h-4 text-slate-400" />
-                            <span>My Applications</span>
-                          </Link>
-
-                          <Link
-                            to="/saved"
-                            className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                          >
-                            <Bookmark className="w-4 h-4 text-slate-400" />
-                            <span>Saved Items</span>
-                          </Link>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Account Settings & Profile */}
-                    <div className="py-1 text-xs">
-                      <Link
-                        to="/profile"
-                        className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
-                      >
-                        <User className="w-4 h-4 text-slate-400" />
-                        <span>Profile & Settings</span>
-                      </Link>
-                      {user?.username && (
+                  <ul className="py-1">
+                    {accountLinks.map((item) => (
+                      <li key={item.path}>
+                        <Link
+                          to={item.path}
+                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary focus:outline-none focus-visible:bg-brand-veryLight"
+                        >
+                          <item.icon className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                          {item.name}
+                        </Link>
+                      </li>
+                    ))}
+                    {user?.username && (
+                      <li>
                         <Link
                           to={`/u/${user.username}`}
-                          className="flex items-center justify-between px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
+                          className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary focus:outline-none focus-visible:bg-brand-veryLight"
                         >
-                          <span className="flex items-center gap-2.5">
-                            <ExternalLink className="w-4 h-4 text-slate-400" />
-                            <span>Public Portfolio</span>
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono">@{user.username}</span>
+                          <ExternalLink className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                          My public profile
                         </Link>
-                      )}
-                    </div>
-
-                    {/* Sign out */}
-                    <div className="pt-1">
-                      <button
-                        type="button"
-                        onClick={logout}
-                        className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors text-left"
-                      >
-                        <LogOut className="w-4 h-4 text-rose-500" />
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
+                      </li>
+                    )}
+                  </ul>
+                  <div className="border-t border-slate-100 pt-1">
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 text-left"
+                    >
+                      <LogOut className="w-4 h-4" aria-hidden="true" />
+                      Sign out
+                    </button>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               <Link
                 to="/login"
-                className="text-xs sm:text-sm font-semibold text-slate-700 hover:text-brand-primary px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg transition-colors whitespace-nowrap"
+                className="hidden sm:inline-flex text-sm font-semibold text-slate-700 hover:text-brand-primary px-3 py-2 rounded-lg whitespace-nowrap"
               >
                 Log in
               </Link>
-              <Link to="/register">
-                <Button
-                  size="sm"
-                  variant="gradient"
-                  rightIcon={ArrowRight}
-                  className="font-bold text-xs px-2.5 sm:px-4 py-1.5 whitespace-nowrap shadow-xs"
-                >
-                  Get Started
-                </Button>
-              </Link>
+              <LinkButton to="/register" size="sm" variant="gradient" rightIcon={ArrowRight} className="whitespace-nowrap font-semibold">
+                Get started
+              </LinkButton>
             </div>
           )}
 
-          {/* Hamburger Menu Toggle (for tablet & mobile: < 1024px) */}
-          <div className="flex lg:hidden items-center ml-0.5 sm:ml-1">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation"
-              className="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-brand-text hover:bg-slate-100 transition-colors"
-            >
-              {mobileMenuOpen ? <X className="w-5 sm:w-6 h-5 sm:h-6" /> : <Menu className="w-5 sm:w-6 h-5 sm:h-6" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
+            className="lg:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          >
+            {mobileMenuOpen ? <X className="w-6 h-6" aria-hidden="true" /> : <Menu className="w-6 h-6" aria-hidden="true" />}
+          </button>
         </div>
       </div>
 
-      {/* Mobile & Tablet Navigation Drawer (< 1024px) */}
+      {/* Mobile navigation: everything visible, no nested accordions */}
       {mobileMenuOpen && (
-        <div
+        <nav
           id="mobile-navigation"
-          className="lg:hidden border-b border-brand-border bg-white px-4 pt-3 pb-6 space-y-4 shadow-xl max-h-[85vh] max-h-[85dvh] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150"
+          aria-label="Mobile"
+          className="lg:hidden border-t border-slate-100 bg-white px-4 pt-3 pb-6 max-h-[85dvh] overflow-y-auto shadow-xl"
         >
-          {/* Section: Explore Platform */}
-          <div>
-            <div className="px-3 pb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              <Compass className="w-3.5 h-3.5 text-brand-primary" />
-              <span>Explore Platform</span>
-            </div>
-
-            <div className="space-y-0.5">
-              {/* Home */}
-              <Link
-                to="/"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-current={isActive('/') ? 'page' : undefined}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                  isActive('/')
-                    ? 'text-brand-primary bg-brand-veryLight ring-1 ring-brand-primary/20'
-                    : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <span>Home</span>
-                {isActive('/') && <span className="w-2 h-2 rounded-full bg-brand-primary" />}
-              </Link>
-
-              {/* Expandable Features Accordion */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setMobileFeaturesOpen(!mobileFeaturesOpen)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isFeaturesActive
-                      ? 'text-brand-primary bg-brand-veryLight ring-1 ring-brand-primary/20'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`}
+          <ul className="space-y-0.5">
+            {[{ name: 'Home', path: '/' }, ...MAIN_LINKS, { name: 'Contact', path: '/contact' }].map((link) => (
+              <li key={link.path}>
+                <Link
+                  to={link.path}
+                  aria-current={isActive(link.path) ? 'page' : undefined}
+                  className={`block px-3 py-2.5 rounded-xl text-base ${isActive(link.path) ? linkActive : 'text-slate-800 font-medium hover:bg-slate-50'}`}
                 >
-                  <span className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-brand-primary" />
-                    <span>Features</span>
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                      mobileFeaturesOpen ? 'rotate-180 text-brand-primary' : ''
-                    }`}
-                  />
-                </button>
+                  {link.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-                {mobileFeaturesOpen && (
-                  <div className="pl-4 pr-1 py-1.5 space-y-1 bg-slate-50/70 rounded-xl mt-1 border border-slate-100">
-                    {featureTools.map((tool) => (
-                      <Link
-                        key={tool.path}
-                        to={tool.path}
-                        onClick={() => {
-                          setMobileFeaturesOpen(false);
-                          setMobileMenuOpen(false);
-                        }}
-                        className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-white transition-colors"
-                      >
-                        <div className={`w-7 h-7 rounded-lg ${tool.iconBg} flex items-center justify-center shrink-0 mt-0.5`}>
-                          <tool.icon className="w-3.5 h-3.5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-brand-text">{tool.name}</p>
-                          <p className="text-[10px] text-brand-muted line-clamp-1">{tool.description}</p>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+          <p className="mt-5 px-3 text-xs font-semibold text-slate-500">Tools</p>
+          <ul className="mt-1 space-y-0.5">
+            {TOOL_LINKS.map((tool) => (
+              <li key={tool.path}>
+                <Link to={tool.path} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-base text-slate-800 font-medium hover:bg-slate-50">
+                  <tool.icon className="w-5 h-5 text-brand-primary" aria-hidden="true" />
+                  {tool.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-              {/* Secondary Navigation Links */}
-              {secondaryNavLinks.map((link) => {
-                const active = isActive(link.path);
-                return (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    onClick={() => setMobileMenuOpen(false)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                      active
-                        ? 'text-brand-primary bg-brand-veryLight ring-1 ring-brand-primary/20'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>{link.name}</span>
-                    {active && <span className="w-2 h-2 rounded-full bg-brand-primary" />}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Section: Workspace (if authenticated) */}
           {isAuthenticated ? (
-            <div className="pt-3 border-t border-slate-100">
-              <div className="px-3 pb-2 flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  My Workspace
-                </span>
-                <span className="text-xs font-semibold text-slate-600 truncate max-w-[140px]">
-                  {displayName}
-                </span>
-              </div>
-
-              <div className="space-y-1">
-                <Link
-                  to={getDashboardPath(user)}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-brand-primary bg-blue-50/60"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span>Dashboard Overview</span>
-                </Link>
-
-                <Link
-                  to="/projects/submit"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-brand-primary hover:bg-brand-veryLight"
-                >
-                  <PlusCircle className="w-4 h-4 text-brand-primary" />
-                  <span>Submit Project</span>
-                </Link>
-
-                {user?.role !== 'ADMIN' && (
-                  <>
-                    <Link
-                      to="/my-projects"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                    >
-                      <FolderGit2 className="w-4 h-4 text-slate-400" />
-                      <span>My Projects</span>
+            <>
+              <p className="mt-5 px-3 text-xs font-semibold text-slate-500">My account</p>
+              <ul className="mt-1 space-y-0.5">
+                {accountLinks.map((item) => (
+                  <li key={item.path}>
+                    <Link to={item.path} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-base text-slate-800 font-medium hover:bg-slate-50">
+                      <item.icon className="w-5 h-5 text-slate-400" aria-hidden="true" />
+                      {item.name}
                     </Link>
-
-                    <Link
-                      to="/templates"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                    >
-                      <FileText className="w-4 h-4 text-slate-400" />
-                      <span>Resume Templates</span>
-                    </Link>
-
-                    <Link
-                      to="/ats-analyzer"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                    >
-                      <Sparkles className="w-4 h-4 text-slate-400" />
-                      <span>ATS Analyzer</span>
-                    </Link>
-
-                    <Link
-                      to="/skill-intelligence"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                    >
-                      <BrainCircuit className="w-4 h-4 text-slate-400" />
-                      <span>Skill Intelligence</span>
-                    </Link>
-
-                    <Link
-                      to="/applications"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                    >
-                      <Send className="w-4 h-4 text-slate-400" />
-                      <span>Applications</span>
-                    </Link>
-
-                    <Link
-                      to="/saved"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                    >
-                      <Bookmark className="w-4 h-4 text-slate-400" />
-                      <span>Saved Items</span>
-                    </Link>
-                  </>
-                )}
-
-                <Link
-                  to="/profile"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
-                >
-                  <User className="w-4 h-4 text-slate-400" />
-                  <span>Profile & Settings</span>
-                </Link>
-              </div>
-
-              <div className="pt-3 mt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await logout();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Sign Out</span>
-                </button>
-              </div>
-            </div>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  setMobileMenuOpen(false);
+                }}
+                className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-rose-600 bg-rose-50 border border-rose-200"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+                Sign out
+              </button>
+            </>
           ) : (
-            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl text-sm font-semibold text-slate-700 border border-brand-border hover:bg-slate-50 transition-colors"
-              >
+            <div className="mt-5 flex flex-col gap-2">
+              <LinkButton to="/register" variant="gradient" className="w-full py-2.5 font-semibold">
+                Get started
+              </LinkButton>
+              <LinkButton to="/login" variant="outline" className="w-full py-2.5 font-semibold">
                 Log in
-              </Link>
-              <Link
-                to="/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl text-sm font-semibold gradient-brand text-white shadow-sm transition-opacity"
-              >
-                Get Started
-              </Link>
+              </LinkButton>
             </div>
           )}
-        </div>
+        </nav>
       )}
     </header>
   );

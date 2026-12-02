@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSlowHint, SLOW_SERVER_MESSAGE } from '@/hooks/useSlowHint';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   User,
@@ -43,6 +44,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const showSlowHint = useSlowHint(isSubmitting);
   const [errorMessage, setErrorMessage] = useState(null);
   const [hasExistingSession, setHasExistingSession] = useState(() => isAuthenticated);
 
@@ -491,8 +493,13 @@ export default function RegisterPage() {
               isLoading={isSubmitting}
               rightIcon={ArrowRight}
             >
-              {isSubmitting ? 'Creating Account...' : 'Create Account'}
+              {isSubmitting ? 'Creating your account...' : 'Create account'}
             </Button>
+            {showSlowHint ? (
+              <p role="status" className="text-sm text-slate-600 text-center">
+                {SLOW_SERVER_MESSAGE}
+              </p>
+            ) : null}
           </form>
         </Card>
 

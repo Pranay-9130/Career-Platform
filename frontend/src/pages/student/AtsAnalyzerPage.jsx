@@ -36,6 +36,8 @@ import {
 import { resumeService } from '../../services/resumeService';
 import { userService } from '../../services/userService';
 import SEO from '@/components/common/SEO';
+import PageHeader from '@/components/layout/PageHeader';
+import NextStepCard from '@/components/layout/NextStepCard';
 import { getSoftwareApplicationSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
 
 export default function AtsAnalyzerPage() {
@@ -52,6 +54,7 @@ export default function AtsAnalyzerPage() {
 
   // Resume Input tabs: 'upload' | 'paste' | 'saved'
   const [resumeMode, setResumeMode] = useState('upload');
+  const [resultTab, setResultTab] = useState('summary');
 
   // File upload state
   const fileInputRef = useRef(null);
@@ -78,6 +81,11 @@ export default function AtsAnalyzerPage() {
   // Analysis state
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
+
+  // Every new result opens on the Summary tab.
+  useEffect(() => {
+    if (analysisResult) setResultTab('summary');
+  }, [analysisResult]);
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedIndex, setCopiedIndex] = useState(null);
 
@@ -401,19 +409,10 @@ export default function AtsAnalyzerPage() {
       />
 
       <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-3 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-primary/10 text-brand-primary text-xs font-semibold uppercase tracking-wider">
-            <Sparkles className="w-4 h-4 text-brand-primary" />
-            AI-Powered Resume Intelligence
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 tracking-tight">
-            ATS Resume Analyzer & Health Checker
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Run a comprehensive resume health check or evaluate exact match compatibility against any target job opening.
-          </p>
-        </div>
+        <PageHeader
+          title="ATS Resume Analyzer"
+          subtitle="Upload your resume and get clear tips to improve it. Pick a quick health check, or compare it with a job description."
+        />
 
         {/* Feedback Alert Notice */}
         {noticeMessage && (
@@ -432,8 +431,9 @@ export default function AtsAnalyzerPage() {
           </div>
         )}
 
-        {/* 1. TWO ANALYSIS MODES SELECTOR */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Step 1: choose the check */}
+        <h2 className="text-lg font-display font-bold text-slate-900">Step 1: Choose a check</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 -mt-4">
           {/* MODE 1: RESUME HEALTH CHECK */}
           <button
             type="button"
@@ -460,9 +460,9 @@ export default function AtsAnalyzerPage() {
             <div className="space-y-1 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                  <span>Resume Health Check</span>
+                  <span>Resume health check</span>
                   <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    No JD Needed
+                    No job post needed
                   </span>
                 </h3>
                 {analysisMode === 'health_check' && (
@@ -470,7 +470,7 @@ export default function AtsAnalyzerPage() {
                 )}
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Analyze your resume structure, ATS machine readability, skills depth, quantifiable metrics, and section-by-section improvements without needing a job description.
+                Checks layout, how well hiring software can read it, your skills and the impact of your points. No job description needed.
               </p>
             </div>
           </button>
@@ -501,9 +501,9 @@ export default function AtsAnalyzerPage() {
             <div className="space-y-1 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                  <span>Job Description Match</span>
+                  <span>Match a job description</span>
                   <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
-                    Role Matcher
+                    Job post needed
                   </span>
                 </h3>
                 {analysisMode === 'job_match' && (
@@ -511,7 +511,7 @@ export default function AtsAnalyzerPage() {
                 )}
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Compare your resume against a specific target job opening to uncover exact matched keywords, missing tech competencies, and AI bullet rewrites.
+                Paste a job post to see which keywords you match, which are missing, and better wording for your points.
               </p>
             </div>
           </button>
@@ -915,11 +915,36 @@ export default function AtsAnalyzerPage() {
         {/* RESULTS PRESENTATION */}
         {analysisResult && (
           <div id="analysis-results-section" className="space-y-6 animate-in fade-in duration-300">
+            {/* Results tabs (UX revamp): Summary, Keywords and skills, Suggestions */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div role="tablist" aria-label="Result sections" className="inline-flex p-1 bg-white border border-slate-200 rounded-xl">
+                {[
+                  { id: 'summary', label: 'Summary' },
+                  { id: 'keywords', label: 'Keywords and skills' },
+                  { id: 'suggestions', label: 'Suggestions' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={resultTab === tab.id}
+                    onClick={() => setResultTab(tab.id)}
+                    className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
+                      resultTab === tab.id ? 'bg-brand-primary text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-slate-500">This score is an estimate to guide you. It does not guarantee a shortlist.</p>
+            </div>
             {/* ------------------------------------------------------------- */}
             {/* VIEW A: RESUME HEALTH CHECK RESULTS (MODE 1)                   */}
             {/* ------------------------------------------------------------- */}
             {analysisResult.health_check ? (
               <div className="space-y-6">
+                {resultTab === 'summary' && (<>
                 {/* 1. Top Score Dial & Health KPI Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {/* Overall Quality Score Dial */}
@@ -1050,6 +1075,8 @@ export default function AtsAnalyzerPage() {
                   </div>
                 </div>
 
+                </>)}
+                {resultTab === 'suggestions' && (<>
                 {/* 3. Section-by-Section Health Cards */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -1134,6 +1161,8 @@ export default function AtsAnalyzerPage() {
                   </div>
                 </div>
 
+                </>)}
+                {resultTab === 'keywords' && (<>
                 {/* 4. Skills Detected Showcase */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Technical Skills */}
@@ -1218,6 +1247,8 @@ export default function AtsAnalyzerPage() {
                     </div>
                   )}
 
+                </>)}
+                {resultTab === 'suggestions' && (<>
                 {/* 6. Detailed Actionable Recommendations */}
                 {analysisResult.health_check.actionable_recommendations &&
                   analysisResult.health_check.actionable_recommendations.length > 0 && (
@@ -1308,12 +1339,14 @@ export default function AtsAnalyzerPage() {
                     </div>
                   </div>
                 )}
+                </>)}
               </div>
             ) : (
               /* ------------------------------------------------------------- */
               /* VIEW B: JOB DESCRIPTION MATCH RESULTS (MODE 2, EXISTING)      */
               /* ------------------------------------------------------------- */
               <div className="space-y-6">
+                {resultTab === 'summary' && (<>
                 {/* Top Score Banner & Breakdown Cards */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   {/* Overall Score Dial Card */}
@@ -1428,6 +1461,8 @@ export default function AtsAnalyzerPage() {
                   </div>
                 </div>
 
+                </>)}
+                {resultTab === 'keywords' && (<>
                 {/* Keyword Diagnostics (Matched vs Missing) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Matched Keywords */}
@@ -1492,6 +1527,8 @@ export default function AtsAnalyzerPage() {
                   </div>
                 </div>
 
+                </>)}
+                {resultTab === 'suggestions' && (<>
                 {/* Critical Missing Gaps (if any) */}
                 {analysisResult.critical_gaps && analysisResult.critical_gaps.length > 0 && (
                   <div className="bg-amber-50/60 rounded-3xl border border-amber-200 p-6 shadow-sm space-y-3">
@@ -1573,10 +1610,13 @@ export default function AtsAnalyzerPage() {
                     </div>
                   </div>
                 )}
+                </>)}
               </div>
             )}
           </div>
         )}
+
+        <NextStepCard stepId="apply" label="After this" />
       </div>
     </div>
   );

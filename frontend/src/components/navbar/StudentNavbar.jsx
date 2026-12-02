@@ -46,19 +46,22 @@ export default function StudentNavbar({ onToggleSidebar }) {
   };
 
   const pageMeta = {
-    '/dashboard': { label: 'Dashboard Overview', icon: null },
+    '/dashboard': { label: 'Dashboard', icon: null },
     '/career-discovery': { label: 'Career Discovery', icon: Compass },
-    '/my-projects': { label: 'My Projects', icon: FolderGit2 },
-    '/projects/submit': { label: 'Submit Project', icon: PlusCircle },
+    '/skill-intelligence': { label: 'Skill Intelligence', icon: null },
+    '/my-projects': { label: 'My projects', icon: FolderGit2 },
+    '/projects/submit': { label: 'Add a project', icon: PlusCircle },
     '/templates': { label: 'Resume Templates', icon: FileText },
     '/ats-analyzer': { label: 'ATS Resume Analyzer', icon: Sparkles },
-    '/applications': { label: 'Applications Tracker', icon: Send },
-    '/saved': { label: 'Saved Bookmarks', icon: Bookmark },
-    '/profile': { label: 'Profile & Settings', icon: User },
+    '/placement-preparation': { label: 'Placement Preparation', icon: null },
+    '/college-survival-kit': { label: 'College Survival Kit', icon: null },
+    '/applications': { label: 'My applications', icon: Send },
+    '/saved': { label: 'Saved', icon: Bookmark },
+    '/profile': { label: 'Profile', icon: User },
   };
 
   const currentMeta = pageMeta[location.pathname] || {
-    label: location.pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Workspace',
+    label: location.pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard',
   };
 
   const handleSearch = (event) => {
@@ -114,7 +117,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
             to="/dashboard"
             className="font-medium text-slate-500 hover:text-brand-primary transition-colors truncate hidden sm:inline"
           >
-            Workspace
+            Dashboard
           </Link>
 
           <ChevronRight className="w-3 h-3 text-slate-300 shrink-0" aria-hidden="true" />
@@ -166,7 +169,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
           className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-brand-primary px-2.5 py-1.5 rounded-lg hover:bg-brand-veryLight transition-colors"
           title="Browse public marketplace"
         >
-          <span>Explore Public</span>
+          <span>Main site</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </Link>
 
@@ -219,7 +222,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
                   className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors font-medium"
                 >
                   <User className="w-4 h-4 text-slate-400" />
-                  <span>My Profile & Settings</span>
+                  <span>Profile</span>
                 </Link>
 
                 <Link
@@ -228,7 +231,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
                   className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
                 >
                   <FolderGit2 className="w-4 h-4 text-slate-400" />
-                  <span>My Projects</span>
+                  <span>My projects</span>
                 </Link>
 
                 <Link
@@ -237,7 +240,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
                   className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-brand-veryLight hover:text-brand-primary transition-colors"
                 >
                   <Send className="w-4 h-4 text-slate-400" />
-                  <span>My Applications</span>
+                  <span>My applications</span>
                 </Link>
 
                 {user?.username && (
@@ -250,7 +253,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
                   >
                     <span className="flex items-center gap-2.5">
                       <ExternalLink className="w-4 h-4 text-slate-400" />
-                      <span>Public Portfolio</span>
+                      <span>My public profile</span>
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">@{user.username}</span>
                   </Link>
@@ -264,7 +267,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
                   className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors font-semibold text-left"
                 >
                   <LogOut className="w-4 h-4 text-rose-500" />
-                  <span>Sign Out</span>
+                  <span>Sign out</span>
                 </button>
               </div>
             </div>

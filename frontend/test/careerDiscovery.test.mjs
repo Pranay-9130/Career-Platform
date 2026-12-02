@@ -36,7 +36,7 @@ test('App.jsx registers Career Discovery page and routes', () => {
   assert.match(appSource, /path="\/features\/career-discovery"/, 'App.jsx must register /features/career-discovery route');
 });
 
-test('StudentLayout places Career Discovery under Career Tools and Resume Templates under Explore Platform', () => {
+test('StudentLayout lists Career Discovery as step 1 and Resume Templates under More tools', () => {
   const layoutSource = fs.readFileSync(
     path.join(projectRoot, 'src', 'layouts', 'StudentLayout', 'index.jsx'),
     'utf-8'
@@ -45,11 +45,12 @@ test('StudentLayout places Career Discovery under Career Tools and Resume Templa
   assert.match(layoutSource, /name:\s*'Career Discovery'/, 'Sidebar must include Career Discovery');
   assert.match(layoutSource, /path:\s*'\/career-discovery'/, 'Sidebar must link to /career-discovery');
 
-  // Verify Resume Templates is under Explore Platform
-  assert.match(layoutSource, /title:\s*'Explore Platform'[\s\S]*name:\s*'Resume Templates'/, 'Resume Templates must be under Explore Platform');
+  // UX revamp (docs/ux-revamp/decisions.md): sidebar groups are "Your 5 steps", "More tools", "My stuff".
+  assert.match(layoutSource, /title:\s*'Your 5 steps'[\s\S]*name:\s*'Career Discovery',\s*step:\s*1/, 'Career Discovery must be step 1');
+  assert.match(layoutSource, /title:\s*'More tools'[\s\S]*name:\s*'Resume Templates'/, 'Resume Templates must be under More tools');
 });
 
-test('DashboardPage includes Career Discovery in quick actions and welcome card without Resume Templates duplication', () => {
+test('DashboardPage includes Career Discovery start card and the journey strip', () => {
   const dashboardSource = fs.readFileSync(
     path.join(projectRoot, 'src', 'pages', 'student', 'DashboardPage.jsx'),
     'utf-8'
@@ -57,15 +58,11 @@ test('DashboardPage includes Career Discovery in quick actions and welcome card 
 
   assert.match(dashboardSource, /careerDiscoveryService/, 'DashboardPage must use careerDiscoveryService');
   assert.match(dashboardSource, /to="\/career-discovery"/, 'DashboardPage must link to /career-discovery');
-  assert.match(dashboardSource, /Your Career Journey Starts Here!/, 'DashboardPage must include welcome banner');
+  assert.match(dashboardSource, /Your career journey starts here/, 'DashboardPage must include the Career Discovery start card');
   assert.match(dashboardSource, /Discover My Career Path/, 'DashboardPage must include discovery CTA');
 
-  // Verify quick actions bar has Career Discovery instead of duplicate Resume Templates
-  assert.match(
-    dashboardSource,
-    /Quick Action Cards Bar[\s\S]*to="\/career-discovery"[\s\S]*Career Discovery/,
-    'Quick Action bar must feature Career Discovery'
-  );
+  // UX revamp: the quick actions bar was replaced by the journey strip, which always starts with Career Discovery.
+  assert.match(dashboardSource, /JourneyStrip/, 'Dashboard must render the 5-step journey strip');
 });
 
 test('PublicNavbar and HomePage feature Career Discovery and exclude Resume Templates from Features', () => {
@@ -80,7 +77,9 @@ test('PublicNavbar and HomePage feature Career Discovery and exclude Resume Temp
     path.join(projectRoot, 'src', 'pages', 'public', 'HomePage.jsx'),
     'utf-8'
   );
-  assert.match(homeSource, /Pillar 2: Career Discovery/, 'HomePage must showcase Career Discovery as Pillar 2');
+  // UX revamp: Home lists tools from constants/journey.js and promotes Career Discovery as the starting point.
+  assert.match(homeSource, /Career Discovery/, 'HomePage must promote Career Discovery');
+  assert.match(homeSource, /TOOLS\.map/, 'HomePage must render the shared tool list');
   assert.match(homeSource, /to="\/career-discovery"/, 'HomePage must link to /career-discovery');
 });
 
@@ -120,7 +119,7 @@ test('DashboardPage and RegisterPage seamlessly coordinate Career Guidance onboa
 
   assert.match(dashboardSource, /CareerGuidanceWelcomeModal/, 'DashboardPage must import CareerGuidanceWelcomeModal');
   assert.match(dashboardSource, /user\.role === 'ADMIN'/, 'DashboardPage must suppress onboarding for ADMIN users');
-  assert.match(dashboardSource, /Your Career Guidance Is Waiting!/, 'DashboardPage must display reminder card when skipped');
+  assert.match(dashboardSource, /NextStepCard/, 'DashboardPage must show the next step once the start card is dismissed');
   assert.match(dashboardSource, /Start Career Discovery/, 'DashboardPage must provide Start Career Discovery action');
   assert.match(dashboardSource, /View My Career Roadmap/, 'DashboardPage must provide View My Career Roadmap for completed students');
   assert.match(dashboardSource, /Recommended Roles/, 'DashboardPage must show recommended roles in summary');

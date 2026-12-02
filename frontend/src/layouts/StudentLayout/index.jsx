@@ -3,7 +3,6 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   FolderGit2,
-  FileText,
   Sparkles,
   Send,
   Bookmark,
@@ -12,7 +11,6 @@ import {
   ShieldCheck,
   ExternalLink,
   ChevronRight,
-  PlusCircle,
   Briefcase,
   Compass,
   FileCheck,
@@ -78,96 +76,98 @@ export default function StudentLayout() {
     };
   }, [mobileSidebarOpen]);
 
+  // Sidebar groups. Step items follow the journey order in constants/journey.js.
   const navSections = [
     {
-      title: 'Workspace',
+      title: null,
       items: [
         {
           name: 'Dashboard',
           path: '/dashboard',
           icon: LayoutDashboard,
-          description: 'Overview & metrics',
-        },
-        {
-          name: 'My Projects',
-          path: '/my-projects',
-          icon: FolderGit2,
-          badge: counts.projects !== null ? String(counts.projects) : null,
-          description: 'Blueprints & submissions',
-        },
-        {
-          name: 'Applications',
-          path: '/applications',
-          icon: Send,
-          badge: counts.applications !== null ? String(counts.applications) : null,
-          description: 'Job tracking & status',
-        },
-        {
-          name: 'Saved Items',
-          path: '/saved',
-          icon: Bookmark,
-          badge: counts.saved !== null && counts.saved > 0 ? String(counts.saved) : null,
-          description: 'Bookmarked jobs & projects',
         },
       ],
     },
     {
-      title: 'Career Tools',
+      title: 'Your 5 steps',
       items: [
         {
           name: 'Career Discovery',
+          step: 1,
           path: '/career-discovery',
           icon: Compass,
-          badge: 'NEW',
-          description: 'Personalized career roadmap',
-        },
-        {
-          name: 'ATS Analyzer',
-          path: '/ats-analyzer',
-          icon: Sparkles,
-          description: 'AI match & optimization',
         },
         {
           name: 'Skill Intelligence',
+          step: 2,
           path: '/skill-intelligence',
           icon: BrainCircuit,
-          description: 'Gap analysis & roadmap',
         },
+        {
+          name: 'My projects',
+          step: 3,
+          path: '/my-projects',
+          icon: FolderGit2,
+          badge: counts.projects ? String(counts.projects) : null,
+        },
+        {
+          name: 'ATS Resume Analyzer',
+          step: 4,
+          path: '/ats-analyzer',
+          icon: Sparkles,
+        },
+        {
+          name: 'Find jobs',
+          step: 5,
+          path: '/jobs',
+          icon: Briefcase,
+        },
+      ],
+    },
+    {
+      title: 'More tools',
+      items: [
         {
           name: 'Placement Preparation',
           path: '/placement-preparation',
           icon: BookOpen,
-          description: 'Role-based PDF library',
-        },
-        {
-          name: 'College Survival Kit',
-          path: '/college-survival-kit',
-          icon: GraduationCap,
-          badge: 'NEW',
-          description: 'Everyday college calculators',
-        },
-      ],
-    },
-    {
-      title: 'Explore Platform',
-      items: [
-        {
-          name: 'Browse Projects',
-          path: '/projects',
-          icon: Compass,
-          description: 'Peer showcase & ideas',
-        },
-        {
-          name: 'Find Jobs',
-          path: '/jobs',
-          icon: Briefcase,
-          description: 'Verified opportunities',
         },
         {
           name: 'Resume Templates',
           path: '/templates',
           icon: FileCheck,
-          description: 'Industry-standard formats',
+        },
+        {
+          name: 'College Survival Kit',
+          path: '/college-survival-kit',
+          icon: GraduationCap,
+        },
+        {
+          name: 'Browse projects',
+          path: '/projects',
+          icon: FolderGit2,
+        },
+      ],
+    },
+    {
+      title: 'My stuff',
+      items: [
+        {
+          name: 'My applications',
+          path: '/applications',
+          icon: Send,
+          badge: counts.applications ? String(counts.applications) : null,
+        },
+        {
+          name: 'Saved',
+          path: '/saved',
+          icon: Bookmark,
+          badge: counts.saved ? String(counts.saved) : null,
+        },
+        {
+          name: 'Profile',
+          path: '/profile',
+          icon: User,
         },
       ],
     },
@@ -185,53 +185,58 @@ export default function StudentLayout() {
 
   const displayName = user?.full_name || 'Student';
   const displayHeadline = user?.headline || 'Computer Science Student';
-  const workspaceLabel = user?.role === 'CONTRIBUTOR' ? 'Job Seeker Workspace' : 'Student Workspace';
+
+  const isPathActive = (path) =>
+    location.pathname === path || (path !== '/dashboard' && location.pathname.startsWith(`${path}/`));
 
   const renderNavLinks = () => (
-    <div className="p-3 space-y-6">
-
-      {/* Categorized Nav Sections */}
-      {navSections.map((section) => (
-        <div key={section.title} className="space-y-1">
-          <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            {section.title}
-          </div>
-          <nav className="space-y-0.5" aria-label={section.title}>
+    <div className="p-3 space-y-5">
+      {navSections.map((section, sectionIndex) => (
+        <div key={section.title || `section-${sectionIndex}`}>
+          {section.title ? (
+            <p className="px-3 pb-1.5 text-xs font-semibold text-slate-500">{section.title}</p>
+          ) : null}
+          <nav className="space-y-0.5" aria-label={section.title || 'Dashboard'}>
             {section.items.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.path;
+              const isActive = isPathActive(item.path);
               return (
                 <Link
                   key={item.path}
                   to={item.path}
                   onClick={() => setMobileSidebarOpen(false)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all relative ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
                     isActive
-                      ? 'bg-brand-veryLight text-brand-primary font-bold shadow-xs border-l-4 border-brand-primary'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium border-l-4 border-transparent'
+                      ? 'bg-brand-veryLight text-brand-primary font-semibold'
+                      : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={`w-4 h-4 shrink-0 transition-colors ${
-                        isActive ? 'text-brand-primary' : 'text-slate-400'
-                      }`}
-                    />
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    {item.step ? (
+                      <span
+                        className={`flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold shrink-0 ${
+                          isActive ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                        aria-label={`Step ${item.step}`}
+                      >
+                        {item.step}
+                      </span>
+                    ) : (
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-primary' : 'text-slate-400'}`} aria-hidden="true" />
+                    )}
                     <span className="truncate">{item.name}</span>
-                  </div>
+                  </span>
 
-                  {item.badge && (
+                  {item.badge ? (
                     <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
-                        isActive
-                          ? 'bg-brand-primary text-white'
-                          : 'bg-slate-100 text-slate-600'
+                      className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${
+                        isActive ? 'bg-brand-primary text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {item.badge}
                     </span>
-                  )}
+                  ) : null}
                 </Link>
               );
             })}
@@ -270,9 +275,6 @@ export default function StudentLayout() {
                 className="h-8 w-auto object-contain transition-transform group-hover:scale-[1.02]"
               />
             </picture>
-            <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase px-1.5 py-0.5 rounded bg-slate-100 shrink-0">
-              {workspaceLabel}
-            </span>
           </Link>
         </div>
 
@@ -311,7 +313,7 @@ export default function StudentLayout() {
               rel="noopener noreferrer"
               className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-brand-primary hover:bg-brand-veryLight transition-colors"
             >
-              <span>View Public Portfolio</span>
+              <span>My public profile</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           )}
@@ -345,9 +347,6 @@ export default function StudentLayout() {
                     className="h-7 w-auto object-contain"
                   />
                 </picture>
-                <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase px-1.5 py-0.5 rounded bg-slate-100">
-                  {workspaceLabel}
-                </span>
               </Link>
               <button
                 type="button"
@@ -372,7 +371,7 @@ export default function StudentLayout() {
                 </div>
                 <div className="flex-1 min-w-0 text-xs">
                   <p className="font-bold text-brand-text truncate">{displayName}</p>
-                  <p className="text-[10px] text-slate-400">Settings & Profile</p>
+                  <p className="text-[11px] text-slate-500">Profile</p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </Link>

@@ -23,10 +23,10 @@ const DIFFICULTY_CONFIG = [
 
 const DURATION_OPTIONS = [
   { value: 'All', label: 'Any Duration' },
-  { value: '1-2 weeks', label: '1 - 2 weeks (Quick build)' },
-  { value: '2-3 weeks', label: '2 - 3 weeks (Standard)' },
-  { value: '3-4 weeks', label: '3 - 4 weeks (Comprehensive)' },
-  { value: '4+ weeks', label: '4+ weeks (Deep architecture)' },
+  { value: '1-2 weeks', label: '1 to 2 weeks' },
+  { value: '2-3 weeks', label: '2 to 3 weeks' },
+  { value: '3-4 weeks', label: '3 to 4 weeks' },
+  { value: '4+ weeks', label: '4 weeks or more' },
 ];
 
 export default function ProjectFilterSidebar({
@@ -71,7 +71,7 @@ export default function ProjectFilterSidebar({
             <Filter className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-display font-bold text-sm text-brand-text">Filter Catalog</h3>
+            <h3 className="font-display font-bold text-sm text-brand-text">Filters</h3>
             {activeFilterCount > 0 && (
               <span className="text-[11px] text-brand-primary font-medium">
                 {activeFilterCount} filter{activeFilterCount > 1 ? 's' : ''} applied

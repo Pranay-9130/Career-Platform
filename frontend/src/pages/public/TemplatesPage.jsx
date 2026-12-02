@@ -287,34 +287,38 @@ export default function TemplatesPage() {
       />
 
       <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header Section styled with website brand color */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Page header (UX revamp) */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-veryLight border border-brand-border text-xs font-semibold text-brand-primary mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
-              Curated Career Formats
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-brand-primary tracking-tight font-display">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight font-display">
               Resume Templates
             </h1>
-            <p className="text-sm sm:text-base text-brand-muted mt-2">
-              Choose from our professionally designed templates to create your perfect resume
+            <p className="text-sm sm:text-base text-slate-600 mt-2">
+              Download a clean, ATS-friendly resume format and fill it in.
             </p>
           </div>
           <Link
             to="/ats-analyzer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-brand-primary to-brand-cyan hover:opacity-95 shadow-sm transition-all shrink-0 self-start sm:self-center"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-button text-sm font-semibold text-brand-primary border border-brand-border bg-white hover:border-brand-primary shrink-0 self-start sm:self-end"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Check ATS Score</span>
+            <FileText className="w-4 h-4" aria-hidden="true" />
+            <span>Check my resume score</span>
           </Link>
         </div>
 
         {/* Loading State */}
         {loading && (
-          <div className="py-20 text-center space-y-3">
-            <div className="w-10 h-10 border-4 border-blue-200 border-t-brand-primary rounded-full animate-spin mx-auto" />
-            <p className="text-sm text-brand-muted font-medium">Loading templates...</p>
+          <div className="space-y-3" aria-busy="true" aria-label="Loading templates">
+            <p className="text-sm text-slate-600">Loading templates. The first load can take up to 30 seconds while the server starts.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="bg-white rounded-card border border-slate-200 p-5 space-y-3 animate-pulse">
+                  <div className="h-56 bg-slate-100 rounded-xl" />
+                  <div className="h-4 bg-slate-200 rounded w-1/2" />
+                  <div className="h-3 bg-slate-100 rounded w-3/4" />
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -325,7 +329,7 @@ export default function TemplatesPage() {
               <FileText className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-800">No Resume Templates Available Yet</h3>
+              <h3 className="text-lg font-bold text-slate-800">No templates yet</h3>
               <p className="text-xs sm:text-sm text-brand-muted mt-1 max-w-md mx-auto">
                 Templates added and published from the Admin Portal will appear here.
               </p>
