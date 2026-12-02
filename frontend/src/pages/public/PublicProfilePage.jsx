@@ -217,7 +217,6 @@ export default function PublicProfilePage() {
       {/* 1. Header Profile Hero Card */}
       <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 sm:p-8 relative overflow-hidden">
         {/* Decorative background accent */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-blue-100/50 via-cyan-50/30 to-transparent rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">

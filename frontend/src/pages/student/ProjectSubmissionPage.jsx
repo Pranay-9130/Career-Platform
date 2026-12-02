@@ -2074,7 +2074,7 @@ export default function ProjectSubmissionPage() {
             {/* Modal Top Sticky Header */}
             <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-brand-border px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 <span className="font-display font-bold text-sm text-brand-text">
                   Live Public Page Preview
                 </span>

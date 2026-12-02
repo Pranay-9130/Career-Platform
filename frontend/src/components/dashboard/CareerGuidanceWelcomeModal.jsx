@@ -89,8 +89,6 @@ export default function CareerGuidanceWelcomeModal({
         className="relative w-full max-w-xl bg-white rounded-3xl border border-blue-100 shadow-2xl p-6 sm:p-8 my-auto z-10 transition-all transform animate-in fade-in zoom-in-95 duration-200 outline-none overflow-hidden"
       >
         {/* Decorative ambient gradient backdrop */}
-        <div className="absolute -top-20 -right-20 w-64 h-64 bg-gradient-to-br from-blue-400/15 via-indigo-400/15 to-transparent rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-gradient-to-tr from-cyan-400/15 to-transparent rounded-full blur-2xl pointer-events-none" />
 
         {/* Close Button */}
         <button
@@ -106,7 +104,7 @@ export default function CareerGuidanceWelcomeModal({
         {/* Header Icon & Badge */}
         <div className="flex items-center gap-3 mb-4">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
-            <Compass className="w-6 h-6 animate-pulse" />
+            <Compass className="w-6 h-6" />
           </div>
           <div>
           </div>

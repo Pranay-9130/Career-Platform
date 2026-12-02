@@ -54,7 +54,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('java')) {
       return {
         gradient: 'from-slate-950 via-amber-950/80 to-slate-900',
-        glow: 'bg-amber-500/25',
         border: 'border-amber-500/30',
         badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
         accent: 'text-amber-400',
@@ -65,7 +64,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('python')) {
       return {
         gradient: 'from-slate-950 via-blue-950/80 to-slate-900',
-        glow: 'bg-yellow-500/20',
         border: 'border-yellow-500/30',
         badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30',
         accent: 'text-yellow-400',
@@ -76,7 +74,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('data science') || d.includes('analytics')) {
       return {
         gradient: 'from-slate-950 via-teal-950/80 to-slate-900',
-        glow: 'bg-teal-500/25',
         border: 'border-teal-500/30',
         badge: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
         accent: 'text-teal-400',
@@ -87,7 +84,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('ethical') || d.includes('hack')) {
       return {
         gradient: 'from-slate-950 via-emerald-950/90 to-slate-900',
-        glow: 'bg-emerald-500/30',
         border: 'border-emerald-500/40',
         badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
         accent: 'text-emerald-400',
@@ -98,7 +94,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('ai') || d.includes('machine') || d.includes('data')) {
       return {
         gradient: 'from-slate-950 via-purple-950/80 to-slate-900',
-        glow: 'bg-purple-500/25',
         border: 'border-purple-500/30',
         badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
         accent: 'text-purple-400',
@@ -109,7 +104,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('cyber') || d.includes('security')) {
       return {
         gradient: 'from-slate-950 via-emerald-950/80 to-slate-900',
-        glow: 'bg-emerald-500/25',
         border: 'border-emerald-500/30',
         badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
         accent: 'text-emerald-400',
@@ -120,7 +114,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('mobile') || d.includes('ios') || d.includes('android')) {
       return {
         gradient: 'from-slate-950 via-rose-950/80 to-slate-900',
-        glow: 'bg-rose-500/25',
         border: 'border-rose-500/30',
         badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
         accent: 'text-rose-400',
@@ -131,7 +124,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('cloud') || d.includes('devops')) {
       return {
         gradient: 'from-slate-950 via-sky-950/80 to-slate-900',
-        glow: 'bg-sky-500/25',
         border: 'border-sky-500/30',
         badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
         accent: 'text-sky-400',
@@ -142,7 +134,6 @@ function ProjectHeroCanvas({ project }) {
     // Default to Full Stack / Web Development
     return {
       gradient: 'from-slate-950 via-indigo-950/80 to-slate-900',
-      glow: 'bg-blue-500/25',
       border: 'border-blue-500/30',
       badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
       accent: 'text-cyan-400',
@@ -158,11 +149,6 @@ function ProjectHeroCanvas({ project }) {
     <div
       className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${theme.gradient} border ${theme.border} p-6 sm:p-8 aspect-video flex flex-col justify-between shadow-2xl group select-none`}
     >
-      {/* Ambient gradient backdrops */}
-      <div
-        className={`absolute top-0 right-1/4 w-80 h-80 rounded-full ${theme.glow} blur-3xl pointer-events-none transition-all duration-700 group-hover:scale-110`}
-      />
-      <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
 
       {/* Terminal / Browser Mockup Top Bar */}
@@ -181,7 +167,7 @@ function ProjectHeroCanvas({ project }) {
 
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             Verified Showcase
           </span>
         </div>
@@ -593,7 +579,6 @@ export default function ProjectDetailPage() {
         {/* Project Header Banner Card */}
         <div className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/40 border border-slate-200/80 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm mb-8">
           {/* Subtle decorative radial light */}
-          <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 rounded-full bg-gradient-to-br from-blue-100/40 via-indigo-50/20 to-transparent blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 flex-1 min-w-0">

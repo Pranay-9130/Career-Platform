@@ -103,7 +103,6 @@ export default function WhatsNewModal({
         className="relative w-full max-w-lg bg-white rounded-3xl border border-blue-100 shadow-2xl p-6 sm:p-7 my-auto z-10 transition-all transform animate-in fade-in zoom-in-95 duration-200 outline-none overflow-hidden"
       >
         {/* Ambient background glow */}
-        <div className="absolute -top-16 -right-16 w-48 h-48 bg-gradient-to-br from-blue-400/15 via-indigo-400/15 to-transparent rounded-full blur-2xl pointer-events-none" />
 
         {/* Close Button */}
         <button
