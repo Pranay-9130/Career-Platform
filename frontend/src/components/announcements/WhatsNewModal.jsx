@@ -128,7 +128,7 @@ export default function WhatsNewModal({
         {/* Feature Announcement Card */}
         <div className="space-y-4 my-2">
           <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 mt-0.5">
+            <div className="w-12 h-12 rounded-2xl bg-brand-primary text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 mt-0.5">
               <IconComponent className="w-6 h-6" />
             </div>
             <div className="space-y-1 min-w-0">

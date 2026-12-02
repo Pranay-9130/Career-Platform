@@ -1299,7 +1299,7 @@ export default function ProjectSubmissionPage() {
                   </div>
 
                   {/* Screenshots Clarification Guide Card */}
-                  <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/70 via-indigo-50/40 to-slate-50 p-4 space-y-3">
+                  <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/70 via-blue-50/40 to-slate-50 p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-lg bg-brand-primary text-white flex items-center justify-center shadow-xs">
                         <HelpCircle className="w-3.5 h-3.5" />
@@ -1332,7 +1332,7 @@ export default function ProjectSubmissionPage() {
 
                       <div className="bg-white/90 border border-slate-200/80 rounded-xl p-2.5 space-y-1 shadow-2xs">
                         <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded-full bg-purple-100 text-purple-700 font-mono text-[10px] flex items-center justify-center">3</span>
+                          <span className="w-4 h-4 rounded-full bg-orange-100 text-orange-700 font-mono text-[10px] flex items-center justify-center">3</span>
                           Data & Analytics
                         </span>
                         <p className="text-[10px] text-slate-500 leading-relaxed">
@@ -1641,7 +1641,7 @@ export default function ProjectSubmissionPage() {
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs hover:border-brand-primary/40 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shadow-xs">
+                      <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-700 flex items-center justify-center shadow-xs">
                         <FolderArchive className="w-4 h-4" />
                       </div>
                       <div>

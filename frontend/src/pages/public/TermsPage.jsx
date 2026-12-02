@@ -259,7 +259,7 @@ export default function TermsPage() {
         </div>
 
         {/* Footer Navigation Action */}
-        <div className="bg-gradient-to-r from-blue-900 to-brand-primary rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+        <div className="bg-blue-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
           <div className="space-y-1 text-center sm:text-left">
             <h3 className="font-bold font-display text-base sm:text-lg">Looking for our Privacy Policy?</h3>
             <p className="text-xs text-blue-100">Learn how your career data, resumes, and showcase projects are safeguarded.</p>

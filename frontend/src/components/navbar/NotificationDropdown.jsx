@@ -138,7 +138,7 @@ export default function NotificationDropdown() {
       case 'MODERATION':
         return <MessageSquare className="w-4 h-4 text-amber-500 shrink-0" />;
       case 'APPLICATION':
-        return <Briefcase className="w-4 h-4 text-purple-500 shrink-0" />;
+        return <Briefcase className="w-4 h-4 text-orange-500 shrink-0" />;
       case 'WARNING':
         return <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />;
       default:

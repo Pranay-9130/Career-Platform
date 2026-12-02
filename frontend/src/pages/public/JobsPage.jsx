@@ -679,7 +679,7 @@ export default function JobsPage() {
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium text-[11px]">
                   {selectedJob.work_mode}
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium text-[11px]">
+                <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium text-[11px]">
                   {selectedJob.experience_level}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[11px]">

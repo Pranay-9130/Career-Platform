@@ -1057,15 +1057,15 @@ export default function AdminDashboardPage() {
           onClick={() => handleTabChange('jobs')}
           className={`p-5 rounded-2xl border transition cursor-pointer ${
             activeTab === 'jobs'
-              ? 'bg-indigo-50/60 border-indigo-300 ring-2 ring-indigo-200/50 shadow-md'
-              : 'bg-white border-brand-border shadow-xs hover:border-indigo-200'
+              ? 'bg-blue-50/60 border-blue-300 ring-2 ring-blue-200/50 shadow-md'
+              : 'bg-white border-brand-border shadow-xs hover:border-blue-200'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
               Total Opportunities
             </span>
-            <div className="p-2 rounded-lg bg-indigo-100 text-indigo-600">
+            <div className="p-2 rounded-lg bg-blue-100 text-blue-600">
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
@@ -1238,7 +1238,7 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="font-display font-bold text-xl text-slate-900 flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-indigo-600" />
+                <Briefcase className="w-5 h-5 text-blue-600" />
                 Opportunities & Job Postings
               </h2>
               <p className="text-xs text-slate-500">
@@ -1338,7 +1338,7 @@ export default function AdminDashboardPage() {
                           <div className="text-[11px] text-slate-400">{job.work_mode}</div>
                           <div className="mt-1 flex items-center gap-1">
                             {job.application_method === 'GOOGLE_FORM' && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">
                                 Google Form
                               </span>
                             )}
@@ -1665,7 +1665,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* 1-Click Direct Template Upload Hero */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-brand-primary p-6 rounded-3xl text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-5 border border-blue-400/30">
+          <div className="bg-brand-primary p-6 rounded-3xl text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-5 border border-blue-400/30">
             <div className="space-y-1.5 max-w-2xl">
               <h3 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
                 Upload Resume Templates
@@ -2971,7 +2971,7 @@ export default function AdminDashboardPage() {
               {/* Left Column: Form Fields */}
               <form onSubmit={handleSaveTemplate} className="lg:col-span-7 space-y-4 text-xs">
                 {/* 1. Resume Template File (Direct Upload) - FIRST SECTION */}
-                <div className="bg-gradient-to-br from-blue-50/80 via-indigo-50/60 to-white p-4 rounded-2xl border-2 border-dashed border-brand-primary/40 space-y-3 shadow-xs">
+                <div className="bg-gradient-to-br from-blue-50/80 via-blue-50/60 to-white p-4 rounded-2xl border-2 border-dashed border-brand-primary/40 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <label className="block font-bold text-slate-900 text-sm flex items-center gap-1.5">
                       <Upload className="w-4 h-4 text-brand-primary" />

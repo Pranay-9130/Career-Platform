@@ -35,8 +35,8 @@ const STATUS_CONFIG = {
   },
   Interviewing: {
     label: 'Interviewing',
-    bg: 'bg-purple-50 text-purple-700 border-purple-200',
-    dot: 'bg-purple-500',
+    bg: 'bg-orange-50 text-orange-700 border-orange-200',
+    dot: 'bg-orange-500',
   },
   Offer: {
     label: 'Offer',
@@ -246,7 +246,7 @@ export default function ApplicationsPage() {
           {
             label: 'Interviewing',
             val: stats.interviewing,
-            color: 'text-purple-600',
+            color: 'text-orange-600',
             key: 'Interviewing',
           },
           { label: 'Offers', val: stats.offer, color: 'text-emerald-600', key: 'Offer' },
@@ -379,8 +379,8 @@ export default function ApplicationsPage() {
                         Applied: {new Date(app.applied_date).toLocaleDateString()}
                       </span>
                       {app.next_interview_date && (
-                        <span className="flex items-center gap-1 font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
-                          <Calendar className="w-3 h-3 text-purple-500" />
+                        <span className="flex items-center gap-1 font-semibold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
+                          <Calendar className="w-3 h-3 text-orange-500" />
                           Interview: {new Date(app.next_interview_date).toLocaleDateString()}
                         </span>
                       )}

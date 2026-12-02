@@ -18,7 +18,7 @@ const DIFFICULTY_CONFIG = [
   { value: 'All', label: 'All Difficulties', color: 'bg-slate-400' },
   { value: 'Beginner', label: 'Beginner', color: 'bg-emerald-500' },
   { value: 'Intermediate', label: 'Intermediate', color: 'bg-blue-500' },
-  { value: 'Advanced', label: 'Advanced', color: 'bg-purple-500' },
+  { value: 'Advanced', label: 'Advanced', color: 'bg-orange-500' },
 ];
 
 const DURATION_OPTIONS = [

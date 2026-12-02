@@ -239,7 +239,7 @@ export default function SubmissionGuidelinesPage() {
 
           {/* Card: Code Standards */}
           <div className="bg-white border border-brand-border rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <Code2 className="w-5 h-5" />
             </div>
             <h3 className="font-display font-bold text-base text-brand-text">

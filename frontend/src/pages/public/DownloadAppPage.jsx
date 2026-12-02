@@ -116,7 +116,7 @@ export default function DownloadAppPage() {
       title: 'Skill Intelligence On-the-Go',
       desc: 'Discover your verified skills, select career targets, and follow clear step-by-step learning milestones.',
       icon: BrainCircuit,
-      color: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+      color: 'bg-blue-50 text-blue-600 border-blue-100',
     },
     {
       title: 'Placement Preparation Library',
@@ -450,8 +450,8 @@ export default function DownloadAppPage() {
                       <div className="text-xs font-bold text-slate-900">ATS Analyzer</div>
                       <div className="text-[10px] text-slate-500">Score & Match</div>
                     </div>
-                    <div className="bg-indigo-50/80 p-2.5 rounded-xl border border-indigo-100 text-left">
-                      <BrainCircuit className="w-4 h-4 text-indigo-600 mb-1" />
+                    <div className="bg-blue-50/80 p-2.5 rounded-xl border border-blue-100 text-left">
+                      <BrainCircuit className="w-4 h-4 text-blue-600 mb-1" />
                       <div className="text-xs font-bold text-slate-900">Skill Gap</div>
                       <div className="text-[10px] text-slate-500">13 Roles</div>
                     </div>

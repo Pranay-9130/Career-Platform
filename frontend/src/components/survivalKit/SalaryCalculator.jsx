@@ -97,9 +97,9 @@ export default function SalaryCalculator() {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-indigo-50/80 border border-indigo-100 rounded-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-blue-50/80 border border-blue-100 rounded-2xl">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <IndianRupee className="w-5 h-5" />
           </div>
           <div>
@@ -129,7 +129,7 @@ export default function SalaryCalculator() {
                     onClick={() => setAnnualCtc(p.val)}
                     className={`py-1.5 px-2 text-xs font-bold rounded-xl border transition-all ${
                       annualCtc === p.val
-                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs'
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
@@ -143,7 +143,7 @@ export default function SalaryCalculator() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor={customCtcInputId} className="text-xs font-semibold text-slate-700">Annual Cost to Company (CTC)</label>
-                <span className="text-xs font-mono font-bold text-indigo-700">{formatCurrency(ctc)}/yr</span>
+                <span className="text-xs font-mono font-bold text-blue-700">{formatCurrency(ctc)}/yr</span>
               </div>
               <div className="relative">
                 <span className="absolute left-3.5 top-2.5 text-slate-400 font-bold text-sm">₹</span>
@@ -155,7 +155,7 @@ export default function SalaryCalculator() {
                   step="50000"
                   value={annualCtc}
                   onChange={(e) => setAnnualCtc(e.target.value)}
-                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-hidden"
+                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-hidden"
                 />
               </div>
             </div>
@@ -174,7 +174,7 @@ export default function SalaryCalculator() {
                   step="5"
                   value={variableBonusPct}
                   onChange={(e) => setVariableBonusPct(e.target.value)}
-                  className="w-full accent-indigo-600 cursor-pointer"
+                  className="w-full accent-blue-600 cursor-pointer"
                 />
               </div>
 
@@ -190,7 +190,7 @@ export default function SalaryCalculator() {
                   step="5"
                   value={basicPct}
                   onChange={(e) => setBasicPct(e.target.value)}
-                  className="w-full accent-indigo-600 cursor-pointer"
+                  className="w-full accent-blue-600 cursor-pointer"
                 />
               </div>
             </div>
@@ -202,7 +202,7 @@ export default function SalaryCalculator() {
                   type="checkbox"
                   checked={includeGratuity}
                   onChange={(e) => setIncludeGratuity(e.target.checked)}
-                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                  className="rounded text-blue-600 focus:ring-blue-500"
                 />
                 <span className="text-slate-700">Include Gratuity in CTC (4.81% of Basic)</span>
               </label>
@@ -212,7 +212,7 @@ export default function SalaryCalculator() {
                   type="checkbox"
                   checked={includeInsurance}
                   onChange={(e) => setIncludeInsurance(e.target.checked)}
-                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                  className="rounded text-blue-600 focus:ring-blue-500"
                 />
                 <span className="text-slate-700">Include Corporate Health Insurance (~₹ 1,000/mo)</span>
               </label>
@@ -222,7 +222,7 @@ export default function SalaryCalculator() {
 
         {/* Right Column: Net In-Hand Highlight & Deductions Breakdown */}
         <div className="lg:col-span-6 space-y-4">
-          <Card className="p-6 border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/50 shadow-card space-y-5">
+          <Card className="p-6 border-blue-200 bg-gradient-to-br from-blue-50/70 via-white to-blue-50/50 shadow-card space-y-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Estimated Monthly Take-Home</span>
               <Badge variant="primary" size="sm">
@@ -231,7 +231,7 @@ export default function SalaryCalculator() {
             </div>
 
             <div>
-              <span className="text-4xl sm:text-5xl font-extrabold font-display text-indigo-700">
+              <span className="text-4xl sm:text-5xl font-extrabold font-display text-blue-700">
                 {formatCurrency(monthlyInHand)}
               </span>
               <span className="text-xs font-medium text-slate-500 block mt-1">
@@ -266,7 +266,7 @@ export default function SalaryCalculator() {
             {/* Why CTC is different info note */}
             <div className="p-3.5 rounded-xl bg-white border border-slate-200/90 text-xs text-slate-600 space-y-1">
               <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                <Info className="w-3.5 h-3.5 text-indigo-600" />
+                <Info className="w-3.5 h-3.5 text-blue-600" />
                 Why is In-Hand less than CTC?
               </span>
               <p className="leading-relaxed">

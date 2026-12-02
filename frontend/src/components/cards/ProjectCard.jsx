@@ -66,7 +66,7 @@ export default function ProjectCard({
   return (
     <Card hoverable className="flex flex-col h-full overflow-hidden group">
       {/* Cover / Header Banner */}
-      <div className="relative h-44 -mx-6 -mt-6 mb-4 bg-gradient-to-tr from-blue-100 via-sky-50 to-indigo-100 flex items-center justify-center overflow-hidden border-b border-brand-border">
+      <div className="relative h-44 -mx-6 -mt-6 mb-4 bg-gradient-to-tr from-blue-100 via-sky-50 to-blue-100 flex items-center justify-center overflow-hidden border-b border-brand-border">
         {img ? (
           <img
             src={img}

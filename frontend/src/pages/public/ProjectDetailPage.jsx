@@ -93,10 +93,10 @@ function ProjectHeroCanvas({ project }) {
     }
     if (d.includes('ai') || d.includes('machine') || d.includes('data')) {
       return {
-        gradient: 'from-slate-950 via-purple-950/80 to-slate-900',
-        border: 'border-purple-500/30',
-        badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-        accent: 'text-purple-400',
+        gradient: 'from-slate-950 via-orange-950/80 to-slate-900',
+        border: 'border-orange-500/30',
+        badge: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+        accent: 'text-orange-400',
         icon: Cpu,
         label: 'AI & Data Architecture',
       };
@@ -133,7 +133,7 @@ function ProjectHeroCanvas({ project }) {
     }
     // Default to Full Stack / Web Development
     return {
-      gradient: 'from-slate-950 via-indigo-950/80 to-slate-900',
+      gradient: 'from-slate-950 via-blue-950/80 to-slate-900',
       border: 'border-blue-500/30',
       badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
       accent: 'text-cyan-400',
@@ -226,7 +226,7 @@ function ProjectHeroCanvas({ project }) {
               href={project.live_demo_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs shadow-md transition-all hover:scale-105"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-primary hover:from-blue-500 hover:to-blue-500 text-white font-medium text-xs shadow-md transition-all hover:scale-105"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Open Live Demo</span>
@@ -902,7 +902,7 @@ export default function ProjectDetailPage() {
 
             {/* Expected Learning Outcomes */}
             {project.expected_outcome && (
-              <div className="bg-gradient-to-tr from-brand-veryLight/50 to-indigo-50/40 border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
+              <div className="bg-gradient-to-tr from-brand-veryLight/50 to-blue-50/40 border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
                 <h2 className="font-display font-bold text-base text-brand-text flex items-center gap-2">
                   <GraduationCap className="w-5 h-5 text-brand-primary" />
                   What You'll Learn & Portfolio Talking Points
@@ -1132,7 +1132,7 @@ export default function ProjectDetailPage() {
               </div>
 
               <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-brand-primary text-white font-display font-bold text-base flex items-center justify-center shadow-md shrink-0 overflow-hidden relative">
+                <div className="w-14 h-14 rounded-2xl bg-brand-primary text-white font-display font-bold text-base flex items-center justify-center shadow-md shrink-0 overflow-hidden relative">
                   {project.author_avatar && !authorAvatarFailed ? (
                     <img
                       src={project.author_avatar}

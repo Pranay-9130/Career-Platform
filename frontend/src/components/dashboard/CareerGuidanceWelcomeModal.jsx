@@ -103,7 +103,7 @@ export default function CareerGuidanceWelcomeModal({
 
         {/* Header Icon & Badge */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-brand-primary text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
             <Compass className="w-6 h-6" />
           </div>
           <div>
@@ -149,7 +149,7 @@ export default function CareerGuidanceWelcomeModal({
         </div>
 
         {/* Estimated Duration & Assessment Highlights */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white border border-blue-200/60 mb-6 text-xs text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-blue-50/90 via-blue-50/50 to-white border border-blue-200/60 mb-6 text-xs text-slate-700">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-blue-600 shrink-0" />
             <span className="font-semibold text-slate-800">
