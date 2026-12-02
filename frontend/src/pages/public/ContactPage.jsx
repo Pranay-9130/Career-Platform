@@ -2,12 +2,9 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import {
   Mail,
-  MessageSquare,
   HelpCircle,
   Clock,
   Send,
-  CheckCircle2,
-  AlertCircle,
   Building,
   Linkedin,
   Instagram,
@@ -137,10 +134,6 @@ export default function ContactPage() {
       />
       {/* 1. Header */}
       <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold uppercase tracking-wider mb-2">
-          <MessageSquare className="w-3.5 h-3.5" />
-          Get In Touch
-        </div>
         <h1 className="text-4xl sm:text-5xl font-display font-extrabold text-brand-text">
           Contact Our Team
         </h1>

@@ -7,15 +7,11 @@ import {
   Image,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
   HelpCircle,
   ChevronDown,
   ChevronUp,
   ArrowRight,
   ArrowLeft,
-  FileText,
-  Lock,
-  Info,
   FolderTree,
 } from 'lucide-react';
 import { Button, Card, Badge, Breadcrumbs } from '@/components/common';
@@ -143,11 +139,6 @@ export default function SubmissionGuidelinesPage() {
       {/* Hero Header */}
       <section className="bg-gradient-to-b from-blue-50/80 via-white to-slate-50/60 border-b border-brand-border py-12 lg:py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold uppercase tracking-wider mb-4 shadow-xs">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Platform Compliance & Standards</span>
-          </div>
-
           <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-brand-text tracking-tight">
             Project Submission Guidelines
           </h1>

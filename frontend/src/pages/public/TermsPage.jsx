@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  FileText,
   ShieldCheck,
   Scale,
   Lock,
@@ -206,11 +205,6 @@ export default function TermsPage() {
         <div className="bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-12 shadow-sm relative overflow-hidden">
 
           <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-brand-primary text-xs font-bold uppercase tracking-wider">
-              <Scale className="w-4 h-4" />
-              <span>Legal & Platform Agreement</span>
-            </div>
-
             <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 tracking-tight">
               Terms of Service
             </h1>

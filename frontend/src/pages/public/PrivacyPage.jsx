@@ -4,16 +4,12 @@ import {
   ShieldCheck,
   Lock,
   Eye,
-  FileText,
-  Mail,
   Database,
   CheckCircle2,
   ArrowRight,
   UserCheck,
   Server,
-  Share2,
   HelpCircle,
-  AlertCircle,
 } from 'lucide-react';
 import { Button, Badge, Breadcrumbs } from '@/components/common';
 import SEO from '@/components/common/SEO';
@@ -195,11 +191,6 @@ export default function PrivacyPage() {
         <div className="bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-12 shadow-sm relative overflow-hidden">
 
           <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-50 border border-cyan-200/80 text-cyan-800 text-xs font-bold uppercase tracking-wider">
-              <ShieldCheck className="w-4 h-4 text-cyan-700" />
-              <span>Student Privacy & Data Security</span>
-            </div>
-
             <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 tracking-tight">
               Privacy Policy
             </h1>
