@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -40,6 +40,7 @@ import ProjectCard from '@/components/cards/ProjectCard';
 import { projectService } from '@/services/projectService';
 import { useAuth } from '@/context/AuthContext';
 import { readSavedProjects, writeSavedProjects } from '@/utils/userScopedStorage';
+import { createSingleFlight, isGuestBookmarked } from '@/utils/singleFlight';
 import SEO from '@/components/common/SEO';
 import { getProjectCreativeWorkSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
 import { resolveMediaUrl } from '@/utils/media';
@@ -304,7 +305,10 @@ export default function ProjectDetailPage() {
     return [];
   }, [project?.screenshots, project?.cover_image_url, project?.title]);
 
+  // One detail request per slug: a change in sign-in state must not refetch,
+  // because every fetch counts as a view.
   useEffect(() => {
+    let cancelled = false;
     async function loadProject() {
       setFailedImages(new Set());
       setAuthorAvatarFailed(false);
@@ -312,12 +316,7 @@ export default function ProjectDetailPage() {
       setError(null);
       try {
         const data = await projectService.getProjectBySlug(slug);
-
-        // Check local saved status if not logged in
-        if (!isAuthenticated) {
-          const localSaved = readSavedProjects(null);
-          data.is_bookmarked = localSaved.includes(data.slug) || localSaved.includes(data.id);
-        }
+        if (cancelled) return;
 
         setProject(data);
         setActiveScreenshotIdx(0);
@@ -332,6 +331,7 @@ export default function ProjectDetailPage() {
           projectService.getComments(slug),
           projectService.getRelatedProjects(slug),
         ]).then(([commentsRes, relatedRes]) => {
+          if (cancelled) return;
           if (commentsRes.status === 'fulfilled') {
             setComments(commentsRes.value?.items || []);
           } else {
@@ -347,6 +347,7 @@ export default function ProjectDetailPage() {
           setIsRelatedLoading(false);
         });
       } catch (err) {
+        if (cancelled) return;
         console.error('Failed to load project details:', err);
         setError(err.response?.status === 404 ? 'Project not found' : 'Failed to load project details');
         setIsLoading(false);
@@ -357,15 +358,42 @@ export default function ProjectDetailPage() {
       loadProject();
       window.scrollTo(0, 0);
     }
-  }, [slug, isAuthenticated]);
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  // Signed-out visitors see bookmarks saved in this browser
+  const loadedSlug = project?.slug;
+  useEffect(() => {
+    if (isAuthenticated || !loadedSlug) return;
+    const localSaved = readSavedProjects(null);
+    setProject((prev) =>
+      prev ? { ...prev, is_bookmarked: isGuestBookmarked(prev, localSaved) } : prev
+    );
+  }, [isAuthenticated, loadedSlug]);
+
+  const bookmarkFlight = useRef(createSingleFlight()).current;
+  const [isBookmarking, setIsBookmarking] = useState(false);
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleBookmarkToggle = async () => {
+  const handleBookmarkToggle = () => {
     if (!project) return;
+    return bookmarkFlight(async () => {
+      setIsBookmarking(true);
+      try {
+        await toggleBookmark();
+      } finally {
+        setIsBookmarking(false);
+      }
+    });
+  };
+
+  const toggleBookmark = async () => {
     const nextSaved = !project.is_bookmarked;
 
     if (isAuthenticated) {
@@ -650,7 +678,9 @@ export default function ProjectDetailPage() {
               <button
                 type="button"
                 onClick={handleBookmarkToggle}
-                className={`flex-1 lg:flex-initial inline-flex items-center justify-center font-semibold text-sm px-4 py-2.5 rounded-xl border transition-all duration-150 shadow-xs active:scale-[0.98] ${
+                disabled={isBookmarking}
+                aria-busy={isBookmarking}
+                className={`disabled:opacity-60 flex-1 lg:flex-initial inline-flex items-center justify-center font-semibold text-sm px-4 py-2.5 rounded-xl border transition-all duration-150 shadow-xs active:scale-[0.98] ${
                   project.is_bookmarked
                     ? 'bg-blue-600 hover:bg-blue-700 text-white border-blue-700 shadow-blue-500/25 ring-2 ring-blue-400/30'
                     : 'bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-slate-300 hover:border-blue-400'
@@ -1272,6 +1302,7 @@ export default function ProjectDetailPage() {
                   variant="primary"
                   className="w-full justify-center py-3"
                   onClick={handleBookmarkToggle}
+                  disabled={isBookmarking}
                   leftIcon={Bookmark}
                 >
                   Save to My Learning Queue
