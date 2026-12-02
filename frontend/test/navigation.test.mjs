@@ -22,3 +22,12 @@ test('internal navigation rejects external and protocol-relative redirects', () 
   assert.equal(getInternalPath('//example.com/path', '/dashboard'), '/dashboard');
   assert.equal(getInternalPath(null, '/dashboard'), '/dashboard');
 });
+
+test('internal navigation rejects backslash and control-character tricks', () => {
+  const backslash = String.fromCharCode(92);
+  assert.equal(getInternalPath(`/${backslash}evil.com`, '/dashboard'), '/dashboard');
+  assert.equal(getInternalPath(`/${backslash}/evil.com`, '/dashboard'), '/dashboard');
+  assert.equal(getInternalPath('/\t/evil.com', '/dashboard'), '/dashboard');
+  assert.equal(getInternalPath('/\n/evil.com', '/dashboard'), '/dashboard');
+  assert.equal(getInternalPath('/%5Cevil.com', '/dashboard'), '/%5Cevil.com');
+});
