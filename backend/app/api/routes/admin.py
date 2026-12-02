@@ -32,6 +32,9 @@ from app.api.routes.resumes import AVAILABLE_TEMPLATES
 
 router = APIRouter(prefix="/admin", tags=["Admin Moderation"])
 
+# Only projects waiting on a reviewer can be approved, rejected or sent back.
+MODERATABLE_STATUSES = ("Submitted", "Under Review", "Changes Requested")
+
 
 @router.get("/ai-status", dependencies=[Depends(require_role(UserRole.ADMIN))])
 async def get_ai_status():
@@ -151,6 +154,12 @@ async def moderate_project(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project '{identifier}' was not found.",
+        )
+
+    if project.status not in MODERATABLE_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Project is '{project.status}' and is not awaiting review.",
         )
 
     action = payload.action.lower()

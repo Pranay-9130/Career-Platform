@@ -160,3 +160,57 @@ async def test_renaming_skill_onto_existing_skill_returns_conflict(client, db_se
         headers=_auth(student),
     )
     assert same.status_code == 200
+
+
+async def _project(db, owner, slug, status="Submitted", **extra):
+    from app.models.project import Project
+
+    project = Project(
+        owner_id=owner.id,
+        title=extra.pop("title", slug.replace("-", " ").title()),
+        slug=slug,
+        domain="Web Development",
+        short_description="Project used by data bug regression tests",
+        status=status,
+        **extra,
+    )
+    db.add(project)
+    await db.commit()
+    await db.refresh(project)
+    return project
+
+
+@pytest.mark.asyncio
+async def test_moderation_only_allowed_for_projects_awaiting_review(client, db_session):
+    from datetime import datetime, timezone
+
+    admin = await _user(db_session, "mod-admin@test.com", role=UserRole.ADMIN)
+    student = await _user(db_session, "mod-student@test.com")
+    original = datetime(2026, 1, 5, tzinfo=timezone.utc)
+    published = await _project(db_session, student, "already-live", status="Published", published_at=original)
+    draft = await _project(db_session, student, "still-draft", status="Draft")
+    changes = await _project(db_session, student, "needs-changes", status="Changes Requested")
+    published_id, draft_id, changes_id = published.id, draft.id, changes.id
+    admin_headers = _auth(admin)
+
+    for project_id in (published_id, draft_id):
+        resp = await client.post(
+            f"/api/admin/projects/{project_id}/moderate",
+            json={"action": "approve"},
+            headers=admin_headers,
+        )
+        assert resp.status_code == 409
+
+    db_session.expire_all()
+    from app.models.project import Project
+    live = (await db_session.scalars(select(Project).where(Project.id == published_id))).one()
+    assert live.status == "Published"
+    assert live.published_at.replace(tzinfo=timezone.utc) == original
+
+    resp = await client.post(
+        f"/api/admin/projects/{changes_id}/moderate",
+        json={"action": "approve"},
+        headers=admin_headers,
+    )
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "Published"
