@@ -246,7 +246,8 @@ async def update_roadmap_stage(
     Updates the completion status of a stage in the 7-stage career roadmap.
     """
     discovery = await CareerDiscoveryService.get_or_create_discovery(db, current_user.id)
-    roadmap = list(discovery.roadmap_progress or [])
+    # Copy each stage so the JSON column gets a new value SQLAlchemy can detect.
+    roadmap = [dict(item) for item in (discovery.roadmap_progress or [])]
 
     updated = False
     for item in roadmap:
