@@ -1133,6 +1133,15 @@ async def update_project(
     for field, val in update_dict.items():
         setattr(project, field, val)
 
+    # An owner's change to a live project goes back through review before it is public again.
+    if (
+        current_user.role != UserRole.ADMIN
+        and project.status == "Published"
+        and (update_dict or "screenshots" in payload.model_fields_set or "contributors" in payload.model_fields_set)
+    ):
+        project.status = "Submitted"
+        project.published_at = None
+
     await db.commit()
 
     q = (
