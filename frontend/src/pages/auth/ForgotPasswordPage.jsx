@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   AlertCircle,
   Clock,
-  Sparkles,
   Check,
 } from 'lucide-react';
 import { authService } from '@/services/authService';
@@ -303,8 +302,6 @@ export default function ForgotPasswordPage() {
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Decorative ambient background accents */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-100/60 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-10 right-1/4 w-72 h-72 bg-cyan-100/50 rounded-full blur-2xl pointer-events-none -z-10" />
 
       <div className="max-w-md w-full space-y-6">
         {/* Step Indicator Header (Steps 1 to 3) */}
@@ -356,7 +353,7 @@ export default function ForgotPasswordPage() {
         )}
 
         {/* Card Container */}
-        <Card className="p-8 shadow-card border-brand-border bg-white/95 backdrop-blur-sm">
+        <Card className="p-8 shadow-card border-brand-border bg-white">
           {/* General Error Banner */}
           {error && (
             <div className="mb-5 animate-in fade-in duration-200">

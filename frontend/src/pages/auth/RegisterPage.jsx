@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   GraduationCap,
@@ -192,13 +191,11 @@ export default function RegisterPage() {
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Decorative ambient background accents */}
-      <div className="absolute top-1/4 right-1/2 translate-x-1/3 -translate-y-1/2 w-96 h-96 bg-blue-100/60 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-10 left-1/4 w-72 h-72 bg-cyan-100/50 rounded-full blur-2xl pointer-events-none -z-10" />
 
       <div className="max-w-md w-full space-y-6">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center">
-          <Link to="/" className="inline-block mb-3 transition-transform hover:scale-105">
+          <Link to="/" className="inline-block mb-6">
             <picture>
               <source srcSet="/logo.webp" type="image/webp" />
               <img
@@ -211,10 +208,6 @@ export default function RegisterPage() {
               />
             </picture>
           </Link>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold mb-4 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
-            <span>Start Your Journey with AspirePath</span>
-          </div>
           <h1 className="text-3xl font-display font-bold text-brand-text tracking-tight">
             Create your account
           </h1>
@@ -224,7 +217,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Register Card */}
-        <Card className="p-8 shadow-card border-brand-border bg-white/95 backdrop-blur-sm">
+        <Card className="p-8 shadow-card border-brand-border bg-white">
           {hasExistingSession && isAuthenticated && !isSubmitting && (
             <div className="mb-6 p-4 rounded-2xl bg-brand-veryLight border border-brand-border text-xs text-brand-text space-y-2.5">
               <div className="flex items-center gap-2 font-semibold text-brand-primary">
