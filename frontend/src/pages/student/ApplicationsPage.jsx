@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
+  applyApplicationUpdate,
+  describeApplicationSaveError,
+  isCancelledRequest,
+  matchesApplicationFilter,
+} from '@/utils/applicationFilters';
+import {
   Briefcase,
   Plus,
   Search,
@@ -63,6 +69,15 @@ export default function ApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [saveError, setSaveError] = useState(null);
+  const [actionError, setActionError] = useState(null);
+
+  // Wait for a pause in typing before searching
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -89,30 +104,35 @@ export default function ApplicationsPage() {
     }
   }, []);
 
-  const fetchApplications = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await applicationService.getApplications({
-        status_filter: statusFilter,
-        search,
+  // Each new filter or search cancels the previous request, so an older
+  // response can never overwrite a newer one
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    applicationService
+      .getApplications(
+        { status_filter: statusFilter, search: debouncedSearch },
+        { signal: controller.signal }
+      )
+      .then((data) => {
+        if (!controller.signal.aborted) setApplications(data);
+      })
+      .catch((err) => {
+        if (isCancelledRequest(err) || controller.signal.aborted) return;
+        console.error('Failed to load applications:', err);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
       });
-      setApplications(data);
-    } catch (err) {
-      console.error('Failed to load applications:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, search]);
+    return () => controller.abort();
+  }, [statusFilter, debouncedSearch]);
 
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
 
-  useEffect(() => {
-    fetchApplications();
-  }, [fetchApplications]);
-
   const handleOpenAddModal = () => {
+    setSaveError(null);
     setEditingApp(null);
     setFormData({
       company_name: '',
@@ -129,6 +149,7 @@ export default function ApplicationsPage() {
   };
 
   const handleOpenEditModal = (app) => {
+    setSaveError(null);
     setEditingApp(app);
     setFormData({
       company_name: app.company_name,
@@ -152,6 +173,7 @@ export default function ApplicationsPage() {
 
     try {
       setSubmitting(true);
+      setSaveError(null);
       const payload = {
         ...formData,
         next_interview_date: formData.next_interview_date
@@ -161,10 +183,12 @@ export default function ApplicationsPage() {
 
       if (editingApp) {
         const updated = await applicationService.updateApplication(editingApp.id, payload);
-        setApplications((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+        setApplications((prev) => applyApplicationUpdate(prev, updated, statusFilter, debouncedSearch));
       } else {
         const created = await applicationService.createApplication(payload);
-        setApplications((prev) => [created, ...prev]);
+        if (matchesApplicationFilter(created, statusFilter, debouncedSearch)) {
+          setApplications((prev) => [created, ...prev]);
+        }
       }
 
       fetchStats();
@@ -172,19 +196,22 @@ export default function ApplicationsPage() {
       setIsModalOpen(false);
     } catch (err) {
       console.error('Failed to save application:', err);
+      setSaveError(describeApplicationSaveError(err));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleStatusChange = async (appId, newStatus) => {
+    setActionError(null);
     try {
       const updated = await applicationService.updateApplication(appId, { status: newStatus });
-      setApplications((prev) => prev.map((a) => (a.id === appId ? updated : a)));
+      setApplications((prev) => applyApplicationUpdate(prev, updated, statusFilter, debouncedSearch));
       fetchStats();
       window.dispatchEvent(new CustomEvent('workspace-counts-updated'));
     } catch (err) {
       console.error('Failed to change status:', err);
+      setActionError(describeApplicationSaveError(err));
     }
   };
 
@@ -192,6 +219,7 @@ export default function ApplicationsPage() {
     if (!window.confirm('Are you sure you want to remove this application from your tracker?')) {
       return;
     }
+    setActionError(null);
     try {
       await applicationService.deleteApplication(appId);
       setApplications((prev) => prev.filter((a) => a.id !== appId));
@@ -199,6 +227,7 @@ export default function ApplicationsPage() {
       window.dispatchEvent(new CustomEvent('workspace-counts-updated'));
     } catch (err) {
       console.error('Failed to delete application:', err);
+      setActionError(describeApplicationSaveError(err));
     }
   };
 
@@ -236,6 +265,22 @@ export default function ApplicationsPage() {
           </button>
         </div>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-sm text-rose-700"
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-xs font-semibold hover:underline shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* KPI Funnel Overview Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -449,6 +494,14 @@ export default function ApplicationsPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+              {saveError && (
+                <div
+                  role="alert"
+                  className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-medium"
+                >
+                  {saveError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">Company Name *</label>
