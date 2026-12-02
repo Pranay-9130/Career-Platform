@@ -49,7 +49,11 @@ export const authService = {
         // Keep authentication bounded independently from slower upload/data APIs.
         // A 25s timeout ensures cloud cold-starts and connection handshakes can finish
         // without falsely aborting valid login requests before the server responds.
-        const response = await api.post('/auth/login', credentials, { timeout: 25000 });
+        const response = await api.post(
+          '/auth/login',
+          { ...credentials, remember_me: persistent },
+          { timeout: 25000 },
+        );
         const { access_token, user } = response.data;
         if (access_token && user) authStorage.setSession(access_token, user, persistent);
         return response.data;
@@ -70,7 +74,7 @@ export const authService = {
   refreshToken: async () => {
     const response = await executeTokenRefresh();
     const { access_token, user } = response.data;
-    if (access_token && user) authStorage.setSession(access_token, user, true);
+    if (access_token && user) authStorage.setSession(access_token, user, authStorage.isPersistent());
     return response.data;
   },
 

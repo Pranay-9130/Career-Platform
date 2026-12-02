@@ -346,3 +346,29 @@ def test_reset_token_expiry_handles_naive_datetimes():
     future = PasswordResetToken(expires_at=datetime.utcnow() + timedelta(minutes=10))
     assert past.is_expired is True
     assert future.is_expired is False
+
+
+@pytest.mark.asyncio
+async def test_unticked_keep_me_signed_in_gives_a_browser_session_cookie(client, db_session):
+    await make_user(db_session, "shared@example.com", password="SharedPass1234!")
+    resp = await client.post(
+        "/api/auth/login",
+        json={"email": "shared@example.com", "password": "SharedPass1234!", "remember_me": False},
+    )
+    assert resp.status_code == 200
+    cookie = resp.headers["set-cookie"].lower()
+    assert "max-age" not in cookie and "expires" not in cookie
+
+    rotated = await client.post("/api/auth/refresh", headers=_refresh_cookie(resp))
+    assert rotated.status_code == 200
+    rotated_cookie = rotated.headers["set-cookie"].lower()
+    assert "max-age" not in rotated_cookie and "expires" not in rotated_cookie
+
+
+@pytest.mark.asyncio
+async def test_keep_me_signed_in_default_keeps_persistent_cookie(client, db_session):
+    await make_user(db_session, "home@example.com", password="HomePass123456!")
+    resp = await client.post("/api/auth/login", json={"email": "home@example.com", "password": "HomePass123456!"})
+    assert "max-age" in resp.headers["set-cookie"].lower()
+    rotated = await client.post("/api/auth/refresh", headers=_refresh_cookie(resp))
+    assert "max-age" in rotated.headers["set-cookie"].lower()

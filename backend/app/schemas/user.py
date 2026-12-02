@@ -45,6 +45,7 @@ class UserCreate(BaseModel):
 class UserLogin(BaseModel):
     email: str = Field(..., min_length=1, max_length=255, description="Student email or administrator username")
     password: str = Field(..., min_length=1, description="Account password")
+    remember_me: bool = Field(True, description="False keeps the refresh cookie only until the browser closes")
 
 class GoogleLoginRequest(BaseModel):
     credential: str = Field(..., min_length=10, description="Google Cloud ID Token JWT")

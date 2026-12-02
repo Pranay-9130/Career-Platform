@@ -129,12 +129,13 @@ def forget_rotated_tokens(user_id) -> None:
         _ROTATED.pop(key, None)
 
 
-def _write_refresh_cookie(response: Response, refresh_token: str) -> None:
+def _write_refresh_cookie(response: Response, refresh_token: str, persistent: bool = True) -> None:
+    """persistent=False ("Keep me signed in" unticked) sets a browser-session cookie."""
     is_production = settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release"}
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
         value=refresh_token,
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60 if persistent else None,
         httponly=True,
         secure=is_production,
         samesite="lax",
@@ -142,10 +143,13 @@ def _write_refresh_cookie(response: Response, refresh_token: str) -> None:
     )
 
 
-async def _create_session(user: User, db: AsyncSession) -> tuple[str, str]:
+async def _create_session(user: User, db: AsyncSession, persistent: bool = True) -> tuple[str, str]:
     """Create a server-side session; returns (access_token, refresh_token)."""
     session_id = uuid.uuid4()
-    refresh_token = create_refresh_token({"sub": str(user.id), "sid": str(session_id)})
+    claims = {"sub": str(user.id), "sid": str(session_id)}
+    if not persistent:
+        claims["rm"] = False  # carried through rotations so the cookie stays session-only
+    refresh_token = create_refresh_token(claims)
     db.add(AuthSession(
         id=session_id, user_id=user.id,
         token_hash=hashlib.sha256(refresh_token.encode()).hexdigest(),
@@ -160,10 +164,10 @@ async def _create_session(user: User, db: AsyncSession) -> tuple[str, str]:
     return access_token, refresh_token
 
 
-async def set_refresh_cookie(response: Response, user: User, db: AsyncSession) -> str:
+async def set_refresh_cookie(response: Response, user: User, db: AsyncSession, persistent: bool = True) -> str:
     """Store a rotated refresh credential where browser JavaScript cannot read it."""
-    access_token, refresh_token = await _create_session(user, db)
-    _write_refresh_cookie(response, refresh_token)
+    access_token, refresh_token = await _create_session(user, db, persistent)
+    _write_refresh_cookie(response, refresh_token, persistent)
     return access_token
 
 
@@ -470,7 +474,7 @@ async def login_user(
     # Generate access token and set HttpOnly refresh cookie
     t_session_start = time.perf_counter()
     try:
-        access_token = await set_refresh_cookie(response, user, db)
+        access_token = await set_refresh_cookie(response, user, db, credentials.remember_me)
     except SQLAlchemyError:
         logger.exception("Database unavailable while creating login session")
         await rollback_quietly(db)
@@ -729,7 +733,7 @@ async def refresh_session(
             rotated = _ROTATED.get(token_hash)
             if rotated and rotated[1] == str(user_id):
                 _, _, successor_refresh, access_token = rotated
-                _write_refresh_cookie(response, successor_refresh)
+                _write_refresh_cookie(response, successor_refresh, payload.get("rm", True) is not False)
                 return AuthResponse(
                     access_token=access_token,
                     token_type="bearer",
@@ -750,8 +754,9 @@ async def refresh_session(
                 raise HTTPException(status_code=401, detail="Session has been revoked or already refreshed.")
             invalidate_session_cache(session_id=consumed_sid, user_id=user.id)
 
-            access_token, successor_refresh = await _create_session(user, db)
-            _write_refresh_cookie(response, successor_refresh)
+            persistent = payload.get("rm", True) is not False
+            access_token, successor_refresh = await _create_session(user, db, persistent)
+            _write_refresh_cookie(response, successor_refresh, persistent)
             if REFRESH_GRACE_SECONDS > 0:
                 _ROTATED[token_hash] = (
                     time.monotonic() + REFRESH_GRACE_SECONDS, str(user_id), successor_refresh, access_token,

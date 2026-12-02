@@ -48,7 +48,18 @@ export const authStorage = {
   },
 
   hasActiveSessionHint() {
-    return safely(false, () => Boolean(window.localStorage.getItem(SESSION_INDICATOR_KEY)));
+    return safely(false, () =>
+      stores().some((store) => Boolean(store.getItem(SESSION_INDICATOR_KEY)))
+    );
+  },
+
+  // "Keep me signed in" sessions live in localStorage; unticked ones only in
+  // sessionStorage, so closing the browser forgets them on a shared computer.
+  isPersistent() {
+    return safely(true, () =>
+      Boolean(window.localStorage.getItem(TOKEN_KEY) || window.localStorage.getItem(SESSION_INDICATOR_KEY))
+      || !window.sessionStorage.getItem(SESSION_INDICATOR_KEY)
+    );
   },
 
   setSession(token, user, persistent = true) {
@@ -57,21 +68,23 @@ export const authStorage = {
       const other = persistent ? window.sessionStorage : window.localStorage;
       other.removeItem(TOKEN_KEY);
       other.removeItem(USER_KEY);
+      other.removeItem(SESSION_INDICATOR_KEY);
       target.setItem(TOKEN_KEY, token);
       target.setItem(USER_KEY, JSON.stringify(user));
-      window.localStorage.setItem(SESSION_INDICATOR_KEY, 'true');
+      target.setItem(SESSION_INDICATOR_KEY, 'true');
     });
   },
 
   setToken(token, persistent = null) {
     safely(undefined, () => {
-      const usePersistent = persistent ?? Boolean(window.localStorage.getItem(TOKEN_KEY));
+      const usePersistent = persistent ?? authStorage.isPersistent();
       const target = usePersistent ? window.localStorage : window.sessionStorage;
       const other = usePersistent ? window.sessionStorage : window.localStorage;
       other.removeItem(TOKEN_KEY);
+      other.removeItem(SESSION_INDICATOR_KEY);
       if (token) {
         target.setItem(TOKEN_KEY, token);
-        window.localStorage.setItem(SESSION_INDICATOR_KEY, 'true');
+        target.setItem(SESSION_INDICATOR_KEY, 'true');
       } else {
         target.removeItem(TOKEN_KEY);
       }
@@ -93,8 +106,8 @@ export const authStorage = {
       stores().forEach((store) => {
         store.removeItem(TOKEN_KEY);
         store.removeItem(USER_KEY);
+        store.removeItem(SESSION_INDICATOR_KEY);
       });
-      window.localStorage.removeItem(SESSION_INDICATOR_KEY);
     });
   },
 };
