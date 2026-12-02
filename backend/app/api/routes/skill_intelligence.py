@@ -1,26 +1,23 @@
 import uuid
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, status
-from sqlalchemy import select, func, desc, delete, and_
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
+from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_active_user
-from app.core.rate_limiter import ai_rate_limiter, general_rate_limiter
+from app.core.rate_limiter import ai_rate_limiter
 from app.models.user import User
 from app.models.resume import Resume
 from app.models.project import Project
 from app.models.skill_intelligence import (
     StudentTargetRole,
     StudentSkill,
-    SkillStatus,
-    SkillSource,
 )
 from app.schemas.skill_intelligence import (
     TargetRolePreferenceRequest,
     TargetRolePreferenceResponse,
-    StudentSkillCreate,
     StudentSkillBatchCreate,
     StudentSkillUpdate,
     StudentSkillRead,
@@ -37,7 +34,6 @@ from app.schemas.skill_intelligence import (
     RelatedProjectSummary,
     AIAdviceRequest,
     AIAdviceResponse,
-    ChatMessage,
     MentorChatRequest,
     MentorChatResponse,
     ReassessmentResponse,

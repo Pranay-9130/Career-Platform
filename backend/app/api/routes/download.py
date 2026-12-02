@@ -1,8 +1,7 @@
-import os
 import hashlib
 from pathlib import Path
 from typing import Optional
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 from fastapi.responses import FileResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 

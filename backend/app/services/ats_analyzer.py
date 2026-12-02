@@ -3,7 +3,7 @@ import json
 import logging
 import os
 import re
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 import httpx
 
 from app.core.config import settings

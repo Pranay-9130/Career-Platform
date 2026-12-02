@@ -4,7 +4,6 @@ from typing import List, Dict, Any, Optional
 from sqlalchemy import select, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.announcement import FeatureAnnouncement, UserAnnouncementTracking
-from app.models.user import User
 
 
 DEFAULT_INITIAL_ANNOUNCEMENTS = [

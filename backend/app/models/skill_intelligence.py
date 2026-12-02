@@ -1,5 +1,4 @@
 import enum
-from datetime import datetime, timezone
 from sqlalchemy import Column, String, Text, Boolean, JSON, ForeignKey, Uuid, UniqueConstraint, Index
 from sqlalchemy.orm import relationship
 from app.models.base import BaseUUIDModel

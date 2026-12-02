@@ -1,19 +1,17 @@
 import io
-import json
 import logging
 import re
 import uuid
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional, Tuple, Set
+from typing import List, Dict, Any, Optional, Tuple
 import httpx
-from sqlalchemy import select, func, desc, or_
+from sqlalchemy import select, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.job import Job
 from app.models.project import Project
-from app.models.resume import Resume
-from app.models.skill_intelligence import StudentTargetRole, StudentSkill, SkillStatus, SkillSource
+from app.models.skill_intelligence import StudentTargetRole, StudentSkill, SkillStatus
 
 logger = logging.getLogger(__name__)
 

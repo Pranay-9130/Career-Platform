@@ -2,7 +2,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status, Response
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select, func, and_
 from sqlalchemy.orm import selectinload
@@ -14,7 +14,6 @@ from app.api.dependencies.auth import get_optional_current_user
 from app.models.user import User, UserRole
 from app.models.placement_preparation import (
     PreparationRole,
-    PreparationTopic,
     PreparationMaterial,
 )
 from app.schemas.placement_preparation import (

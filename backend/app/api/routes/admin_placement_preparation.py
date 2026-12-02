@@ -1,5 +1,4 @@
 import uuid
-import os
 from pathlib import Path
 from typing import List, Optional
 from fastapi import (
@@ -12,7 +11,7 @@ from fastapi import (
     Form,
     status,
 )
-from sqlalchemy import select, func, and_, desc
+from sqlalchemy import select, func, and_
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,7 +41,6 @@ from app.services.placement_prep_service import (
     get_pdf_page_count,
     MAX_FILE_SIZE,
 )
-from app.api.routes.placement_preparation import invalidate_placement_roles_cache
 
 router = APIRouter(
     prefix="/admin/placement-preparation",

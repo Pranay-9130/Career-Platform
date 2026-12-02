@@ -10,7 +10,6 @@ from app.core.database import get_db
 from app.api.dependencies.auth import get_current_active_user
 from app.models.user import User
 from app.models.profile import Profile
-from app.models.career_discovery import StudentCareerDiscovery
 from app.services.career_discovery_service import CareerDiscoveryService
 
 

@@ -9,7 +9,6 @@ from app.models.user import User, UserRole
 from app.schemas.announcement import (
     AnnouncementCreate,
     AnnouncementUpdate,
-    AnnouncementRead,
     AnnouncementTrackRequest,
     ActiveAnnouncementsResponse,
 )

@@ -1,14 +1,11 @@
-import json
-import random
-from datetime import datetime
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, or_, func
+from sqlalchemy import select
 
 from app.models.career_discovery import StudentCareerDiscovery
 from app.models.project import Project
 from app.models.job import Job
-from app.models.placement_preparation import PreparationRole, PreparationMaterial
+from app.models.placement_preparation import PreparationMaterial
 from app.services.skill_intelligence import CURATED_ROLES
 
 

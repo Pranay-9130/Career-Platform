@@ -4,17 +4,15 @@ from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File, Response, Form
 from sqlalchemy import select, func, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload, joinedload
+from sqlalchemy.orm import selectinload
 from pathlib import Path
 import re
 import json
-import logging
 
 from app.core.database import get_db
 from app.models.project import Project
 from app.models.user import User, UserRole
 from app.models.job import Job
-from app.models.profile import Profile
 from app.models.notification import Notification
 from app.models.stored_archive import StoredArchive
 from app.schemas.project import ProjectDetailRead
