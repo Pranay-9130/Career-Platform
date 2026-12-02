@@ -152,7 +152,7 @@ async def test_admin_queue_loads_with_joined_profile(client, db_session):
 async def test_admin_login_secondary_admin_authenticates(client, db_session):
     """Admin login with admin username authenticates against secondary admin if primary password differs."""
     primary_admin = User(
-        email="pranaykumarr800@gmail.com",
+        email="primaryadmin@careerplatform.com",
         full_name="Primary Admin",
         role=UserRole.ADMIN,
         hashed_password=get_password_hash("PrimaryPass123!"),
@@ -203,7 +203,7 @@ async def test_login_timing_instrumentation_is_sanitized(client, db_session):
     if "X-Login-Breakdown" in resp.headers:
         header_val = resp.headers["X-Login-Breakdown"]
         assert settings.ADMIN_EMAIL not in header_val
-        assert "pranaykumarr800" not in header_val
+        assert "primaryadmin" not in header_val
         assert "@" not in header_val
 
 

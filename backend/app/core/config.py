@@ -160,8 +160,8 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     ADMIN_USERNAME: str = "pranay"
     ADMIN_EMAIL: str = "pranay@careerplatform.com"
+    # Comma-separated admin emails tried first on admin-username login.
     ADMIN_EMAILS: Union[List[str], str] = [
-        "pranaykumarr800@gmail.com",
         "pranay@careerplatform.com",
         "admin@careerplatform.com",
     ]
