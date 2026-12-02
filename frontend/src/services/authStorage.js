@@ -4,6 +4,10 @@ const SESSION_INDICATOR_KEY = 'career_platform_session_active';
 
 const stores = () => [window.localStorage, window.sessionStorage];
 
+// Bumped on every clear() (logout, rejected session). A token refresh that started
+// before the bump must not write its result back and silently sign the user in again.
+let generation = 0;
+
 const safely = (fallback, operation) => {
   try {
     return operation();
@@ -101,7 +105,24 @@ export const authStorage = {
     });
   },
 
+  getGeneration() {
+    return generation;
+  },
+
+  bumpGeneration() {
+    generation += 1;
+  },
+
+  /** Store a refreshed token only if no logout happened since the refresh began. */
+  storeRefreshResult(token, user, startedGeneration) {
+    if (startedGeneration !== generation) return false;
+    authStorage.setToken(token);
+    if (user) authStorage.setUser(user);
+    return true;
+  },
+
   clear() {
+    generation += 1;
     safely(undefined, () => {
       stores().forEach((store) => {
         store.removeItem(TOKEN_KEY);

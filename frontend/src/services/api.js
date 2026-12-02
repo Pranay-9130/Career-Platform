@@ -89,11 +89,14 @@ api.interceptors.response.use(
 
     if (canRefresh) {
       error.config._sessionRetry = true;
+      const startedGeneration = authStorage.getGeneration();
       try {
         const refreshResponse = await executeTokenRefresh();
         const { access_token: accessToken, user } = refreshResponse.data;
-        authStorage.setToken(accessToken);
-        authStorage.setUser(user);
+        if (!authStorage.storeRefreshResult(accessToken, user, startedGeneration)) {
+          // The user logged out while this refresh was in flight: drop the result.
+          return Promise.reject(error);
+        }
         error.config.headers = error.config.headers || {};
         error.config.headers.Authorization = `Bearer ${accessToken}`;
         return api.request(error.config);

@@ -72,8 +72,12 @@ export const authService = {
   },
 
   refreshToken: async () => {
+    const startedGeneration = authStorage.getGeneration();
     const response = await executeTokenRefresh();
     const { access_token, user } = response.data;
+    if (startedGeneration !== authStorage.getGeneration()) {
+      throw new Error('Signed out while the session was being restored.');
+    }
     if (access_token && user) authStorage.setSession(access_token, user, authStorage.isPersistent());
     return response.data;
   },
