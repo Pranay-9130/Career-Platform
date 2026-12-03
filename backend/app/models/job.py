@@ -1,5 +1,4 @@
 from sqlalchemy import Column, String, Text, Boolean, JSON, DateTime
-from datetime import datetime, timezone
 from app.models.base import BaseUUIDModel
 
 class Job(BaseUUIDModel):

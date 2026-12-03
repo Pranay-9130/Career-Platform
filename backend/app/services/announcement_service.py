@@ -38,10 +38,16 @@ DEFAULT_INITIAL_ANNOUNCEMENTS = [
 class AnnouncementService:
     @staticmethod
     async def seed_defaults_if_empty(db: AsyncSession) -> None:
-        """Seed initial platform announcements if none exist."""
-        stmt = select(func.count(FeatureAnnouncement.id))
-        count = (await db.execute(stmt)).scalar() or 0
-        if count == 0:
+        """
+        Seed the default announcements on a brand new database only (no
+        announcements and no accounts yet). Runs at startup, never on reads, so
+        announcements an admin deleted stay deleted.
+        """
+        ann_count = (await db.execute(select(func.count(FeatureAnnouncement.id)))).scalar() or 0
+        if ann_count:
+            return
+        user_count = (await db.execute(select(func.count(User.id)))).scalar() or 0
+        if user_count == 0:
             now = datetime.now(timezone.utc)
             for item in DEFAULT_INITIAL_ANNOUNCEMENTS:
                 ann = FeatureAnnouncement(
@@ -68,9 +74,6 @@ class AnnouncementService:
         - unread_count (announcements not marked 'SEEN')
         - pending_popup_announcements (announcements with no tracking entry, i.e. never seen/dismissed/deferred)
         """
-        # Ensure initial announcements exist
-        await AnnouncementService.seed_defaults_if_empty(db)
-
         # 1. Fetch published announcements ordered newest first
         stmt = (
             select(FeatureAnnouncement)
@@ -119,11 +122,21 @@ class AnnouncementService:
         user_id: uuid.UUID,
         announcement_id: uuid.UUID,
         new_status: str,
-    ) -> UserAnnouncementTracking:
+    ) -> Optional[UserAnnouncementTracking]:
         """
         Persists or updates a user's tracking status ('SEEN', 'DISMISSED', 'DEFERRED')
-        against an announcement.
+        against an announcement. Returns None when the announcement does not exist
+        or is not published.
         """
+        published = (await db.execute(
+            select(FeatureAnnouncement.id).where(
+                FeatureAnnouncement.id == announcement_id,
+                FeatureAnnouncement.status == "PUBLISHED",
+            )
+        )).scalar_one_or_none()
+        if published is None:
+            return None
+
         stmt = select(UserAnnouncementTracking).where(
             UserAnnouncementTracking.user_id == user_id,
             UserAnnouncementTracking.announcement_id == announcement_id,

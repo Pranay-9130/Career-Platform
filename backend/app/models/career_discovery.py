@@ -1,4 +1,3 @@
-import datetime
 from sqlalchemy import Column, String, Integer, DateTime, ForeignKey, JSON, Uuid
 from sqlalchemy.orm import relationship
 from app.models.base import BaseUUIDModel, TimestampMixin

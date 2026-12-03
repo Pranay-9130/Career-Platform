@@ -1,4 +1,3 @@
-import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Text, DateTime, ForeignKey, UniqueConstraint, Uuid
 from sqlalchemy.orm import relationship

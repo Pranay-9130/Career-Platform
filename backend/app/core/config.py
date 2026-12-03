@@ -160,8 +160,8 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     ADMIN_USERNAME: str = "pranay"
     ADMIN_EMAIL: str = "pranay@careerplatform.com"
+    # Comma-separated admin emails tried first on admin-username login.
     ADMIN_EMAILS: Union[List[str], str] = [
-        "pranaykumarr800@gmail.com",
         "pranay@careerplatform.com",
         "admin@careerplatform.com",
     ]
@@ -191,9 +191,17 @@ class Settings(BaseSettings):
     # Production path is browser -> Vercel rewrite -> Render, so 2.
     TRUSTED_PROXY_COUNT: int = 2
 
-    # Google Gemini AI (Backend Only)
+    # Google Gemini AI (Backend Only). See app/services/gemini_client.py.
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    # Extra keys, comma or newline separated; merged with GEMINI_API_KEY and rotated.
+    GEMINI_API_KEYS: str = ""
+    # gemini-2.5-flash is closed to new projects; the lite alias tracks the current lite model.
+    GEMINI_MODEL: str = "gemini-flash-lite-latest"
+    # Tried in order when the primary model is overloaded, missing or out of quota.
+    GEMINI_FALLBACK_MODELS: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-latest"
+    GEMINI_MAX_CONCURRENCY: int = 4
+    GEMINI_QUEUE_TIMEOUT_SECONDS: float = 8.0
+    GEMINI_CACHE_TTL_SECONDS: int = 3600
 
     # Storage (only "database" is implemented; the bucket settings are reserved)
     STORAGE_PROVIDER: str = "database"

@@ -1,7 +1,6 @@
 import io
-import re
-from typing import Dict, Any, List, Optional
-from reportlab.lib.pagesizes import letter, A4
+from typing import Dict, Any
+from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import (
@@ -11,7 +10,6 @@ from reportlab.platypus import (
     Table,
     TableStyle,
     HRFlowable,
-    KeepTogether,
 )
 from reportlab.pdfgen import canvas
 from app.services.skill_categorizer import categorize_skills

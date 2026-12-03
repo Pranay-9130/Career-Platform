@@ -1,26 +1,23 @@
 import uuid
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, status
-from sqlalchemy import select, func, desc, delete, and_
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
+from sqlalchemy import select, desc, or_, func, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_active_user
-from app.core.rate_limiter import ai_rate_limiter, general_rate_limiter
+from app.core.rate_limiter import ai_rate_limiter
 from app.models.user import User
 from app.models.resume import Resume
 from app.models.project import Project
 from app.models.skill_intelligence import (
     StudentTargetRole,
     StudentSkill,
-    SkillStatus,
-    SkillSource,
 )
 from app.schemas.skill_intelligence import (
     TargetRolePreferenceRequest,
     TargetRolePreferenceResponse,
-    StudentSkillCreate,
     StudentSkillBatchCreate,
     StudentSkillUpdate,
     StudentSkillRead,
@@ -37,7 +34,6 @@ from app.schemas.skill_intelligence import (
     RelatedProjectSummary,
     AIAdviceRequest,
     AIAdviceResponse,
-    ChatMessage,
     MentorChatRequest,
     MentorChatResponse,
     ReassessmentResponse,
@@ -117,7 +113,8 @@ async def set_target_role_preference(
     if pref:
         pref.target_role = payload.target_role.strip()
         pref.experience_level = payload.experience_level.strip()
-        pref.preferences = payload.preferences
+        # Merge so stored learning progress and fit history survive a role change.
+        pref.preferences = {**(pref.preferences or {}), **payload.preferences}
     else:
         pref = StudentTargetRole(
             user_id=current_user.id,
@@ -168,16 +165,21 @@ async def add_student_skills(
     Avoids duplicate skills through case-insensitive normalization.
     """
     created_or_updated = []
+    # Rows touched in this batch, keyed by normalized name. The session does not
+    # autoflush, so a second "python" would not find the pending "Python" row.
+    seen: Dict[str, StudentSkill] = {}
 
     for item in payload.skills:
         c_name, c_cat = normalize_skill_name(item.skill_name)
         norm_name = c_name.strip().lower()
 
-        stmt = select(StudentSkill).where(
-            StudentSkill.user_id == current_user.id,
-            StudentSkill.normalized_name == norm_name,
-        )
-        existing = (await db.scalars(stmt)).first()
+        existing = seen.get(norm_name)
+        if existing is None:
+            stmt = select(StudentSkill).where(
+                StudentSkill.user_id == current_user.id,
+                StudentSkill.normalized_name == norm_name,
+            )
+            existing = (await db.scalars(stmt)).first()
 
         if existing:
             # Update existing record
@@ -188,7 +190,8 @@ async def add_student_skills(
             existing.is_confirmed = item.is_confirmed
             if item.notes is not None:
                 existing.notes = item.notes
-            created_or_updated.append(existing)
+            if norm_name not in seen:
+                created_or_updated.append(existing)
         else:
             new_skill = StudentSkill(
                 user_id=current_user.id,
@@ -202,6 +205,8 @@ async def add_student_skills(
             )
             db.add(new_skill)
             created_or_updated.append(new_skill)
+            existing = new_skill
+        seen[norm_name] = existing
 
     await db.commit()
     for s in created_or_updated:
@@ -234,8 +239,22 @@ async def update_student_skill(
 
     if payload.skill_name is not None:
         c_name, c_cat = normalize_skill_name(payload.skill_name)
+        norm_name = c_name.strip().lower()
+        if norm_name != skill.normalized_name:
+            clash = (await db.scalars(
+                select(StudentSkill.id).where(
+                    StudentSkill.user_id == current_user.id,
+                    StudentSkill.normalized_name == norm_name,
+                    StudentSkill.id != skill.id,
+                )
+            )).first()
+            if clash:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="You already have a skill with this name.",
+                )
         skill.skill_name = c_name
-        skill.normalized_name = c_name.strip().lower()
+        skill.normalized_name = norm_name
         if payload.category is None:
             skill.category = c_cat
 
@@ -607,6 +626,8 @@ async def get_dashboard_summary(
 @router.get("/project-suggestions", response_model=List[RelatedProjectSummary])
 async def get_project_suggestions(
     target_role: Optional[str] = None,
+    limit: int = Query(20, ge=1, le=50),
+    offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
@@ -623,8 +644,17 @@ async def get_project_suggestions(
     role_info = CURATED_ROLES.get(resolved_role) or CURATED_ROLES["Software Engineer"]
     role_skill_names = [s["name"].lower() for s in role_info.get("skills", [])]
 
-    stmt = select(Project).where(Project.status == "Published").order_by(desc(Project.stars_count))
-    projects = (await db.scalars(stmt)).all()
+    # Pre-filter in SQL: the tech stack JSON text must mention at least one role skill.
+    stack_text = func.lower(cast(Project.tech_stack, String))
+    stmt = (
+        select(Project)
+        .where(Project.status == "Published")
+        .where(or_(*[stack_text.contains(name, autoescape=True) for name in role_skill_names]))
+        .order_by(desc(Project.stars_count), Project.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    projects = (await db.scalars(stmt)).all() if role_skill_names else []
 
     matched_projects = []
     for p in projects:

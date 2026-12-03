@@ -1,12 +1,10 @@
 import io
-import json
 import logging
 import os
 import re
-from typing import Dict, Any, List, Optional
-import httpx
+from typing import Dict, Any, List
 
-from app.core.config import settings
+from app.services.gemini_client import get_gemini_client, text_contents
 
 logger = logging.getLogger(__name__)
 
@@ -175,11 +173,11 @@ async def analyze_ats(resume_text: str, job_description: str) -> Dict[str, Any]:
     Analyzes candidate resume against job description using Google Gemini AI
     with automatic graceful fallback to the rule-based NLP ATS engine.
     """
-    if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
+    if get_gemini_client().configured:
         try:
             return await _gemini_analysis(resume_text, job_description)
         except Exception as exc:
-            logger.warning("Gemini AI API call encountered an error; falling back to rule-based engine: %s", exc)
+            logger.warning("Gemini unavailable for ATS match; using rule-based engine: %s", exc)
 
     return _rule_based_analysis(resume_text, job_description)
 
@@ -188,9 +186,6 @@ async def _gemini_analysis(resume_text: str, job_description: str) -> Dict[str, 
     """
     Calls Google Gemini REST API with structured prompt expecting valid JSON.
     """
-    model = settings.GEMINI_MODEL or "gemini-2.5-flash"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-
     system_instruction = (
         "You are an expert enterprise ATS (Applicant Tracking System) parser and principal engineering hiring manager. "
         "Analyze the provided Resume against the target Job Description. "
@@ -225,32 +220,16 @@ async def _gemini_analysis(resume_text: str, job_description: str) -> Dict[str, 
         f"--- CANDIDATE RESUME ---\n{resume_text[:8000]}\n"
     )
 
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.2,
-            "maxOutputTokens": 2048,
-            "responseMimeType": "application/json",
-        },
-    }
-
-    async with httpx.AsyncClient(timeout=25.0) as client:
-        resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
-        resp.raise_for_status()
-        data = resp.json()
-
-    candidates = data.get("candidates") or []
-    if not candidates:
-        raise ValueError("Empty response from Gemini API")
-
-    raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
-    # Strip any backticks if model wrapped in ```json
-    if raw_text.startswith("```"):
-        raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
-        raw_text = re.sub(r"\s*```$", "", raw_text)
-
-    parsed = json.loads(raw_text)
-    parsed["analyzed_with"] = model
+    result = await get_gemini_client().generate(
+        contents=text_contents(prompt),
+        generation_config={"temperature": 0.2, "maxOutputTokens": 2048},
+        json_mode=True,
+        budget=25.0,
+    )
+    parsed = result.data
+    if not isinstance(parsed, dict):
+        raise ValueError("Gemini returned JSON that is not an object")
+    parsed["analyzed_with"] = result.model
     return parsed
 
 
@@ -386,11 +365,11 @@ async def analyze_resume_health(resume_text: str) -> Dict[str, Any]:
     skills balance, metrics presence, and section-by-section improvements.
     Uses Google Gemini AI with automatic graceful fallback to the rule-based NLP engine.
     """
-    if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
+    if get_gemini_client().configured:
         try:
             return await _gemini_health_analysis(resume_text)
         except Exception as exc:
-            logger.warning("Gemini AI health analysis error; falling back to rule-based engine: %s", exc)
+            logger.warning("Gemini unavailable for resume health check; using rule-based engine: %s", exc)
 
     return _rule_based_health_analysis(resume_text)
 
@@ -399,9 +378,6 @@ async def _gemini_health_analysis(resume_text: str) -> Dict[str, Any]:
     """
     Calls Google Gemini REST API with structured prompt for Resume Health Check.
     """
-    model = settings.GEMINI_MODEL or "gemini-2.5-flash"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-
     system_instruction = (
         "You are an expert enterprise resume reviewer, executive technical recruiter, and ATS compliance specialist. "
         "Analyze the provided Resume independently (general resume health check, WITHOUT requiring a job description). "
@@ -489,30 +465,16 @@ async def _gemini_health_analysis(resume_text: str) -> Dict[str, Any]:
         f"--- CANDIDATE RESUME TO ANALYZE ---\n{resume_text[:10000]}\n"
     )
 
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.2,
-            "maxOutputTokens": 2500,
-            "responseMimeType": "application/json",
-        },
-    }
-
-    async with httpx.AsyncClient(timeout=25.0) as client:
-        resp = await client.post(url, json=payload, headers={"x-goog-api-key": settings.GEMINI_API_KEY.strip()})
-        resp.raise_for_status()
-        data = resp.json()
-
-    candidates = data.get("candidates") or []
-    if not candidates:
-        raise ValueError("Empty response from Gemini API")
-
-    raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
-    if raw_text.startswith("```"):
-        raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
-        raw_text = re.sub(r"\s*```$", "", raw_text)
-
-    parsed = json.loads(raw_text)
+    result = await get_gemini_client().generate(
+        contents=text_contents(prompt),
+        generation_config={"temperature": 0.2, "maxOutputTokens": 2500},
+        json_mode=True,
+        budget=25.0,
+    )
+    parsed = result.data
+    if not isinstance(parsed, dict):
+        raise ValueError("Gemini returned JSON that is not an object")
+    model = result.model
     overall_score = int(parsed.get("overall_score", 75))
     ats_score = int(parsed.get("ats_compatibility_score", 80))
     content_score = int(parsed.get("content_quality_score", 70))
