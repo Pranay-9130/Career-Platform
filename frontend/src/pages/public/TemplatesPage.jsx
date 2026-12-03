@@ -4,7 +4,6 @@ import {
   Eye,
   Download,
   ArrowRight,
-  Sparkles,
   CheckCircle,
   FileText,
   X,
@@ -12,6 +11,7 @@ import {
   ShieldAlert,
   Maximize2,
   Minimize2,
+  Plus,
 } from 'lucide-react';
 import api from '../../services/api';
 import { resumeService } from '../../services/resumeService';
@@ -340,7 +340,7 @@ export default function TemplatesPage() {
                   to="/admin/templates"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-blue-600 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Plus className="w-4 h-4" />
                   Go to Admin Portal to Add Templates
                 </Link>
               </div>

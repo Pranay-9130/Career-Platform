@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Sparkles,
   Plus,
   Edit2,
   Trash2,
@@ -16,6 +15,7 @@ import {
   FileText,
   AlertTriangle,
   RefreshCw,
+  Megaphone,
 } from 'lucide-react';
 import { announcementService } from '@/services/announcementService';
 import Button from '@/components/common/Button';
@@ -23,7 +23,7 @@ import Modal from '@/components/common/Modal';
 import Input from '@/components/common/Input';
 
 const ICON_OPTIONS = [
-  { label: 'Sparkles (General)', value: 'Sparkles' },
+  { label: 'General', value: 'Sparkles' },
   { label: 'Compass (Career / Roadmap)', value: 'Compass' },
   { label: 'Brain Circuit (AI / Assessment)', value: 'BrainCircuit' },
   { label: 'Calculator (Tools & Kit)', value: 'Calculator' },
@@ -168,7 +168,7 @@ export default function AdminAnnouncementsPage() {
         <div>
           <div className="flex items-center gap-2">
             <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
-              <Sparkles className="w-5 h-5 text-blue-600" />
+              <Megaphone className="w-5 h-5 text-blue-600" />
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Feature Announcements ("What's New")
@@ -229,7 +229,7 @@ export default function AdminAnnouncementsPage() {
           <div className="p-8 text-center text-xs text-slate-500">Loading announcements...</div>
         ) : announcements.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <Sparkles className="w-8 h-8 text-slate-300 mx-auto" />
+            <Megaphone className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-semibold text-slate-700">No announcements published yet.</p>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Create an announcement to introduce newly launched features directly to users.

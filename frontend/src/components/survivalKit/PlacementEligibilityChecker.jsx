@@ -5,7 +5,6 @@ import {
   XCircle,
   AlertTriangle,
   RotateCcw,
-  Sparkles,
   Award,
   Building,
   Briefcase,
@@ -43,7 +42,7 @@ export default function PlacementEligibilityChecker() {
       id: 'tier1',
       name: 'Product Companies & Tech Giants',
       examples: 'Google, Microsoft, Amazon, Uber, Atlassian',
-      packageRange: '14 LPA – 45+ LPA',
+      packageRange: '14 LPA - 45+ LPA',
       badge: 'Super Dream',
       badgeVariant: 'primary',
       rules: [
@@ -58,7 +57,7 @@ export default function PlacementEligibilityChecker() {
       id: 'tier2_fintech',
       name: 'FinTech & High-Paying Services',
       examples: 'TCS Digital, Infosys SP, Cognizant GenC Elevate, JP Morgan',
-      packageRange: '7 LPA – 14 LPA',
+      packageRange: '7 LPA - 14 LPA',
       badge: 'Dream Tier',
       badgeVariant: 'cyan',
       rules: [
@@ -73,7 +72,7 @@ export default function PlacementEligibilityChecker() {
       id: 'mass_it',
       name: 'IT Services & Mass Recruiters',
       examples: 'TCS Ninja, Infosys SE, Wipro, Accenture, Capgemini, Cognizant',
-      packageRange: '3.6 LPA – 5.5 LPA',
+      packageRange: '3.6 LPA - 5.5 LPA',
       badge: 'Standard IT',
       badgeVariant: 'neutral',
       rules: [
@@ -88,7 +87,7 @@ export default function PlacementEligibilityChecker() {
       id: 'startups',
       name: 'High-Growth Tech Startups',
       examples: 'Early-stage tech ventures, Series A/B firms, Product studios',
-      packageRange: '6 LPA – 20 LPA',
+      packageRange: '6 LPA - 20 LPA',
       badge: 'Skills Focused',
       badgeVariant: 'warning',
       rules: [

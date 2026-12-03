@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   GraduationCap,
-  Sparkles,
   Github,
   Linkedin,
   Globe,
@@ -20,6 +19,7 @@ import {
   Code2,
   Users,
   CheckCircle2,
+  Wrench,
 } from 'lucide-react';
 import { userService } from '@/services/userService';
 import Button from '@/components/common/Button';
@@ -70,7 +70,7 @@ export default function PublicProfilePage() {
     const url = window.location.href;
     if (navigator.share) {
       navigator.share({
-        title: `${profile?.full_name || 'Student'} — AspirePath Portfolio`,
+        title: `${profile?.full_name || 'Student'} | AspirePath Portfolio`,
         url: url,
       }).catch(() => {});
     } else {
@@ -217,7 +217,6 @@ export default function PublicProfilePage() {
       {/* 1. Header Profile Hero Card */}
       <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 sm:p-8 relative overflow-hidden">
         {/* Decorative background accent */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-blue-100/50 via-cyan-50/30 to-transparent rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
@@ -231,7 +230,7 @@ export default function PublicProfilePage() {
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-brand-primary/20 shadow-xs"
               />
             ) : (
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-brand-primary to-brand-cyan text-white flex items-center justify-center font-display font-bold text-2xl sm:text-3xl shadow-sm">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-display font-bold text-2xl sm:text-3xl shadow-sm">
                 {getInitials(profile?.full_name)}
               </div>
             )}
@@ -413,7 +412,7 @@ export default function PublicProfilePage() {
       {profile?.skills && profile.skills.length > 0 && (
         <div className="bg-white rounded-2xl border border-brand-border shadow-card p-6 space-y-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-primary" />
+            <Wrench className="w-4 h-4 text-brand-primary" />
             <h2 className="font-display font-bold text-base text-brand-text">
               Technical Skills & Proficiencies
             </h2>

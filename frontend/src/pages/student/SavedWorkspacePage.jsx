@@ -13,7 +13,6 @@ import {
   MapPin,
   DollarSign,
   Calendar,
-  Sparkles,
   RefreshCw,
 } from 'lucide-react';
 import projectService from '../../services/projectService';

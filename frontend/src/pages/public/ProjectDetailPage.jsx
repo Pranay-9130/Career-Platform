@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Code2,
   Layers,
-  Sparkles,
   User,
   GraduationCap,
   Calendar,
@@ -40,6 +39,8 @@ import { Button, Badge, Card, Skeleton, Breadcrumbs } from '@/components/common'
 import ProjectCard from '@/components/cards/ProjectCard';
 import { projectService } from '@/services/projectService';
 import { useAuth } from '@/context/AuthContext';
+import { readSavedProjects, writeSavedProjects } from '@/utils/userScopedStorage';
+import { createSingleFlight, isGuestBookmarked } from '@/utils/singleFlight';
 import SEO from '@/components/common/SEO';
 import { getProjectCreativeWorkSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
 import { resolveMediaUrl } from '@/utils/media';
@@ -55,7 +56,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('java')) {
       return {
         gradient: 'from-slate-950 via-amber-950/80 to-slate-900',
-        glow: 'bg-amber-500/25',
         border: 'border-amber-500/30',
         badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
         accent: 'text-amber-400',
@@ -66,7 +66,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('python')) {
       return {
         gradient: 'from-slate-950 via-blue-950/80 to-slate-900',
-        glow: 'bg-yellow-500/20',
         border: 'border-yellow-500/30',
         badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30',
         accent: 'text-yellow-400',
@@ -77,7 +76,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('data science') || d.includes('analytics')) {
       return {
         gradient: 'from-slate-950 via-teal-950/80 to-slate-900',
-        glow: 'bg-teal-500/25',
         border: 'border-teal-500/30',
         badge: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
         accent: 'text-teal-400',
@@ -88,7 +86,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('ethical') || d.includes('hack')) {
       return {
         gradient: 'from-slate-950 via-emerald-950/90 to-slate-900',
-        glow: 'bg-emerald-500/30',
         border: 'border-emerald-500/40',
         badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
         accent: 'text-emerald-400',
@@ -98,11 +95,10 @@ function ProjectHeroCanvas({ project }) {
     }
     if (d.includes('ai') || d.includes('machine') || d.includes('data')) {
       return {
-        gradient: 'from-slate-950 via-purple-950/80 to-slate-900',
-        glow: 'bg-purple-500/25',
-        border: 'border-purple-500/30',
-        badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-        accent: 'text-purple-400',
+        gradient: 'from-slate-950 via-orange-950/80 to-slate-900',
+        border: 'border-orange-500/30',
+        badge: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+        accent: 'text-orange-400',
         icon: Cpu,
         label: 'AI & Data Architecture',
       };
@@ -110,7 +106,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('cyber') || d.includes('security')) {
       return {
         gradient: 'from-slate-950 via-emerald-950/80 to-slate-900',
-        glow: 'bg-emerald-500/25',
         border: 'border-emerald-500/30',
         badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
         accent: 'text-emerald-400',
@@ -121,7 +116,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('mobile') || d.includes('ios') || d.includes('android')) {
       return {
         gradient: 'from-slate-950 via-rose-950/80 to-slate-900',
-        glow: 'bg-rose-500/25',
         border: 'border-rose-500/30',
         badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
         accent: 'text-rose-400',
@@ -132,7 +126,6 @@ function ProjectHeroCanvas({ project }) {
     if (d.includes('cloud') || d.includes('devops')) {
       return {
         gradient: 'from-slate-950 via-sky-950/80 to-slate-900',
-        glow: 'bg-sky-500/25',
         border: 'border-sky-500/30',
         badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
         accent: 'text-sky-400',
@@ -142,8 +135,7 @@ function ProjectHeroCanvas({ project }) {
     }
     // Default to Full Stack / Web Development
     return {
-      gradient: 'from-slate-950 via-indigo-950/80 to-slate-900',
-      glow: 'bg-blue-500/25',
+      gradient: 'from-slate-950 via-blue-950/80 to-slate-900',
       border: 'border-blue-500/30',
       badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
       accent: 'text-cyan-400',
@@ -159,11 +151,6 @@ function ProjectHeroCanvas({ project }) {
     <div
       className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${theme.gradient} border ${theme.border} p-6 sm:p-8 aspect-video flex flex-col justify-between shadow-2xl group select-none`}
     >
-      {/* Ambient gradient backdrops */}
-      <div
-        className={`absolute top-0 right-1/4 w-80 h-80 rounded-full ${theme.glow} blur-3xl pointer-events-none transition-all duration-700 group-hover:scale-110`}
-      />
-      <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
 
       {/* Terminal / Browser Mockup Top Bar */}
@@ -182,7 +169,7 @@ function ProjectHeroCanvas({ project }) {
 
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             Verified Showcase
           </span>
         </div>
@@ -231,7 +218,7 @@ function ProjectHeroCanvas({ project }) {
       {/* Canvas Footer CTAs */}
       <div className="relative z-10 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="text-slate-400 text-[11px] flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <Code2 className="w-3.5 h-3.5 text-amber-400" />
           <span>Interactive Student Blueprint & Source</span>
         </div>
 
@@ -241,7 +228,7 @@ function ProjectHeroCanvas({ project }) {
               href={project.live_demo_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs shadow-md transition-all hover:scale-105"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-primary text-white font-medium text-xs shadow-md transition-all hover:scale-105"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Open Live Demo</span>
@@ -318,7 +305,10 @@ export default function ProjectDetailPage() {
     return [];
   }, [project?.screenshots, project?.cover_image_url, project?.title]);
 
+  // One detail request per slug: a change in sign-in state must not refetch,
+  // because every fetch counts as a view.
   useEffect(() => {
+    let cancelled = false;
     async function loadProject() {
       setFailedImages(new Set());
       setAuthorAvatarFailed(false);
@@ -326,16 +316,7 @@ export default function ProjectDetailPage() {
       setError(null);
       try {
         const data = await projectService.getProjectBySlug(slug);
-
-        // Check local saved status if not logged in
-        if (!isAuthenticated) {
-          try {
-            const localSaved = JSON.parse(localStorage.getItem('student_saved_projects') || '[]');
-            data.is_bookmarked = localSaved.includes(data.slug) || localSaved.includes(data.id);
-          } catch (e) {
-            // ignore
-          }
-        }
+        if (cancelled) return;
 
         setProject(data);
         setActiveScreenshotIdx(0);
@@ -350,6 +331,7 @@ export default function ProjectDetailPage() {
           projectService.getComments(slug),
           projectService.getRelatedProjects(slug),
         ]).then(([commentsRes, relatedRes]) => {
+          if (cancelled) return;
           if (commentsRes.status === 'fulfilled') {
             setComments(commentsRes.value?.items || []);
           } else {
@@ -365,6 +347,7 @@ export default function ProjectDetailPage() {
           setIsRelatedLoading(false);
         });
       } catch (err) {
+        if (cancelled) return;
         console.error('Failed to load project details:', err);
         setError(err.response?.status === 404 ? 'Project not found' : 'Failed to load project details');
         setIsLoading(false);
@@ -375,15 +358,42 @@ export default function ProjectDetailPage() {
       loadProject();
       window.scrollTo(0, 0);
     }
-  }, [slug, isAuthenticated]);
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  // Signed-out visitors see bookmarks saved in this browser
+  const loadedSlug = project?.slug;
+  useEffect(() => {
+    if (isAuthenticated || !loadedSlug) return;
+    const localSaved = readSavedProjects(null);
+    setProject((prev) =>
+      prev ? { ...prev, is_bookmarked: isGuestBookmarked(prev, localSaved) } : prev
+    );
+  }, [isAuthenticated, loadedSlug]);
+
+  const bookmarkFlight = useRef(createSingleFlight()).current;
+  const [isBookmarking, setIsBookmarking] = useState(false);
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleBookmarkToggle = async () => {
+  const handleBookmarkToggle = () => {
     if (!project) return;
+    return bookmarkFlight(async () => {
+      setIsBookmarking(true);
+      try {
+        await toggleBookmark();
+      } finally {
+        setIsBookmarking(false);
+      }
+    });
+  };
+
+  const toggleBookmark = async () => {
     const nextSaved = !project.is_bookmarked;
 
     if (isAuthenticated) {
@@ -400,7 +410,7 @@ export default function ProjectDetailPage() {
       }
     } else {
       try {
-        let localSaved = JSON.parse(localStorage.getItem('student_saved_projects') || '[]');
+        let localSaved = readSavedProjects(null);
         if (nextSaved) {
           if (!localSaved.includes(project.slug)) localSaved.push(project.slug);
           showToast('Saved to browser bookmarks! Sign in to sync across devices.');
@@ -408,7 +418,7 @@ export default function ProjectDetailPage() {
           localSaved = localSaved.filter((s) => s !== project.slug);
           showToast('Project removed from bookmarks.');
         }
-        localStorage.setItem('student_saved_projects', JSON.stringify(localSaved));
+        writeSavedProjects(localSaved, null);
         setProject((prev) => ({
           ...prev,
           is_bookmarked: nextSaved,
@@ -592,9 +602,8 @@ export default function ProjectDetailPage() {
       {/* Main Content Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         {/* Project Header Banner Card */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/40 border border-slate-200/80 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm mb-8">
+        <div className="relative overflow-hidden bg-blue-50/40 border border-slate-200/80 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm mb-8">
           {/* Subtle decorative radial light */}
-          <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 rounded-full bg-gradient-to-br from-blue-100/40 via-indigo-50/20 to-transparent blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 flex-1 min-w-0">
@@ -669,7 +678,9 @@ export default function ProjectDetailPage() {
               <button
                 type="button"
                 onClick={handleBookmarkToggle}
-                className={`flex-1 lg:flex-initial inline-flex items-center justify-center font-semibold text-sm px-4 py-2.5 rounded-xl border transition-all duration-150 shadow-xs active:scale-[0.98] ${
+                disabled={isBookmarking}
+                aria-busy={isBookmarking}
+                className={`disabled:opacity-60 flex-1 lg:flex-initial inline-flex items-center justify-center font-semibold text-sm px-4 py-2.5 rounded-xl border transition-all duration-150 shadow-xs active:scale-[0.98] ${
                   project.is_bookmarked
                     ? 'bg-blue-600 hover:bg-blue-700 text-white border-blue-700 shadow-blue-500/25 ring-2 ring-blue-400/30'
                     : 'bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-800 border-slate-300 hover:border-blue-400'
@@ -890,7 +901,7 @@ export default function ProjectDetailPage() {
             {/* Tech Stack & Architecture Badges */}
             <div className="bg-white border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
               <h2 className="font-display font-bold text-lg text-brand-text flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-brand-primary" />
+                <Layers className="w-5 h-5 text-brand-primary" />
                 Technologies & Architecture Stack
               </h2>
               <div className="flex flex-wrap gap-2 pt-1">
@@ -918,7 +929,7 @@ export default function ProjectDetailPage() {
 
             {/* Expected Learning Outcomes */}
             {project.expected_outcome && (
-              <div className="bg-gradient-to-tr from-brand-veryLight/50 to-indigo-50/40 border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
+              <div className="bg-brand-veryLight/50 border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-3">
                 <h2 className="font-display font-bold text-base text-brand-text flex items-center gap-2">
                   <GraduationCap className="w-5 h-5 text-brand-primary" />
                   What You'll Learn & Portfolio Talking Points
@@ -953,7 +964,7 @@ export default function ProjectDetailPage() {
                         className="flex items-center justify-between p-3.5 rounded-2xl border border-brand-border bg-slate-50/60 hover:bg-slate-50 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-primary to-brand-cyan text-white font-display font-bold text-xs flex items-center justify-center shrink-0 shadow-xs overflow-hidden relative">
+                          <div className="w-10 h-10 rounded-xl bg-brand-primary text-white font-display font-bold text-xs flex items-center justify-center shrink-0 shadow-xs overflow-hidden relative">
                             {contributor.avatar_url && (
                               <img
                                 src={contributor.avatar_url}
@@ -1148,7 +1159,7 @@ export default function ProjectDetailPage() {
               </div>
 
               <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-brand-primary text-white font-display font-bold text-base flex items-center justify-center shadow-md shrink-0 overflow-hidden relative">
+                <div className="w-14 h-14 rounded-2xl bg-brand-primary text-white font-display font-bold text-base flex items-center justify-center shadow-md shrink-0 overflow-hidden relative">
                   {project.author_avatar && !authorAvatarFailed ? (
                     <img
                       src={project.author_avatar}
@@ -1291,6 +1302,7 @@ export default function ProjectDetailPage() {
                   variant="primary"
                   className="w-full justify-center py-3"
                   onClick={handleBookmarkToggle}
+                  disabled={isBookmarking}
                   leftIcon={Bookmark}
                 >
                   Save to My Learning Queue

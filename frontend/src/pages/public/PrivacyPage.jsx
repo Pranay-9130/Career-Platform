@@ -4,16 +4,12 @@ import {
   ShieldCheck,
   Lock,
   Eye,
-  FileText,
-  Mail,
   Database,
   CheckCircle2,
   ArrowRight,
   UserCheck,
   Server,
-  Share2,
   HelpCircle,
-  AlertCircle,
 } from 'lucide-react';
 import { Button, Badge, Breadcrumbs } from '@/components/common';
 import SEO from '@/components/common/SEO';
@@ -46,7 +42,7 @@ export default function PrivacyPage() {
       icon: Database,
       content: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-          <p>We collect information you provide directly to provide transparent, deterministic career tools:</p>
+          <p>We collect information you provide directly so the career tools on AspirePath can work for you:</p>
           <ul className="list-disc list-inside space-y-2 pl-2">
             <li>
               <strong>Account & Profile Information:</strong> Name, university email address, graduation year, university/college name,
@@ -78,7 +74,7 @@ export default function PrivacyPage() {
       icon: Eye,
       content: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-          <p>Your data is used exclusively to deliver deterministic, helpful career tools. We use it to:</p>
+          <p>Your data is used exclusively to run the career tools you use on AspirePath. We use it to:</p>
           <ul className="list-disc list-inside space-y-1.5 pl-2">
             <li>Benchmark your resume against standard ATS rules and generate keyword gap analyses.</li>
             <li>Calculate verifiable role fit scores across our 13 technical engineering roadmaps.</li>
@@ -178,7 +174,7 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 sm:py-12">
       <SEO
-        title="Privacy Policy — AspirePath"
+        title="Privacy Policy | AspirePath"
         description="Learn how AspirePath protects student data, career documents, resume parsing information, and external portfolio showcases."
       />
 
@@ -193,14 +189,8 @@ export default function PrivacyPage() {
 
         {/* Hero Header */}
         <div className="bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-12 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 rounded-full bg-cyan-50/80 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-50 border border-cyan-200/80 text-cyan-800 text-xs font-bold uppercase tracking-wider">
-              <ShieldCheck className="w-4 h-4 text-cyan-700" />
-              <span>Student Privacy & Data Security</span>
-            </div>
-
             <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 tracking-tight">
               Privacy Policy
             </h1>
@@ -249,7 +239,7 @@ export default function PrivacyPage() {
         </div>
 
         {/* Footer Navigation Action */}
-        <div className="bg-gradient-to-r from-slate-900 to-blue-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+        <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
           <div className="space-y-1 text-center sm:text-left">
             <h3 className="font-bold font-display text-base sm:text-lg">Looking for our Terms of Service?</h3>
             <p className="text-xs text-slate-300">Read our guidelines governing user accounts, submissions, and code ownership.</p>

@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Search,
   Filter,
-  Sparkles,
   FileText,
   Github,
   Globe,
@@ -37,6 +36,9 @@ import {
   DollarSign,
   Send,
   Upload,
+  Lightbulb,
+  Workflow,
+  LayoutDashboard,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
 import { Button, Badge, Modal, Input, Alert } from '@/components/common';
@@ -1055,15 +1057,15 @@ export default function AdminDashboardPage() {
           onClick={() => handleTabChange('jobs')}
           className={`p-5 rounded-2xl border transition cursor-pointer ${
             activeTab === 'jobs'
-              ? 'bg-indigo-50/60 border-indigo-300 ring-2 ring-indigo-200/50 shadow-md'
-              : 'bg-white border-brand-border shadow-xs hover:border-indigo-200'
+              ? 'bg-blue-50/60 border-blue-300 ring-2 ring-blue-200/50 shadow-md'
+              : 'bg-white border-brand-border shadow-xs hover:border-blue-200'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-indigo-700 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
               Total Opportunities
             </span>
-            <div className="p-2 rounded-lg bg-indigo-100 text-indigo-600">
+            <div className="p-2 rounded-lg bg-blue-100 text-blue-600">
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
@@ -1077,7 +1079,7 @@ export default function AdminDashboardPage() {
       {/* Main Tabbed Interface Navigation */}
       <div className="border-b border-brand-border flex items-center gap-3 overflow-x-auto pb-px">
         {[
-          { id: 'overview', label: 'Console Overview', icon: Sparkles },
+          { id: 'overview', label: 'Console Overview', icon: LayoutDashboard },
           { id: 'projects', label: `Moderate Projects (${stats.pending_submissions})`, icon: Clock },
           { id: 'jobs', label: `Manage Jobs (${stats.total_jobs})`, icon: Briefcase },
           { id: 'students', label: `Students Directory (${stats.total_students})`, icon: Users },
@@ -1236,7 +1238,7 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h2 className="font-display font-bold text-xl text-slate-900 flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-indigo-600" />
+                <Briefcase className="w-5 h-5 text-blue-600" />
                 Opportunities & Job Postings
               </h2>
               <p className="text-xs text-slate-500">
@@ -1336,7 +1338,7 @@ export default function AdminDashboardPage() {
                           <div className="text-[11px] text-slate-400">{job.work_mode}</div>
                           <div className="mt-1 flex items-center gap-1">
                             {job.application_method === 'GOOGLE_FORM' && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">
                                 Google Form
                               </span>
                             )}
@@ -1663,17 +1665,13 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* 1-Click Direct Template Upload Hero */}
-          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-brand-primary p-6 rounded-3xl text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-5 border border-blue-400/30">
+          <div className="bg-brand-primary p-6 rounded-3xl text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-5 border border-blue-400/30">
             <div className="space-y-1.5 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-[11px] font-bold text-white border border-white/20">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>1-Click Instant Upload & Publish</span>
-              </div>
               <h3 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
                 Upload Resume Templates
               </h3>
               <p className="text-xs text-blue-100 leading-relaxed">
-                Directly upload resume template files (.pdf, .docx, .doc, image). They will <strong>automatically publish to the student portal</strong> with real document preview and direct candidate download — <em>no manual form entry required!</em>
+                Directly upload resume template files (.pdf, .docx, .doc, image). They will <strong>automatically publish to the student portal</strong> with real document preview and direct candidate download, <em>no manual form entry required!</em>
               </p>
             </div>
 
@@ -2558,7 +2556,7 @@ export default function AdminDashboardPage() {
                 )}
 
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Specify required professional experience (e.g. Fresher, 3–5 Years, or 3+ Years) or leave Not Specified.
+                  Specify required professional experience (e.g. Fresher, 3-5 Years, or 3+ Years) or leave Not Specified.
                 </p>
               </div>
 
@@ -2649,7 +2647,7 @@ export default function AdminDashboardPage() {
               {jobFormData.application_method === 'INTERNAL' && (
                 <div className="p-3 bg-white rounded-xl border border-brand-primary/20 text-xs space-y-1.5">
                   <div className="flex items-center gap-2 text-brand-primary font-semibold text-[11px]">
-                    <Sparkles className="w-4 h-4 text-brand-primary shrink-0" />
+                    <Workflow className="w-4 h-4 text-brand-primary shrink-0" />
                     <span>Internal AspirePath Workflow</span>
                   </div>
                   <p className="text-slate-600 leading-relaxed text-[11px]">
@@ -2939,7 +2937,7 @@ export default function AdminDashboardPage() {
             {!editingTemplate && (
               <div className="p-3 rounded-xl bg-brand-veryLight border border-brand-border flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-brand-text flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                  <Lightbulb className="w-3.5 h-3.5 text-brand-primary" />
                   Need a quick start? Click an example to pre-fill:
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -2973,7 +2971,7 @@ export default function AdminDashboardPage() {
               {/* Left Column: Form Fields */}
               <form onSubmit={handleSaveTemplate} className="lg:col-span-7 space-y-4 text-xs">
                 {/* 1. Resume Template File (Direct Upload) - FIRST SECTION */}
-                <div className="bg-gradient-to-br from-blue-50/80 via-indigo-50/60 to-white p-4 rounded-2xl border-2 border-dashed border-brand-primary/40 space-y-3 shadow-xs">
+                <div className="bg-blue-50/80 p-4 rounded-2xl border-2 border-dashed border-brand-primary/40 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
                     <label className="block font-bold text-slate-900 text-sm flex items-center gap-1.5">
                       <Upload className="w-4 h-4 text-brand-primary" />

@@ -20,7 +20,6 @@ import {
   Globe,
   Video,
   ExternalLink,
-  Sparkles,
   Info,
   RotateCcw,
   Eye,
@@ -38,6 +37,7 @@ import {
   Cpu,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { PROJECT_DRAFT_KEY, readScoped, removeScoped, writeScoped } from '@/utils/userScopedStorage';
 import { projectService } from '@/services/projectService';
 import { Button, Input, Textarea, Select, Badge, Card, Alert, Modal, Spinner } from '@/components/common';
 import { resolveMediaUrl } from '@/utils/media';
@@ -49,7 +49,6 @@ import {
   isStep2ProblemAndFeaturesValid,
 } from '@/utils/projectSubmission';
 
-const STORAGE_KEY = 'student_project_draft';
 
 const DOMAIN_OPTIONS = [
   'Web Development',
@@ -141,6 +140,7 @@ const INITIAL_FORM_STATE = {
 
 export default function ProjectSubmissionPage() {
   const { user } = useAuth();
+  const draftOwnerId = user?.id ?? null;
   const navigate = useNavigate();
 
   const { slug } = useParams();
@@ -224,37 +224,27 @@ export default function ProjectSubmissionPage() {
 
   // Load saved draft on mount (only if not in edit mode)
   useEffect(() => {
-    if (isEditMode) return;
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.title || parsed.short_description || parsed.tech_stack?.length) {
-          setFormData(parsed);
-          setIsDraftRestored(true);
-        }
-      }
-    } catch {
-      // Fallback silently if storage read fails
+    if (isEditMode || !draftOwnerId) return;
+    const parsed = readScoped(PROJECT_DRAFT_KEY, draftOwnerId);
+    if (parsed && (parsed.title || parsed.short_description || parsed.tech_stack?.length)) {
+      setFormData(parsed);
+      setIsDraftRestored(true);
     }
-  }, [isEditMode]);
+  }, [isEditMode, draftOwnerId]);
 
   // Autosave to localStorage on form changes (only when not in edit mode)
   useEffect(() => {
-    if (isEditMode) return;
+    if (isEditMode || !draftOwnerId) return;
     if (!formData.title && !formData.short_description && formData.features.length === 0) {
       return;
     }
     const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+      if (writeScoped(PROJECT_DRAFT_KEY, draftOwnerId, formData)) {
         setLastSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      } catch {
-        // Storage full or restricted
       }
     }, 600);
     return () => clearTimeout(timer);
-  }, [formData, isEditMode]);
+  }, [formData, isEditMode, draftOwnerId]);
 
   const updateField = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -262,7 +252,7 @@ export default function ProjectSubmissionPage() {
 
   const handleClearDraft = () => {
     if (window.confirm('Are you sure you want to discard your saved draft and start over?')) {
-      localStorage.removeItem(STORAGE_KEY);
+      removeScoped(PROJECT_DRAFT_KEY, draftOwnerId);
       setFormData(INITIAL_FORM_STATE);
       setCurrentStep(1);
       setIsDraftRestored(false);
@@ -580,7 +570,7 @@ export default function ProjectSubmissionPage() {
       } else {
         res = await projectService.createProject(payload);
       }
-      localStorage.removeItem(STORAGE_KEY);
+      removeScoped(PROJECT_DRAFT_KEY, draftOwnerId);
       window.dispatchEvent(new CustomEvent('workspace-counts-updated'));
       setSuccessData({ project: res, isDraft: true });
     } catch (err) {
@@ -619,7 +609,7 @@ export default function ProjectSubmissionPage() {
       } else {
         res = await projectService.createProject(payload);
       }
-      localStorage.removeItem(STORAGE_KEY);
+      removeScoped(PROJECT_DRAFT_KEY, draftOwnerId);
       window.dispatchEvent(new CustomEvent('workspace-counts-updated'));
       setSuccessData({ project: res, isDraft: false });
     } catch (err) {
@@ -708,7 +698,7 @@ export default function ProjectSubmissionPage() {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-24">
       {/* Top Banner Header */}
-      <section className="bg-gradient-to-b from-blue-50/80 via-white to-slate-50/60 border-b border-brand-border py-8 lg:py-10">
+      <section className="bg-blue-50/80 border-b border-brand-border py-8 lg:py-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -1300,7 +1290,7 @@ export default function ProjectSubmissionPage() {
                   </div>
 
                   {/* Screenshots Clarification Guide Card */}
-                  <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/70 via-indigo-50/40 to-slate-50 p-4 space-y-3">
+                  <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-lg bg-brand-primary text-white flex items-center justify-center shadow-xs">
                         <HelpCircle className="w-3.5 h-3.5" />
@@ -1333,7 +1323,7 @@ export default function ProjectSubmissionPage() {
 
                       <div className="bg-white/90 border border-slate-200/80 rounded-xl p-2.5 space-y-1 shadow-2xs">
                         <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded-full bg-purple-100 text-purple-700 font-mono text-[10px] flex items-center justify-center">3</span>
+                          <span className="w-4 h-4 rounded-full bg-orange-100 text-orange-700 font-mono text-[10px] flex items-center justify-center">3</span>
                           Data & Analytics
                         </span>
                         <p className="text-[10px] text-slate-500 leading-relaxed">
@@ -1642,7 +1632,7 @@ export default function ProjectSubmissionPage() {
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs hover:border-brand-primary/40 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shadow-xs">
+                      <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-700 flex items-center justify-center shadow-xs">
                         <FolderArchive className="w-4 h-4" />
                       </div>
                       <div>
@@ -1735,7 +1725,7 @@ export default function ProjectSubmissionPage() {
                         <span className="truncate">
                           Verified Package: <strong>{formData.zip_filename}</strong> ({Math.round(formData.zip_file_size_bytes / 1024)} KB)
                           {formData.zip_ignored_files_count > 0 && (
-                            <span> — removed {formData.zip_ignored_files_count} generated files</span>
+                            <span>, removed {formData.zip_ignored_files_count} generated files</span>
                           )}
                         </span>
                       </div>
@@ -1892,7 +1882,7 @@ export default function ProjectSubmissionPage() {
               <div className="mt-6 border-t border-slate-200 pt-6">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-display font-bold text-sm text-brand-text flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-brand-primary" />
+                    <Eye className="w-4 h-4 text-brand-primary" />
                     Review Summary Preview
                   </h3>
                   <div className="flex items-center gap-2">
@@ -2075,7 +2065,7 @@ export default function ProjectSubmissionPage() {
             {/* Modal Top Sticky Header */}
             <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-brand-border px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 <span className="font-display font-bold text-sm text-brand-text">
                   Live Public Page Preview
                 </span>
@@ -2122,7 +2112,7 @@ export default function ProjectSubmissionPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-8 sm:p-10 bg-gradient-to-br from-blue-50 via-white to-slate-50 space-y-3">
+                  <div className="p-8 sm:p-10 bg-blue-50 space-y-3">
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-primary text-white">
                         {formData.domain}

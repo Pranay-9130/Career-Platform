@@ -8,7 +8,6 @@ import {
   Globe,
   ExternalLink,
   Briefcase,
-  Sparkles,
   ArrowLeft,
   CheckCircle2,
   Clock,
@@ -20,6 +19,8 @@ import {
   FileText,
   Send,
   GraduationCap,
+  ClipboardList,
+  Target,
 } from 'lucide-react';
 import jobService from '../../services/jobService';
 import applicationService from '../../services/applicationService';
@@ -35,6 +36,7 @@ import {
   formatApplicationWindow,
   getJobApplicationDestination,
   checkProfileEligibilityMatch,
+  findTrackedApplication,
 } from '@/utils/jobHelpers';
 
 export default function JobDetailPage() {
@@ -92,7 +94,30 @@ export default function JobDetailPage() {
     }
   }, [id]);
 
+  // Show the applied state when the student already tracks this job
+  const jobId = job?.id;
+  const jobTitle = job?.title;
+  useEffect(() => {
+    setTrackedSuccess(false);
+    if (isLoading || !isAuthenticated || !user || !jobId) return;
+    let cancelled = false;
+    applicationService
+      .getApplications(jobTitle ? { search: jobTitle } : {})
+      .then((apps) => {
+        if (!cancelled && findTrackedApplication(apps, { id: jobId })) {
+          setTrackedSuccess(true);
+        }
+      })
+      .catch(() => {
+        // Unknown state: keep the apply button available
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [jobId, jobTitle, user, isAuthenticated, isLoading]);
+
   const handleTrackApplication = async () => {
+    if (trackedSuccess || tracking) return;
     if (!user) {
       navigate('/login', { state: { from: `/jobs/${id}` } });
       return;
@@ -371,7 +396,7 @@ export default function JobDetailPage() {
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
               {job.work_mode}
             </span>
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
               {job.experience_level}
             </span>
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
@@ -474,7 +499,7 @@ export default function JobDetailPage() {
 
               {matchIndicator && matchIndicator.details && (
                 <div className="text-xs text-slate-600 bg-slate-50/80 p-3 rounded-xl border border-slate-200/60 flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
+                  <Target className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" />
                   <span>{matchIndicator.details}</span>
                 </div>
               )}
@@ -546,9 +571,9 @@ export default function JobDetailPage() {
             </div>
 
             {/* Career Pipeline Card */}
-            <div className="bg-gradient-to-br from-brand-primary/10 to-sky-50 rounded-3xl border border-brand-border p-6 space-y-3">
+            <div className="bg-brand-primary/10 rounded-3xl border border-brand-border p-6 space-y-3">
               <div className="flex items-center gap-2 text-brand-primary font-bold text-sm">
-                <Sparkles className="w-4 h-4" />
+                <ClipboardList className="w-4 h-4" />
                 Student Career Tracker
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">

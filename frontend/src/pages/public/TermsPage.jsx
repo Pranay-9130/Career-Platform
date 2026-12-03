@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  FileText,
   ShieldCheck,
   Scale,
   Lock,
@@ -66,13 +65,13 @@ export default function TermsPage() {
       content: (
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
           <p>
-            AspirePath provides engineering students with deterministic career development tools designed to benchmark competencies,
+            AspirePath provides engineering students with career development tools designed to benchmark competencies,
             prepare for technical campus interviews, build ATS-optimized resumes, and publish verified projects.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <span className="font-bold text-slate-800 block text-xs uppercase tracking-wide">ATS Resume Analyzer</span>
-              <span className="text-xs text-slate-600">Deterministic keyword gap analysis and format compliance scoring against target job descriptions.</span>
+              <span className="text-xs text-slate-600">Keyword gap analysis and format compliance scoring against target job descriptions.</span>
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <span className="font-bold text-slate-800 block text-xs uppercase tracking-wide">Resume Builder</span>
@@ -189,7 +188,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 sm:py-12">
       <SEO
-        title="Terms of Service — AspirePath"
+        title="Terms of Service | AspirePath"
         description="Review the Terms of Service for AspirePath, outlining user accounts, intellectual property, proof-of-work guidelines, and placement disclaimers."
       />
 
@@ -204,14 +203,8 @@ export default function TermsPage() {
 
         {/* Hero Header */}
         <div className="bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-12 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 rounded-full bg-blue-50/80 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-brand-primary text-xs font-bold uppercase tracking-wider">
-              <Scale className="w-4 h-4" />
-              <span>Legal & Platform Agreement</span>
-            </div>
-
             <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-slate-900 tracking-tight">
               Terms of Service
             </h1>
@@ -260,7 +253,7 @@ export default function TermsPage() {
         </div>
 
         {/* Footer Navigation Action */}
-        <div className="bg-gradient-to-r from-blue-900 to-brand-primary rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+        <div className="bg-blue-900 rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
           <div className="space-y-1 text-center sm:text-left">
             <h3 className="font-bold font-display text-base sm:text-lg">Looking for our Privacy Policy?</h3>
             <p className="text-xs text-blue-100">Learn how your career data, resumes, and showcase projects are safeguarded.</p>

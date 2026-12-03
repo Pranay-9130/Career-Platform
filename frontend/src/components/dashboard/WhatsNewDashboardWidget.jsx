@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Sparkles,
   ArrowRight,
   Compass,
   BrainCircuit,
@@ -12,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Megaphone,
 } from 'lucide-react';
 import Button from '@/components/common/Button';
 
@@ -22,7 +22,7 @@ const iconMap = {
   Briefcase,
   FileText,
   Layers,
-  Sparkles,
+  Sparkles: Megaphone,
 };
 
 export default function WhatsNewDashboardWidget({
@@ -44,7 +44,7 @@ export default function WhatsNewDashboardWidget({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-blue-600" />
+            <Megaphone className="w-5 h-5 text-blue-600" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -93,7 +93,7 @@ export default function WhatsNewDashboardWidget({
       {/* Announcements List */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
         {displayedList.map((ann) => {
-          const IconComp = (ann.icon_or_image && iconMap[ann.icon_or_image]) || Sparkles;
+          const IconComp = (ann.icon_or_image && iconMap[ann.icon_or_image]) || Megaphone;
           const isExplored = ann.user_status === 'SEEN';
           const isDeferred = ann.user_status === 'DEFERRED';
 
@@ -103,7 +103,7 @@ export default function WhatsNewDashboardWidget({
               className={`p-4 rounded-2xl border transition-all flex flex-col justify-between relative overflow-hidden group ${
                 isExplored
                   ? 'bg-slate-50/60 border-slate-200/80 hover:border-slate-300'
-                  : 'bg-gradient-to-b from-blue-50/40 via-white to-white border-blue-200/90 hover:border-blue-300 shadow-xs'
+                  : 'bg-blue-50/40 border-blue-200/90 hover:border-blue-300 shadow-xs'
               }`}
             >
               <div>
@@ -125,7 +125,6 @@ export default function WhatsNewDashboardWidget({
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md">
-                        <Sparkles className="w-3 h-3 text-amber-500" />
                         New Feature
                       </span>
                     )}

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  Sparkles,
   BrainCircuit,
   FolderGit2,
   BookOpen,
@@ -22,6 +21,8 @@ import {
   Layers,
   ChevronRight,
   TrendingUp,
+  Gauge,
+  Route,
 } from 'lucide-react';
 import { careerDiscoveryService } from '@/services/careerDiscoveryService';
 import { Button, Badge, Card } from '@/components/common';
@@ -283,7 +284,7 @@ export default function CareerDiscoveryPage() {
   if (loading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 animate-spin">
+        <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 animate-spin">
           <Compass className="w-6 h-6" />
         </div>
         <p className="text-sm font-semibold text-slate-600">Loading your personalized career discovery workspace...</p>
@@ -298,7 +299,7 @@ export default function CareerDiscoveryPage() {
     if (!discoveryState?.recommendations) {
       return (
         <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 animate-spin">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 animate-spin">
             <Compass className="w-6 h-6" />
           </div>
           <p className="text-sm font-semibold text-slate-600">Generating your personalized roadmap...</p>
@@ -340,7 +341,7 @@ export default function CareerDiscoveryPage() {
                   </dd>
                 </div>
                 <div className="px-3 py-1.5 rounded-xl bg-brand-bg border border-slate-200 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-brand-primary" aria-hidden="true" />
+                  <Gauge className="w-4 h-4 text-brand-primary" aria-hidden="true" />
                   <dt className="text-slate-600">Level</dt>
                   <dd className="font-semibold text-slate-900">{assessmentResult.level_label || 'Developing'}</dd>
                 </div>
@@ -368,11 +369,11 @@ export default function CareerDiscoveryPage() {
             onClick={() => setResultsTab('roadmap')}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               resultsTab === 'roadmap'
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs'
+                ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
-            <Layers className="w-4 h-4 text-indigo-600" />
+            <Layers className="w-4 h-4 text-blue-600" />
             <span>My Career Roadmap ({completedStages}/{roadmapList.length})</span>
           </button>
 
@@ -381,7 +382,7 @@ export default function CareerDiscoveryPage() {
             onClick={() => setResultsTab('roles')}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               resultsTab === 'roles'
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs'
+                ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
@@ -394,7 +395,7 @@ export default function CareerDiscoveryPage() {
             onClick={() => setResultsTab('projects')}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               resultsTab === 'projects'
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs'
+                ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
@@ -407,7 +408,7 @@ export default function CareerDiscoveryPage() {
             onClick={() => setResultsTab('jobs')}
             className={`px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               resultsTab === 'jobs'
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs'
+                ? 'bg-blue-50 text-blue-700 border border-blue-200 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
             }`}
           >
@@ -420,7 +421,7 @@ export default function CareerDiscoveryPage() {
         {resultsTab === 'roadmap' && (
           <div className="space-y-4">
             <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+              <Route className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
               <div className="text-xs text-slate-700 space-y-1">
                 <p className="font-bold text-slate-900">Your Structured 7-Stage Career Roadmap</p>
                 <p className="text-slate-600 leading-relaxed">
@@ -438,7 +439,7 @@ export default function CareerDiscoveryPage() {
                     className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                       isCompleted
                         ? 'bg-slate-50/60 border-slate-200 opacity-80'
-                        : 'bg-white border-slate-200 shadow-xs hover:border-indigo-300'
+                        : 'bg-white border-slate-200 shadow-xs hover:border-blue-300'
                     }`}
                   >
                     <div className="flex items-start gap-3.5">
@@ -500,12 +501,12 @@ export default function CareerDiscoveryPage() {
               <div
                 key={role.role_name}
                 className={`bg-white rounded-2xl border p-5 flex flex-col justify-between space-y-4 shadow-xs transition-all ${
-                  idx === 0 ? 'border-indigo-300 ring-2 ring-indigo-500/20' : 'border-slate-200 hover:border-indigo-200'
+                  idx === 0 ? 'border-blue-300 ring-2 ring-blue-500/20' : 'border-slate-200 hover:border-blue-200'
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">
                       {idx === 0 ? 'Top Match' : `Option ${idx + 1}`}
                     </span>
                     <span className="text-xs font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">
@@ -578,7 +579,7 @@ export default function CareerDiscoveryPage() {
                   recommended_projects.map((proj) => (
                     <div
                       key={proj.id}
-                      className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-3 shadow-xs hover:border-indigo-300 transition-all"
+                      className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-3 shadow-xs hover:border-blue-300 transition-all"
                     >
                       <div className="space-y-1.5">
                         <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-brand-primary border border-blue-100">
@@ -653,11 +654,11 @@ export default function CareerDiscoveryPage() {
                 matched_jobs.map((job) => (
                   <div
                     key={job.id}
-                    className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4 shadow-xs hover:border-indigo-300 transition-all"
+                    className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4 shadow-xs hover:border-blue-300 transition-all"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
                           {job.match_score}% Profile Match
                         </span>
                         <span className="text-[10px] text-slate-400 font-medium">{job.job_type || 'Full-time'}</span>
@@ -727,7 +728,7 @@ export default function CareerDiscoveryPage() {
 
           <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-brand-primary to-indigo-600 transition-all duration-300"
+              className="h-full bg-brand-primary transition-all duration-300"
               style={{ width: `${((currentQuestionIdx + 1) / totalQ) * 100}%` }}
             />
           </div>
@@ -776,7 +777,7 @@ export default function CareerDiscoveryPage() {
                   onClick={() => handleSelectAnswer(currentQ.id, opt.id)}
                   className={`w-full text-left p-4 rounded-2xl border text-xs sm:text-sm font-medium transition-all flex items-center justify-between group ${
                     isSelected
-                      ? 'border-indigo-600 bg-indigo-50/60 text-indigo-900 ring-2 ring-indigo-500/20 shadow-xs'
+                      ? 'border-blue-600 bg-blue-50/60 text-blue-900 ring-2 ring-blue-500/20 shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/80 text-slate-700'
                   }`}
                 >
@@ -784,7 +785,7 @@ export default function CareerDiscoveryPage() {
                     <span
                       className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
                         isSelected
-                          ? 'bg-indigo-600 text-white'
+                          ? 'bg-blue-600 text-white'
                           : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
                       }`}
                     >
@@ -792,7 +793,7 @@ export default function CareerDiscoveryPage() {
                     </span>
                     <span>{opt.text}</span>
                   </div>
-                  {isSelected && <CheckCircle2 className="w-5 h-5 text-indigo-600 shrink-0" />}
+                  {isSelected && <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />}
                 </button>
               );
             })}
@@ -815,7 +816,7 @@ export default function CareerDiscoveryPage() {
               <Button
                 variant="gradient"
                 size="sm"
-                rightIcon={Sparkles}
+                rightIcon={ArrowRight}
                 disabled={submitting}
                 onClick={handleSubmitAssessment}
                 className="text-xs font-bold px-5"
@@ -964,7 +965,7 @@ export default function CareerDiscoveryPage() {
                     onClick={() => handleInterestToggle(item.name)}
                     className={`text-left p-3.5 rounded-2xl border text-xs transition-all flex items-start justify-between gap-2 ${
                       isSelected
-                        ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-2 ring-indigo-500/20 shadow-xs'
+                        ? 'border-blue-600 bg-blue-50/70 text-blue-900 ring-2 ring-blue-500/20 shadow-xs'
                         : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700'
                     }`}
                   >
@@ -973,7 +974,7 @@ export default function CareerDiscoveryPage() {
                       <p className="text-[11px] text-slate-500 mt-0.5">{item.desc}</p>
                     </div>
                     {isSelected ? (
-                      <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                     ) : (
                       <Circle className="w-4 h-4 text-slate-300 shrink-0 mt-0.5" />
                     )}
@@ -1045,13 +1046,13 @@ export default function CareerDiscoveryPage() {
                 {skills.map((s) => (
                   <span
                     key={s}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold"
                   >
                     <span>{s}</span>
                     <button
                       type="button"
                       onClick={() => handleSkillRemove(s)}
-                      className="text-indigo-400 hover:text-indigo-600 focus:outline-none text-xs"
+                      className="text-blue-400 hover:text-blue-600 focus:outline-none text-xs"
                     >
                       &times;
                     </button>
@@ -1147,7 +1148,7 @@ export default function CareerDiscoveryPage() {
                       onClick={() => setLearningPrefs({ ...learningPrefs, style: style.id })}
                       className={`text-left p-3.5 rounded-2xl border text-xs transition-all ${
                         learningPrefs.style === style.id
-                          ? 'border-indigo-600 bg-indigo-50/70 text-indigo-900 ring-2 ring-indigo-500/20 shadow-xs'
+                          ? 'border-blue-600 bg-blue-50/70 text-blue-900 ring-2 ring-blue-500/20 shadow-xs'
                           : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                       }`}
                     >
@@ -1165,9 +1166,9 @@ export default function CareerDiscoveryPage() {
                   onChange={(e) => setLearningPrefs({ ...learningPrefs, weekly_hours: e.target.value })}
                   className="w-full mt-1 px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-brand-primary bg-white"
                 >
-                  <option value="5-10 hrs">5–10 hours / week (Balanced with college exams)</option>
-                  <option value="10-15 hrs">10–15 hours / week (Recommended for rapid growth)</option>
-                  <option value="15-25 hrs">15–25 hours / week (Intensive placement boot)</option>
+                  <option value="5-10 hrs">5-10 hours / week (Balanced with college exams)</option>
+                  <option value="10-15 hrs">10-15 hours / week (Recommended for rapid growth)</option>
+                  <option value="15-25 hrs">15-25 hours / week (Intensive placement boot)</option>
                 </select>
               </div>
             </div>
@@ -1202,7 +1203,7 @@ export default function CareerDiscoveryPage() {
             <Button
               variant="gradient"
               size="sm"
-              rightIcon={Sparkles}
+              rightIcon={ArrowRight}
               disabled={submitting}
               onClick={handleStartAssessment}
               className="text-xs font-bold px-5"

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Sparkles,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -12,6 +11,7 @@ import {
   FileText,
   Layers,
   ExternalLink,
+  Megaphone,
 } from 'lucide-react';
 import Button from '@/components/common/Button';
 
@@ -22,7 +22,7 @@ const iconMap = {
   Briefcase,
   FileText,
   Layers,
-  Sparkles,
+  Sparkles: Megaphone,
 };
 
 export default function WhatsNewModal({
@@ -68,7 +68,7 @@ export default function WhatsNewModal({
 
   const current = announcements[currentIndex] || announcements[0];
   const total = announcements.length;
-  const IconComponent = (current.icon_or_image && iconMap[current.icon_or_image]) || Sparkles;
+  const IconComponent = (current.icon_or_image && iconMap[current.icon_or_image]) || Megaphone;
 
   const handleNext = () => {
     if (currentIndex < total - 1) {
@@ -103,7 +103,6 @@ export default function WhatsNewModal({
         className="relative w-full max-w-lg bg-white rounded-3xl border border-blue-100 shadow-2xl p-6 sm:p-7 my-auto z-10 transition-all transform animate-in fade-in zoom-in-95 duration-200 outline-none overflow-hidden"
       >
         {/* Ambient background glow */}
-        <div className="absolute -top-16 -right-16 w-48 h-48 bg-gradient-to-br from-blue-400/15 via-indigo-400/15 to-transparent rounded-full blur-2xl pointer-events-none" />
 
         {/* Close Button */}
         <button
@@ -117,10 +116,7 @@ export default function WhatsNewModal({
 
         {/* Header Badge & Counter */}
         <div className="flex items-center justify-between mb-4 pr-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>What's New in AspirePath</span>
-          </div>
+          <p className="text-sm font-semibold text-slate-500">What's New in AspirePath</p>
 
           {total > 1 && (
             <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
@@ -132,7 +128,7 @@ export default function WhatsNewModal({
         {/* Feature Announcement Card */}
         <div className="space-y-4 my-2">
           <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 mt-0.5">
+            <div className="w-12 h-12 rounded-2xl bg-brand-primary text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 mt-0.5">
               <IconComponent className="w-6 h-6" />
             </div>
             <div className="space-y-1 min-w-0">

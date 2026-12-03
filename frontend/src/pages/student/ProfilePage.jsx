@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   User,
   GraduationCap,
-  Sparkles,
   Globe,
   Github,
   Linkedin,
@@ -19,6 +18,7 @@ import {
   Plus,
   X,
   Camera,
+  Lightbulb,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { userService } from '@/services/userService';
@@ -259,7 +259,7 @@ export default function ProfilePage() {
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-brand-primary/20 shadow-xs"
               />
             ) : (
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-brand-primary to-brand-cyan text-white flex items-center justify-center font-display font-bold text-xl sm:text-2xl shadow-xs">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-brand-primary text-white flex items-center justify-center font-display font-bold text-xl sm:text-2xl shadow-xs">
                 {getInitials(formData.full_name)}
               </div>
             )}
@@ -326,7 +326,7 @@ export default function ProfilePage() {
       </div>
 
       {/* 2. Profile Completeness Progress Meter */}
-      <div className="p-5 bg-gradient-to-r from-blue-900 to-brand-primary rounded-2xl text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-5 bg-blue-900 rounded-2xl text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-cyan-300" />
@@ -351,7 +351,7 @@ export default function ProfilePage() {
           </div>
           <div className="w-full bg-blue-950/80 h-2.5 rounded-full overflow-hidden">
             <div
-              className="bg-gradient-to-r from-cyan-400 to-blue-200 h-full rounded-full transition-all duration-700"
+              className="bg-cyan-400 h-full rounded-full transition-all duration-700"
               style={{ width: `${completionPercentage}%` }}
             />
           </div>
@@ -483,7 +483,7 @@ export default function ProfilePage() {
         <div className="bg-white rounded-card border border-brand-border shadow-card p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
             <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
+              <Lightbulb className="w-4 h-4" />
             </div>
             <div>
               <h2 className="font-display font-bold text-base text-brand-text">

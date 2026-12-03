@@ -2,29 +2,25 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
-  Smartphone,
   ShieldCheck,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   FileText,
   BrainCircuit,
   Briefcase,
   BookOpen,
-  QrCode,
   AlertCircle,
-  HardDrive,
-  Cpu,
   Layers,
   ChevronDown,
   ChevronUp,
-  Share2,
   Loader2,
   RefreshCw,
   ExternalLink,
   HelpCircle,
   Check,
   Copy,
+  FileSearch,
+  ScanSearch,
 } from 'lucide-react';
 import { Button, Badge } from '@/components/common';
 
@@ -107,15 +103,15 @@ export default function DownloadAppPage() {
     },
     {
       title: 'Instant ATS Resume Analyzer',
-      desc: 'Evaluate your resume compatibility against any job description with deterministic scoring and keyword gap insights.',
-      icon: Sparkles,
+      desc: 'Evaluate your resume compatibility against any job description with a clear score and a list of missing keywords.',
+      icon: ScanSearch,
       color: 'bg-cyan-50 text-brand-cyan border-cyan-100',
     },
     {
       title: 'Skill Intelligence On-the-Go',
       desc: 'Discover your verified skills, select career targets, and follow clear step-by-step learning milestones.',
       icon: BrainCircuit,
-      color: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+      color: 'bg-blue-50 text-blue-600 border-blue-100',
     },
     {
       title: 'Placement Preparation Library',
@@ -182,22 +178,15 @@ export default function DownloadAppPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-20">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-blue-50/80 via-white to-slate-50 border-b border-brand-border/60 pt-12 pb-16 lg:pt-16 lg:pb-24">
+      <section className="relative overflow-hidden bg-blue-50/80 border-b border-brand-border/60 pt-12 pb-16 lg:pt-16 lg:pb-24">
         {/* Subtle decorative background shapes */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-brand-primary/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-brand-cyan/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: Headlines & CTA */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-primary/10 text-brand-primary border border-brand-primary/20">
-                <Smartphone className="w-4 h-4" />
-                <span>AspirePath for Android • Official Release</span>
-              </div>
-
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                From Your First Project to Your First Job – <span className="text-brand-primary">Now on Android.</span>
+                From Your First Project to Your First Job - <span className="text-brand-primary">Now on Android.</span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
@@ -447,12 +436,12 @@ export default function DownloadAppPage() {
                       <div className="text-[10px] text-slate-500">Preview & Download</div>
                     </div>
                     <div className="bg-cyan-50/80 p-2.5 rounded-xl border border-cyan-100 text-left">
-                      <Sparkles className="w-4 h-4 text-brand-cyan mb-1" />
+                      <FileSearch className="w-4 h-4 text-brand-cyan mb-1" />
                       <div className="text-xs font-bold text-slate-900">ATS Analyzer</div>
                       <div className="text-[10px] text-slate-500">Score & Match</div>
                     </div>
-                    <div className="bg-indigo-50/80 p-2.5 rounded-xl border border-indigo-100 text-left">
-                      <BrainCircuit className="w-4 h-4 text-indigo-600 mb-1" />
+                    <div className="bg-blue-50/80 p-2.5 rounded-xl border border-blue-100 text-left">
+                      <BrainCircuit className="w-4 h-4 text-blue-600 mb-1" />
                       <div className="text-xs font-bold text-slate-900">Skill Gap</div>
                       <div className="text-[10px] text-slate-500">13 Roles</div>
                     </div>

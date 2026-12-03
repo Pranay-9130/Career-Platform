@@ -9,7 +9,6 @@ import {
   Calendar,
   HardDrive,
   Layers,
-  Sparkles,
   Terminal,
   Code,
   Layout,

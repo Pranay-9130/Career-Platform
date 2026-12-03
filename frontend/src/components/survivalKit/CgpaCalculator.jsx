@@ -5,7 +5,6 @@ import {
   Trash2,
   TrendingUp,
   RotateCcw,
-  Sparkles,
   Calculator,
   Target,
   ArrowRight,
@@ -222,7 +221,7 @@ export default function CgpaCalculator() {
 
           {/* SGPA Summary Right Column */}
           <div className="lg:col-span-4 space-y-4">
-            <Card className="p-6 border-blue-200 shadow-card bg-gradient-to-br from-blue-50/70 via-white to-cyan-50/50 space-y-5">
+            <Card className="p-6 border-blue-200 shadow-card bg-blue-50/70 space-y-5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Semester SGPA</span>
                 <Badge variant="primary" size="sm">

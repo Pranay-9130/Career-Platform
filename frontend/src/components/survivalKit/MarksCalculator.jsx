@@ -3,7 +3,6 @@ import {
   Percent,
   Plus,
   Trash2,
-  Sparkles,
   Award,
   CheckCircle2,
   AlertCircle,
@@ -343,7 +342,7 @@ export default function MarksCalculator() {
           </Card>
 
           {/* Results Card */}
-          <Card className="lg:col-span-6 p-6 flex flex-col justify-between space-y-6 bg-gradient-to-br from-white to-slate-50">
+          <Card className="lg:col-span-6 p-6 flex flex-col justify-between space-y-6 bg-slate-50">
             <div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <h3 className="text-base font-bold text-slate-900">Academic Standing</h3>
@@ -387,7 +386,7 @@ export default function MarksCalculator() {
                   <p className="text-xs text-slate-500 font-medium">Marks Gap</p>
                   <p className="text-xl font-bold text-slate-900 mt-0.5">
                     {singleValidationError
-                      ? '—'
+                      ? '-'
                       : Math.max(0, maxNum - obtainedNum)}
                   </p>
                   <p className="text-[11px] text-slate-400">Marks lost from total</p>
@@ -395,7 +394,7 @@ export default function MarksCalculator() {
                 <div className="p-4 bg-white rounded-xl border border-slate-100 shadow-xs">
                   <p className="text-xs text-slate-500 font-medium">Approx. CGPA</p>
                   <p className="text-xl font-bold text-brand-primary mt-0.5">
-                    {singleValidationError ? '—' : singleCgpaEq}{' '}
+                    {singleValidationError ? '-' : singleCgpaEq}{' '}
                     <span className="text-xs font-normal text-slate-500">/ 10</span>
                   </p>
                   <p className="text-[11px] text-slate-400">9.5x scale (capped at 10.0)</p>
@@ -514,7 +513,7 @@ export default function MarksCalculator() {
           </Card>
 
           {/* Aggregator Results */}
-          <Card className="lg:col-span-4 p-6 space-y-6 flex flex-col justify-between bg-gradient-to-br from-white to-slate-50">
+          <Card className="lg:col-span-4 p-6 space-y-6 flex flex-col justify-between bg-slate-50">
             <div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-bold text-slate-900">Total Aggregate</h3>
@@ -547,7 +546,7 @@ export default function MarksCalculator() {
                 <div className="p-3 bg-white rounded-xl border border-slate-100 flex items-center justify-between text-xs">
                   <span className="text-slate-500">Subject Average:</span>
                   <span className="font-bold text-slate-800">
-                    {multiSubjectErrors ? '—' : `${multiAverage.toFixed(1)} / subject`}
+                    {multiSubjectErrors ? '-' : `${multiAverage.toFixed(1)} / subject`}
                   </span>
                 </div>
 
@@ -701,7 +700,7 @@ export default function MarksCalculator() {
           </Card>
 
           {/* Target Result */}
-          <Card className="lg:col-span-6 p-6 space-y-6 flex flex-col justify-between bg-gradient-to-br from-white to-slate-50">
+          <Card className="lg:col-span-6 p-6 space-y-6 flex flex-col justify-between bg-slate-50">
             <div>
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-base font-bold text-slate-900">Required Exam Score</h3>

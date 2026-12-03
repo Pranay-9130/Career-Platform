@@ -558,3 +558,22 @@ export function checkProfileEligibilityMatch(job, profile) {
   };
 }
 
+
+/**
+ * Finds the student's tracked application for a platform job, if any, so the
+ * job page can show the applied state after a reload instead of letting the
+ * student apply again.
+ *
+ * @param {Array} applications - Applications from GET /applications
+ * @param {Object} job - Job with an id
+ * @returns {Object|null}
+ */
+export function findTrackedApplication(applications, job) {
+  if (!Array.isArray(applications) || job?.id === undefined || job?.id === null) return null;
+  const jobId = String(job.id);
+  return (
+    applications.find(
+      (app) => app && app.job_id !== undefined && app.job_id !== null && String(app.job_id) === jobId,
+    ) || null
+  );
+}

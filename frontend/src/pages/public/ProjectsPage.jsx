@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { 
-  Search, 
-  SlidersHorizontal, 
-  X, 
-  Sparkles, 
-  SearchX, 
-  ArrowLeft, 
+import {
+  Search,
+  SlidersHorizontal,
+  X,
+  SearchX,
+  ArrowLeft,
   ArrowRight,
   Layers,
   CheckCircle2,
@@ -18,6 +17,7 @@ import ProjectCard from '@/components/cards/ProjectCard';
 import ProjectFilterSidebar from '@/components/discovery/ProjectFilterSidebar';
 import { projectService } from '@/services/projectService';
 import { useAuth } from '@/context/AuthContext';
+import { readSavedProjects, writeSavedProjects } from '@/utils/userScopedStorage';
 import SEO from '@/components/common/SEO';
 import { getBreadcrumbListSchema } from '@/utils/seoSchemas';
 
@@ -42,7 +42,7 @@ const SORT_OPTIONS = [
   { value: 'popular', label: 'Most Popular' },
   { value: 'stars', label: 'Highest Rated' },
   { value: 'bookmarks', label: 'Most Bookmarked' },
-  { value: 'title', label: 'Title (A — Z)' },
+  { value: 'title', label: 'Title (A to Z)' },
 ];
 
 export default function ProjectsPage() {
@@ -107,15 +107,11 @@ export default function ProjectsPage() {
       // Local storage bookmark synchronization for anonymous visitors
       let items = data.items || [];
       if (!isAuthenticated) {
-        try {
-          const localSaved = JSON.parse(localStorage.getItem('student_saved_projects') || '[]');
-          items = items.map((item) => ({
-            ...item,
-            is_bookmarked: localSaved.includes(item.slug) || localSaved.includes(item.id),
-          }));
-        } catch (e) {
-          // ignore
-        }
+        const localSaved = readSavedProjects(null);
+        items = items.map((item) => ({
+          ...item,
+          is_bookmarked: localSaved.includes(item.slug) || localSaved.includes(item.id),
+        }));
       }
 
       setProjects(items);
@@ -232,7 +228,7 @@ export default function ProjectsPage() {
     } else {
       // Local fallback for guest students
       try {
-        let localSaved = JSON.parse(localStorage.getItem('student_saved_projects') || '[]');
+        let localSaved = readSavedProjects(null);
         if (newSavedState) {
           if (!localSaved.includes(project.slug)) localSaved.push(project.slug);
           showToast('Project saved to your browser! Sign in to sync across devices.');
@@ -240,7 +236,7 @@ export default function ProjectsPage() {
           localSaved = localSaved.filter((slug) => slug !== project.slug);
           showToast('Project removed from browser bookmarks.');
         }
-        localStorage.setItem('student_saved_projects', JSON.stringify(localSaved));
+        writeSavedProjects(localSaved, null);
         setProjects((prev) =>
           prev.map((p) =>
             p.id === project.id ? { ...p, is_bookmarked: newSavedState } : p

@@ -9,7 +9,6 @@ import {
   Plus,
   ArrowRight,
   Info,
-  Sparkles,
   XCircle,
   Clock,
   Layers,
@@ -390,7 +389,7 @@ export default function AttendanceCalculator() {
                     You must attend the next <strong>{classesNeeded}</strong> consecutive {classesNeeded === 1 ? 'class' : 'classes'} without missing any to restore your attendance to <strong>{target}%</strong>.
                   </p>
                   <p className="text-[11px] text-slate-600 pl-6 pt-1 font-medium">
-                    Feasibility: <strong>Achievable</strong> — {classesNeeded} of {remainingClasses} remaining classes needed (margin: {remainingClasses - classesNeeded} classes).
+                    Feasibility: <strong>Achievable</strong>, {classesNeeded} of {remainingClasses} remaining classes needed (margin: {remainingClasses - classesNeeded} classes).
                   </p>
                 </div>
               ) : (

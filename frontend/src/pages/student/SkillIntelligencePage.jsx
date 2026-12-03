@@ -3,9 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   BrainCircuit,
   Target,
-  Sparkles,
   CheckCircle2,
-  Clock,
   ArrowRight,
   BookOpen,
   FolderGit2,
@@ -25,14 +23,13 @@ import {
   Code2,
   Database,
   Cloud,
-  Shield,
-  HelpCircle,
-  Lightbulb,
   Send,
   RotateCcw,
   MessageSquare,
-  TrendingUp,
   Info,
+  Briefcase,
+  GraduationCap,
+  ListChecks,
 } from 'lucide-react';
 import SEO from '@/components/common/SEO';
 import PageHeader from '@/components/layout/PageHeader';
@@ -465,7 +462,7 @@ export default function SkillIntelligencePage() {
       setChatMessages([
         {
           role: 'assistant',
-          content: `Hello! I am your AspirePath AI Mentor. I have your progress as an aspiring **${activeRoleTitle}** loaded (${gapData?.coverage_percentage ?? 0}% competency coverage, ${confirmedSkills.length} confirmed skills).\n\nHow can I help accelerate your learning, guide your project choices, or prepare for technical interviews today?`,
+          content: `Hello! I'm your AspirePath career mentor. I have your progress as an aspiring **${activeRoleTitle}** loaded (${gapData?.coverage_percentage ?? 0}% competency coverage, ${confirmedSkills.length} confirmed skills).\n\nHow can I help accelerate your learning, guide your project choices, or prepare for technical interviews today?`,
           source: 'Platform AI Coach',
         },
       ]);
@@ -513,7 +510,7 @@ export default function SkillIntelligencePage() {
       console.error('Mentor chat error:', err);
       const detail =
         err.response?.data?.detail ||
-        'Unable to reach AI Mentor. Please check your connection and retry.';
+        'Unable to reach the career mentor. Please check your connection and retry.';
       setChatError(detail);
     } finally {
       setChatLoading(false);
@@ -677,8 +674,8 @@ export default function SkillIntelligencePage() {
           <Button variant="secondary" size="sm" leftIcon={RefreshCw} onClick={handleReassess} isLoading={reassessing}>
             {reassessing ? 'Checking...' : 'Check my match again'}
           </Button>
-          <Button variant="ghost" size="sm" leftIcon={Sparkles} onClick={handleOpenMentorChat}>
-            Ask the AI mentor
+          <Button variant="ghost" size="sm" leftIcon={MessageSquare} onClick={handleOpenMentorChat}>
+            Ask the mentor
           </Button>
           <p className="text-xs text-slate-500 sm:ml-auto">The match is worked out from the skills each role needs. It is a guide, not a hiring decision.</p>
         </div>
@@ -788,7 +785,7 @@ export default function SkillIntelligencePage() {
                 : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
-            <Sparkles className="w-4 h-4" />
+            <ListChecks className="w-4 h-4" />
             <span>Prioritized Recs</span>
             {recommendationsData?.high_priority_count ? (
               <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'recommendations' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700 font-bold'}`}>
@@ -823,7 +820,7 @@ export default function SkillIntelligencePage() {
             }`}
           >
             <BrainCircuit className="w-4 h-4" />
-            <span>AI Mentor</span>
+            <span>Career Mentor</span>
           </button>
 
           <button
@@ -875,10 +872,6 @@ export default function SkillIntelligencePage() {
               <div className="bg-white dark:bg-slate-900 rounded-3xl border border-brand-border dark:border-slate-800 shadow-card p-6 lg:p-8 space-y-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
                   <div className="space-y-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-brand-primary dark:text-cyan-400 text-xs font-bold border border-blue-200 dark:border-blue-800">
-                      <Target className="w-3.5 h-3.5" />
-                      <span>CAREER MATCH ANALYSIS</span>
-                    </span>
                     <h3 className="text-xl sm:text-2xl font-bold font-display text-brand-text dark:text-white">
                       Selected Role: <span className="text-brand-primary dark:text-cyan-400">{activeRoleTitle}</span>
                     </h3>
@@ -1006,7 +999,7 @@ export default function SkillIntelligencePage() {
                 {/* Score Breakdown Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {/* Overall Role Match */}
-                  <div className="p-5 bg-gradient-to-br from-blue-50 to-indigo-50/60 rounded-2xl border border-blue-200/80 space-y-2">
+                  <div className="p-5 bg-blue-50 rounded-2xl border border-blue-200/80 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-600">Match score</span>
                       <Award className="w-4 h-4 text-brand-primary" />
@@ -1033,7 +1026,7 @@ export default function SkillIntelligencePage() {
                   </div>
 
                   {/* Core Requirements */}
-                  <div className="p-5 bg-gradient-to-br from-cyan-50 to-blue-50/60 rounded-2xl border border-cyan-200/80 space-y-2">
+                  <div className="p-5 bg-cyan-50 rounded-2xl border border-cyan-200/80 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-600">Core Essential Coverage</span>
                       <CheckCircle2 className="w-4 h-4 text-cyan-600" />
@@ -1056,7 +1049,7 @@ export default function SkillIntelligencePage() {
                   </div>
 
                   {/* Active Resume / Assessment Basis */}
-                  <div className="p-5 bg-gradient-to-br from-slate-50 to-slate-100/60 rounded-2xl border border-slate-200 space-y-2">
+                  <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-600">Resume / Profile Basis</span>
                       <FileText className="w-4 h-4 text-slate-600" />
@@ -1102,7 +1095,7 @@ export default function SkillIntelligencePage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-brand-primary" />
+                        <Briefcase className="w-5 h-5 text-brand-primary" />
                         <h3 className="text-base font-bold font-display text-brand-text">
                           Other roles that match your skills
                         </h3>
@@ -1134,7 +1127,7 @@ export default function SkillIntelligencePage() {
                           key={item.role_title || idx}
                           className={`p-5 rounded-2xl border transition-all flex flex-col justify-between ${
                             item.is_recommended
-                              ? 'bg-gradient-to-br from-blue-50/70 via-white to-cyan-50/30 border-blue-200 shadow-sm'
+                              ? 'bg-blue-50/70 border-blue-200 shadow-sm'
                               : 'bg-slate-50/60 border-slate-200'
                           }`}
                         >
@@ -1336,7 +1329,7 @@ export default function SkillIntelligencePage() {
               </div>
 
               {/* Quick Navigation Callout */}
-              <div className="p-6 bg-gradient-to-r from-blue-900 to-brand-primary rounded-3xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="p-6 bg-blue-900 rounded-3xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h4 className="text-base font-bold font-display text-white">Ready to close your remaining skill gaps?</h4>
                   <p className="text-xs text-blue-100 max-w-xl">
@@ -1381,7 +1374,7 @@ export default function SkillIntelligencePage() {
                   className="bg-white rounded-3xl border border-brand-border shadow-card overflow-hidden"
                 >
                   {/* Stage Header */}
-                  <div className="p-5 bg-gradient-to-r from-slate-50 via-white to-blue-50/30 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-5 bg-slate-50 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="w-6 h-6 rounded-lg bg-brand-primary text-white text-xs font-bold flex items-center justify-center">
@@ -2080,7 +2073,7 @@ export default function SkillIntelligencePage() {
             <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 space-y-4">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-primary to-blue-700 text-white flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-2xl bg-brand-primary text-white flex items-center justify-center">
                     <BrainCircuit className="w-5 h-5 text-cyan-300" />
                   </div>
                   <div>
@@ -2107,8 +2100,8 @@ export default function SkillIntelligencePage() {
               <div className="h-[480px] overflow-y-auto space-y-3.5 pr-2 border border-slate-100 rounded-2xl p-4 bg-slate-50/50">
                 {chatMessages.length === 0 ? (
                   <div className="text-center py-16 space-y-3">
-                    <Sparkles className="w-10 h-10 text-brand-primary mx-auto" />
-                    <h4 className="text-sm font-bold text-brand-text">Ask Your AI Mentor Anything</h4>
+                    <GraduationCap className="w-10 h-10 text-brand-primary mx-auto" />
+                    <h4 className="text-sm font-bold text-brand-text">Ask about your next step</h4>
                     <p className="text-xs text-brand-muted max-w-sm mx-auto">
                       Get guidance on which skills to tackle first, how to design portfolio projects, or preparing for technical interviews.
                     </p>
@@ -2123,19 +2116,19 @@ export default function SkillIntelligencePage() {
                       <div key={idx} className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
                         {!isUser && (
                           <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
-                            <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                            <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                           </div>
                         )}
                         <div
                           className={`max-w-[82%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 ${
                             isUser
-                              ? 'bg-gradient-to-r from-brand-primary to-blue-600 text-white rounded-br-xs shadow-xs'
+                              ? 'bg-brand-primary text-white rounded-br-xs shadow-xs'
                               : 'bg-white border border-slate-200 text-brand-text rounded-bl-xs shadow-xs'
                           }`}
                         >
                           {!isUser && msg.source && (
                             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pb-0.5 border-b border-slate-100 flex items-center justify-between">
-                              <span>AI Mentor</span>
+                              <span>Career Mentor</span>
                               <span className="font-normal lowercase text-[10px] text-slate-400">{msg.source}</span>
                             </div>
                           )}
@@ -2154,11 +2147,11 @@ export default function SkillIntelligencePage() {
                 {chatLoading && (
                   <div className="flex gap-2.5 justify-start">
                     <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 animate-pulse">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                      <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                     </div>
                     <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />
-                      <span>AI Mentor is analyzing your gaps & composing personalized guidance...</span>
+                      <span>Reviewing your skill gaps...</span>
                     </div>
                   </div>
                 )}
@@ -2459,7 +2452,7 @@ export default function SkillIntelligencePage() {
             <div className="space-y-3 pt-4 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-brand-primary" />
+                  <Briefcase className="w-4 h-4 text-brand-primary" />
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-text">
                     Roles You Fit According to Extracted Skills
                   </span>
@@ -2477,7 +2470,7 @@ export default function SkillIntelligencePage() {
                       key={role.role_title || idx}
                       className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
                         role.is_recommended
-                          ? 'bg-gradient-to-br from-blue-50/80 via-white to-cyan-50/30 border-blue-200 shadow-xs'
+                          ? 'bg-blue-50/80 border-blue-200 shadow-xs'
                           : 'bg-white border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -2572,7 +2565,7 @@ export default function SkillIntelligencePage() {
       >
         <div className="flex flex-col h-[600px] max-h-[75vh]">
           {/* Context Header */}
-          <div className="p-3 bg-gradient-to-r from-blue-900 to-brand-primary rounded-2xl text-white flex items-center justify-between shadow-xs mb-3 shrink-0">
+          <div className="p-3 bg-blue-900 rounded-2xl text-white flex items-center justify-between shadow-xs mb-3 shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-cyan-300">
                 <BrainCircuit className="w-4 h-4" />
@@ -2609,20 +2602,20 @@ export default function SkillIntelligencePage() {
                 >
                   {!isUser && (
                     <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                      <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                     </div>
                   )}
 
                   <div
                     className={`max-w-[82%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 ${
                       isUser
-                        ? 'bg-gradient-to-r from-brand-primary to-blue-600 text-white rounded-br-xs shadow-xs'
+                        ? 'bg-brand-primary text-white rounded-br-xs shadow-xs'
                         : 'bg-white border border-slate-200 text-brand-text rounded-bl-xs shadow-xs'
                     }`}
                   >
                     {!isUser && msg.source && (
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pb-0.5 border-b border-slate-100 flex items-center justify-between">
-                        <span>AI Mentor</span>
+                        <span>Career Mentor</span>
                         <span className="font-normal lowercase text-[10px] text-slate-400">
                           {msg.source}
                         </span>
@@ -2644,11 +2637,11 @@ export default function SkillIntelligencePage() {
             {chatLoading && (
               <div className="flex gap-2.5 justify-start">
                 <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 animate-pulse">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                  <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />
-                  <span>AI Mentor is analyzing your gaps & composing guidance...</span>
+                  <span>Reviewing your skill gaps...</span>
                 </div>
               </div>
             )}

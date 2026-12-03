@@ -15,7 +15,6 @@ import {
   RefreshCw,
   FolderPlus,
   Layers,
-  Sparkles,
   AlertCircle,
   HardDrive,
   Calendar,
@@ -764,7 +763,7 @@ export default function AdminPlacementPrepPage() {
                             </button>
                             <button
                               onClick={() => openReplacePdf(mat)}
-                              className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50"
+                              className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
                               title="Replace PDF File"
                             >
                               <FileUp className="w-4 h-4" />

@@ -254,8 +254,10 @@ api.request = function (config) {
     }
   }
 
-  // Deduplicate in-flight requests
-  if (inFlightRequests.has(dedupeKey)) {
+  // Deduplicate in-flight requests. A request with an abort signal is never shared:
+  // aborting one caller would otherwise reject every caller waiting on it.
+  const shareable = !normalizedConfig.signal;
+  if (shareable && inFlightRequests.has(dedupeKey)) {
     return inFlightRequests.get(dedupeKey);
   }
 
@@ -270,10 +272,12 @@ api.request = function (config) {
     }
     return response;
   }).finally(() => {
-    inFlightRequests.delete(dedupeKey);
+    if (inFlightRequests.get(dedupeKey) === requestPromise) {
+      inFlightRequests.delete(dedupeKey);
+    }
   });
 
-  inFlightRequests.set(dedupeKey, requestPromise);
+  if (shareable) inFlightRequests.set(dedupeKey, requestPromise);
   return requestPromise;
 };
 

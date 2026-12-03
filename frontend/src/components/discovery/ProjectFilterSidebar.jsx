@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { 
-  Filter, 
-  RotateCcw, 
-  Check, 
-  Search, 
-  ChevronDown, 
-  ChevronUp, 
+import {
+  Filter,
+  RotateCcw,
+  Check,
+  Search,
+  ChevronDown,
+  ChevronUp,
   X,
   Layers,
-  Sparkles,
   Clock,
-  Code2
+  Code2,
+  Gauge,
 } from 'lucide-react';
 import { Badge, Button } from '@/components/common';
 
@@ -18,7 +18,7 @@ const DIFFICULTY_CONFIG = [
   { value: 'All', label: 'All Difficulties', color: 'bg-slate-400' },
   { value: 'Beginner', label: 'Beginner', color: 'bg-emerald-500' },
   { value: 'Intermediate', label: 'Intermediate', color: 'bg-blue-500' },
-  { value: 'Advanced', label: 'Advanced', color: 'bg-purple-500' },
+  { value: 'Advanced', label: 'Advanced', color: 'bg-orange-500' },
 ];
 
 const DURATION_OPTIONS = [
@@ -171,7 +171,7 @@ export default function ProjectFilterSidebar({
       {/* 2. Difficulty Section */}
       <div className="space-y-3 pt-2 border-t border-brand-border">
         <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+          <Gauge className="w-3.5 h-3.5 text-brand-primary" />
           Skill Difficulty
         </label>
 

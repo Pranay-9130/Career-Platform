@@ -7,19 +7,25 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  ShieldCheck,
   AlertTriangle,
 } from 'lucide-react';
 import { authService } from '@/services/authService';
+import { describeAuthRequestError } from '@/services/authErrors';
+import { clearResetLinkParams, resolveResetLinkParams } from '@/utils/passwordResetProgress';
 import { Button, Input, Card, Alert, Spinner } from '@/components/common';
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const searchParams = new URLSearchParams(location.search);
-  const token = searchParams.get('token') || '';
-  const email = searchParams.get('email') || '';
+  // Read token and email once; they are kept for this tab and removed from the URL
+  const [{ token, email, cleanSearch }] = useState(() => resolveResetLinkParams(location.search));
+
+  useEffect(() => {
+    if (cleanSearch === null || typeof window === 'undefined') return;
+    const url = `${window.location.pathname}${cleanSearch}${window.location.hash}`;
+    window.history.replaceState(window.history.state, '', url);
+  }, [cleanSearch]);
 
   const [isCheckingToken, setIsCheckingToken] = useState(true);
   const [tokenValid, setTokenValid] = useState(false);
@@ -53,8 +59,7 @@ export default function ResetPasswordPage() {
       } catch (err) {
         setTokenValid(false);
         setTokenError(
-          err.response?.data?.detail ||
-          'This password reset link is invalid or has already expired.'
+          describeAuthRequestError(err, 'This password reset link is invalid or has already expired.')
         );
       } finally {
         setIsCheckingToken(false);
@@ -124,16 +129,15 @@ export default function ResetPasswordPage() {
         new_password: formData.password,
       });
 
+      clearResetLinkParams();
       setIsSuccess(true);
       setTimeout(() => {
         navigate('/login', { replace: true });
       }, 2000);
     } catch (err) {
-      const message =
-        err.response?.data?.detail ||
-        err.response?.data?.message ||
-        'Unable to update password. Please request a new reset link.';
-      setSubmitError(message);
+      setSubmitError(
+        describeAuthRequestError(err, 'Unable to update password. Please request a new reset link.')
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -142,16 +146,10 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Decorative ambient background accents */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-100/60 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute bottom-10 right-1/4 w-72 h-72 bg-cyan-100/50 rounded-full blur-2xl pointer-events-none -z-10" />
 
       <div className="max-w-md w-full space-y-6">
         {/* Brand Header */}
         <div className="text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold mb-4 shadow-sm">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Password Security</span>
-          </div>
           <h1 className="text-3xl font-display font-bold text-brand-text tracking-tight">
             Reset your password
           </h1>
@@ -161,7 +159,7 @@ export default function ResetPasswordPage() {
         </div>
 
         {/* Card Container */}
-        <Card className="p-8 shadow-card border-brand-border bg-white/95 backdrop-blur-sm">
+        <Card className="p-8 shadow-card border-brand-border bg-white">
           {isCheckingToken ? (
             <div className="py-12 flex flex-col items-center justify-center space-y-3">
               <Spinner size="lg" />

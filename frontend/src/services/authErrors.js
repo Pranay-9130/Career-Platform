@@ -138,3 +138,35 @@ export function classifyLoginError(error) {
     status: status || null,
   };
 }
+
+/**
+ * Turns an error from a non-login auth request (forgot password, reset,
+ * verification) into a message. Connectivity and server outages get a clear
+ * message instead of a generic fallback; anything else uses the server detail.
+ *
+ * @param {Error|Object} error - Caught Axios or fetch error object
+ * @param {string} fallback - Message used when the server gives no detail
+ * @returns {string}
+ */
+export function describeAuthRequestError(error, fallback) {
+  const classified = classifyLoginError(error);
+  const data = error?.response?.data;
+  const detail = typeof data?.detail === 'string' ? data.detail : null;
+
+  switch (classified.type) {
+    case 'TIMEOUT':
+      return 'The request is taking longer than expected. Please try again.';
+    case 'OFFLINE':
+      return classified.message;
+    case 'NETWORK_ERROR':
+      return 'Could not reach AspirePath. Check your connection and try again.';
+    case 'RATE_LIMIT':
+      return detail || 'Too many requests. Please wait a moment before trying again.';
+    case 'DATABASE_UNAVAILABLE':
+    case 'BACKEND_UNAVAILABLE':
+    case 'SERVER_ERROR':
+      return classified.message;
+    default:
+      return detail || (typeof data?.message === 'string' ? data.message : null) || fallback;
+  }
+}

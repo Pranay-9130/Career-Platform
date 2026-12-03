@@ -12,7 +12,6 @@ import {
   Bookmark,
   Calendar,
   Clock,
-  Sparkles,
   AlertCircle,
   CheckCircle2,
   FileText,
@@ -113,7 +112,7 @@ export default function MyProjectsPage() {
       case 'Published':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             Published
           </span>
         );
@@ -332,7 +331,7 @@ export default function MyProjectsPage() {
                       }}
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-blue-50 to-slate-100 flex items-center justify-center text-slate-300">
+                    <div className="w-full h-full bg-blue-50 flex items-center justify-center text-slate-300">
                       <FolderGit2 className="w-10 h-10 text-brand-primary/40" />
                     </div>
                   )}

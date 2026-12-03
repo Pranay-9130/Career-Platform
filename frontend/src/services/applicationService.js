@@ -5,14 +5,14 @@ export const applicationService = {
    * Retrieve list of tracked job applications for current student.
    * @param {Object} params - { status_filter, search }
    */
-  async getApplications(params = {}) {
+  async getApplications(params = {}, { signal } = {}) {
     const cleanedParams = {};
     Object.entries(params).forEach(([key, val]) => {
       if (val !== undefined && val !== null && val !== '' && val !== 'All') {
         cleanedParams[key] = val;
       }
     });
-    const response = await api.get('/applications', { params: cleanedParams });
+    const response = await api.get('/applications', { params: cleanedParams, signal });
     return response.data;
   },
 

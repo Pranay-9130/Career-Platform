@@ -11,7 +11,7 @@ export function getWebsiteSchema() {
     "name": "AspirePath",
     "alternateName": "AspirePath",
     "url": BASE_URL,
-    "description": "From your first project to your first job. Discover open-source student projects, craft ATS-optimized resumes, analyze scores with Gemini AI, and land entry-level tech roles.",
+    "description": "From your first project to your first job. Discover open-source student projects, craft ATS-optimized resumes, check your resume against job descriptions, and land entry-level tech roles.",
     "potentialAction": {
       "@type": "SearchAction",
       "target": {

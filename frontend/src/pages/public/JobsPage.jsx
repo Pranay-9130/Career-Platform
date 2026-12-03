@@ -8,7 +8,6 @@ import {
   Building2,
   DollarSign,
   Calendar,
-  Sparkles,
   ExternalLink,
   ChevronRight,
   ArrowRight,
@@ -19,6 +18,7 @@ import {
   FileText,
   GraduationCap,
   UserCheck,
+  Target,
 } from 'lucide-react';
 import JobCard from '../../components/cards/JobCard';
 import jobService from '../../services/jobService';
@@ -291,9 +291,9 @@ export default function JobsPage() {
 
               {/* Profile-based convenience */}
               {user && hasProfileData && (
-                <div className="p-3 bg-gradient-to-r from-brand-primary/10 to-sky-50 rounded-xl border border-brand-primary/20 space-y-2">
+                <div className="p-3 bg-brand-primary/10 rounded-xl border border-brand-primary/20 space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-brand-primary">
-                    <Sparkles className="w-3.5 h-3.5 text-brand-primary" />
+                    <Target className="w-3.5 h-3.5 text-brand-primary" />
                     <span>Quick Profile Match</span>
                   </div>
                   <p className="text-[11px] text-slate-600 leading-snug">
@@ -679,7 +679,7 @@ export default function JobsPage() {
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium text-[11px]">
                   {selectedJob.work_mode}
                 </span>
-                <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium text-[11px]">
+                <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-medium text-[11px]">
                   {selectedJob.experience_level}
                 </span>
                 <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[11px]">

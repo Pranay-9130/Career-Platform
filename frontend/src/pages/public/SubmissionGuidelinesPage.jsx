@@ -7,16 +7,12 @@ import {
   Image,
   CheckCircle2,
   XCircle,
-  AlertTriangle,
   HelpCircle,
   ChevronDown,
   ChevronUp,
   ArrowRight,
   ArrowLeft,
-  FileText,
-  Lock,
-  Sparkles,
-  Info
+  FolderTree,
 } from 'lucide-react';
 import { Button, Card, Badge, Breadcrumbs } from '@/components/common';
 import { useAuth } from '@/context/AuthContext';
@@ -141,13 +137,8 @@ export default function SubmissionGuidelinesPage() {
       />
 
       {/* Hero Header */}
-      <section className="bg-gradient-to-b from-blue-50/80 via-white to-slate-50/60 border-b border-brand-border py-12 lg:py-16">
+      <section className="bg-blue-50/80 border-b border-brand-border py-12 lg:py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold uppercase tracking-wider mb-4 shadow-xs">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Platform Compliance & Standards</span>
-          </div>
-
           <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-5xl text-brand-text tracking-tight">
             Project Submission Guidelines
           </h1>
@@ -239,7 +230,7 @@ export default function SubmissionGuidelinesPage() {
 
           {/* Card: Code Standards */}
           <div className="bg-white border border-brand-border rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <Code2 className="w-5 h-5" />
             </div>
             <h3 className="font-display font-bold text-base text-brand-text">
@@ -325,7 +316,7 @@ export default function SubmissionGuidelinesPage() {
         {/* Section 3: Visual Do's & Don'ts Checklist */}
         <div className="bg-white border border-brand-border rounded-3xl p-6 sm:p-8 shadow-xs">
           <h3 className="font-display font-bold text-lg text-brand-text mb-6 flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-brand-primary" />
+            <FolderTree className="w-5 h-5 text-brand-primary" />
             File Tree Checklist: What to Include vs Exclude
           </h3>
 

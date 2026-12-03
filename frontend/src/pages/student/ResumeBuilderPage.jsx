@@ -4,7 +4,6 @@ import {
   FileText,
   Save,
   Printer,
-  Sparkles,
   Copy,
   Plus,
   Trash2,
@@ -23,6 +22,7 @@ import {
   RefreshCw,
   Sliders,
   Download,
+  Gauge,
 } from 'lucide-react';
 import { resumeService } from '../../services/resumeService';
 import { userService } from '../../services/userService';
@@ -604,7 +604,7 @@ export default function ResumeBuilderPage() {
           <div className="flex items-center gap-2.5">
             {/* ATS Score Indicator */}
             <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-lg border border-emerald-200 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <Gauge className="w-3.5 h-3.5 text-emerald-600" />
               <span>ATS Score: {atsScore}%</span>
             </div>
 
@@ -849,7 +849,7 @@ export default function ResumeBuilderPage() {
                   <span className="text-[11px] text-slate-400">{summary.length} characters</span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Highlight your core technical strengths, relevant domain focus, and quantifiable achievements in 2–3
+                  Highlight your core technical strengths, relevant domain focus, and quantifiable achievements in 2-3
                   lines.
                 </p>
                 <textarea
@@ -1344,11 +1344,11 @@ export default function ResumeBuilderPage() {
                       <div className="flex justify-between items-baseline text-[11px]">
                         <div>
                           <span className="font-bold text-slate-900">{exp.role || 'Role'}</span>
-                          <span className="text-slate-600 font-medium"> — {exp.company || 'Company'}</span>
+                          <span className="text-slate-600 font-medium">, {exp.company || 'Company'}</span>
                           {exp.location && <span className="text-slate-500 italic"> ({exp.location})</span>}
                         </div>
                         <span className="text-slate-600 font-medium">
-                          {exp.start_date} {exp.start_date && exp.end_date ? '–' : ''} {exp.end_date}
+                          {exp.start_date} {exp.start_date && exp.end_date ? '-' : ''} {exp.end_date}
                         </span>
                       </div>
                       <ul className="list-disc list-inside space-y-0.5 text-[11px] text-slate-700">

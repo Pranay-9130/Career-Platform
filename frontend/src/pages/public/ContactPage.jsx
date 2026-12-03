@@ -2,14 +2,10 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import {
   Mail,
-  MessageSquare,
   HelpCircle,
   Clock,
   Send,
-  CheckCircle2,
-  AlertCircle,
   Building,
-  Sparkles,
   Linkedin,
   Instagram,
   Share2,
@@ -106,7 +102,7 @@ export default function ContactPage() {
   const faqs = [
     {
       q: 'Is the Student Career Platform free for students?',
-      a: 'Yes. All core student features — including project discovery, submission, portfolio showcase, ATS resume builder, and job search — are 100% free for students worldwide.',
+      a: 'Yes. All core student features, including project discovery, submission, portfolio showcase, ATS resume builder, and job search, are 100% free for students worldwide.',
     },
     {
       q: 'Do I need prior GitHub or cloud deployment experience to submit a project?',
@@ -138,10 +134,6 @@ export default function ContactPage() {
       />
       {/* 1. Header */}
       <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-veryLight border border-brand-border text-brand-primary text-xs font-semibold uppercase tracking-wider mb-2">
-          <MessageSquare className="w-3.5 h-3.5" />
-          Get In Touch
-        </div>
         <h1 className="text-4xl sm:text-5xl font-display font-extrabold text-brand-text">
           Contact Our Team
         </h1>

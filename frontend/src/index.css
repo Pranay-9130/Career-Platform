@@ -49,12 +49,13 @@
 }
 
 @layer utilities {
+  /* Solid brand fills. Kept as classes so existing markup keeps working. */
   .gradient-brand {
-    background-image: linear-gradient(135deg, #0284C7 0%, #06B6D4 100%);
+    background-color: #0284C7;
   }
 
   .gradient-brand-subtle {
-    background-image: linear-gradient(135deg, #EFF6FF 0%, #E0F2FE 100%);
+    background-color: #EFF6FF;
   }
 
   .text-gradient-brand {

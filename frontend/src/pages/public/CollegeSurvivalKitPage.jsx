@@ -98,7 +98,7 @@ export default function CollegeSurvivalKitPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
       <SEO
-        title={`${activeTool.name} – College Survival Kit | AspirePath`}
+        title={`${activeTool.name} | College Survival Kit | AspirePath`}
         description={activeTool.tagline}
         keywords="college survival kit, attendance calculator, cgpa calculator, sgpa calculator, placement eligibility checker, in hand salary calculator, marks to percentage"
       />
