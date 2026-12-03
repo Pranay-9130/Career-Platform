@@ -82,6 +82,35 @@ class SlidingWindowRateLimiter:
         if key:
             self.check(f"{self.name}:{key}")
 
+    def peek_key(self, key: Optional[str]) -> None:
+        """Raise 429 if the key is over its limit, without counting this call."""
+        if not key:
+            return
+        client_id = f"{self.name}:{key}"
+        now = time.time()
+        window_start = now - self.window_seconds
+        valid = [t for t in self._history.get(client_id, []) if t > window_start]
+        if len(valid) >= self.max_requests:
+            retry_after = int(self.window_seconds - (now - valid[0])) + 1
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Too many attempts. Please try again in {max(1, retry_after)} seconds.",
+                headers={"Retry-After": str(max(1, retry_after))},
+            )
+
+    def record_key(self, key: Optional[str]) -> None:
+        """Count one event (for example a failed login) against the key."""
+        if not key:
+            return
+        client_id = f"{self.name}:{key}"
+        now = time.time()
+        if len(self._history) >= self.MAX_TRACKED_KEYS:
+            self._prune(now)
+        window_start = now - self.window_seconds
+        valid = [t for t in self._history.get(client_id, []) if t > window_start]
+        valid.append(now)
+        self._history[client_id] = valid
+
     async def __call__(self, request: Request):
         client_id = self._get_client_id(request)
         self.check(client_id)
@@ -93,8 +122,30 @@ class SlidingWindowRateLimiter:
 
 # Pre-configured security rate limiters
 auth_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60, name="AuthLimiter")
+# One request bucket per sensitive endpoint, so a campus behind one NAT signing in does not
+# use up the registration or password-reset allowance of everyone else on that address.
+login_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60, name="LoginLimiter")
+register_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60, name="RegisterLimiter")
+google_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60, name="GoogleLimiter")
+forgot_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60, name="ForgotLimiter")
+otp_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60, name="OtpLimiter")
+# Failed logins only: per email+IP stops one attacker; the per-account backstop is higher so a
+# single noisy IP cannot lock the real owner out, but rotating IPs still gets stopped.
+login_failure_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=300, name="LoginFailures")
+account_failure_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=300, name="AccountFailures")
 # Per-account limits hold even when an attacker rotates IP addresses.
 account_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=300, name="AccountLimiter")
 contact_rate_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=60, name="ContactLimiter")
 ai_rate_limiter = SlidingWindowRateLimiter(max_requests=20, window_seconds=60, name="AILimiter")
 general_rate_limiter = SlidingWindowRateLimiter(max_requests=120, window_seconds=60, name="GeneralLimiter")
+
+ALL_LIMITERS = [
+    auth_rate_limiter, login_rate_limiter, register_rate_limiter, google_rate_limiter,
+    forgot_rate_limiter, otp_rate_limiter, login_failure_limiter, account_failure_limiter,
+    account_rate_limiter, contact_rate_limiter, ai_rate_limiter, general_rate_limiter,
+]
+
+
+def reset_all_limiters() -> None:
+    for limiter in ALL_LIMITERS:
+        limiter.reset()

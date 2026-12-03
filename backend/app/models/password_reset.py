@@ -22,8 +22,10 @@ class PasswordResetToken(BaseUUIDModel):
 
     @property
     def is_expired(self) -> bool:
-        now = datetime.now(timezone.utc)
-        return now > self.expires_at
+        expires = self.expires_at
+        if expires.tzinfo is None:  # SQLite returns naive values
+            expires = expires.replace(tzinfo=timezone.utc)
+        return datetime.now(timezone.utc) > expires
 
     @property
     def is_valid(self) -> bool:

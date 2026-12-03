@@ -125,9 +125,9 @@ class ProjectCreate(ProjectBase):
 
 class ProjectUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=3, max_length=200)
-    domain: Optional[str] = None
+    domain: Optional[str] = Field(None, max_length=100)
     short_description: Optional[str] = Field(None, max_length=3000)
-    difficulty: Optional[str] = None
+    difficulty: Optional[str] = Field(None, max_length=30)
     estimated_duration: Optional[str] = None
     tech_stack: Optional[List[str]] = None
     problem_statement: Optional[str] = None

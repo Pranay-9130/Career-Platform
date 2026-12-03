@@ -13,6 +13,7 @@ from app.core.rate_limiter import (
     contact_rate_limiter,
     ai_rate_limiter,
     general_rate_limiter,
+    reset_all_limiters,
 )
 from app.core.config import settings
 
@@ -27,6 +28,7 @@ def isolate_test_runtime():
     contact_rate_limiter.reset()
     ai_rate_limiter.reset()
     general_rate_limiter.reset()
+    reset_all_limiters()
     previous_environment = settings.ENVIRONMENT
     previous_email_provider = settings.EMAIL_PROVIDER
     settings.ENVIRONMENT = "test"
@@ -34,6 +36,7 @@ def isolate_test_runtime():
     yield
     settings.ENVIRONMENT = previous_environment
     settings.EMAIL_PROVIDER = previous_email_provider
+    reset_all_limiters()
     auth_rate_limiter.reset()
     account_rate_limiter.reset()
     contact_rate_limiter.reset()

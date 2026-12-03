@@ -247,7 +247,7 @@ async def test_auth_route_rate_limiting_enforcement(client, db_session):
     blocked_resp = await client.post("/api/auth/login", json=bad_login)
     assert blocked_resp.status_code == 429
     assert "Retry-After" in blocked_resp.headers
-    assert "AuthLimiter" in blocked_resp.json()["detail"]
+    assert "LoginLimiter" in blocked_resp.json()["detail"]
 
 
 @pytest.mark.asyncio

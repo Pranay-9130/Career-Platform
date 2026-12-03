@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select, func, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +16,17 @@ from app.schemas.job_application import (
     JobApplicationStats,
 )
 from app.api.dependencies.auth import get_current_active_user
+
+def reject_null_required(model, update_dict: dict) -> None:
+    """A JSON null for a NOT NULL column is a client error (422), not a database crash (500)."""
+    for field, value in update_dict.items():
+        column = model.__table__.columns.get(field)
+        if value is None and column is not None and not column.nullable:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"'{field}' cannot be empty.",
+            )
+
 
 router = APIRouter(prefix="/applications", tags=["Job Applications Tracker"])
 
@@ -87,6 +98,7 @@ async def list_applications(
 @router.post("", response_model=JobApplicationRead, status_code=status.HTTP_201_CREATED)
 async def create_application(
     payload: JobApplicationCreate,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
@@ -105,6 +117,18 @@ async def create_application(
     if payload.job_id:
         job_stmt = select(Job).where(Job.id == payload.job_id)
         job = (await db.execute(job_stmt)).scalar_one_or_none()
+        if not job:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This job no longer exists.")
+        # Applying again (reload, second click) returns the application already tracked.
+        existing = (await db.execute(
+            select(JobApplication).where(
+                JobApplication.user_id == current_user.id,
+                JobApplication.job_id == payload.job_id,
+            )
+        )).scalars().first()
+        if existing:
+            response.status_code = status.HTTP_200_OK
+            return JobApplicationRead.model_validate(existing)
         if job:
             if not company_name:
                 company_name = job.company_name
@@ -206,6 +230,7 @@ async def update_application(
         )
 
     update_dict = payload.model_dump(exclude_unset=True)
+    reject_null_required(JobApplication, update_dict)
     for field, val in update_dict.items():
         setattr(app_obj, field, val)
 

@@ -155,7 +155,7 @@ async def test_login_timing_headers_hidden_in_production(client, db_session, mon
 async def test_login_is_limited_per_account(client, db_session):
     user = await _user(db_session, "bruteforce@school.edu")
     statuses = []
-    for i in range(12):
+    for i in range(31):
         resp = await client.post(
             "/api/auth/login",
             json={"email": user.email, "password": f"wrong-{i}"},

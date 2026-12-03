@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { retryTransient } from '@/utils/retryTransient';
 import { authService } from '@/services/authService';
-import { authStorage, isTokenExpired } from '@/services/authStorage';
+import { authStorage, isTokenExpired, readSessionChange } from '@/services/authStorage';
 import { clearApiCache } from '@/services/api';
 import { isSessionRejection } from '@/services/authErrors';
 import { clearUserScopedData } from '@/utils/userScopedStorage';
@@ -42,9 +43,13 @@ export function AuthProvider({ children }) {
           }
         }
       } else if (authStorage.hasActiveSessionHint()) {
-        // Access token is missing or expired, but an active session hint exists (silent token restoration)
+        // Access token is missing or expired, but an active session hint exists (silent token restoration).
+        // The free API instance can take about a minute to wake, so temporary failures are retried
+        // instead of sending a signed-in user to the login page.
         try {
-          const refreshData = await authService.refreshToken();
+          const refreshData = await retryTransient(() => authService.refreshToken(), {
+            isFinal: (error) => !active || isSessionRejection(error) || Boolean(error?.signedOut),
+          });
           if (active && refreshData?.access_token && refreshData?.user) {
             setToken(refreshData.access_token);
             setUser(refreshData.user);
@@ -87,6 +92,27 @@ export function AuthProvider({ children }) {
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, []);
+
+  // Follow logouts and account switches made in other tabs, so this tab never shows
+  // one account while sending another account's token.
+  useEffect(() => {
+    const handleStorage = (event) => {
+      const change = readSessionChange(event, token);
+      if (change.type === 'ignore') return;
+      clearApiCache();
+      if (change.type === 'signed-out') {
+        authStorage.bumpGeneration();
+        setToken(null);
+        setUser(null);
+      } else {
+        // Another tab refreshed the same account (same id) or signed in as someone else.
+        setToken(change.token);
+        setUser(change.user);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [token]);
 
   const login = useCallback((newToken, newUser) => {
     authService.setToken(newToken);

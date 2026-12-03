@@ -53,7 +53,17 @@ from app.api.dependencies.auth import (
     register_active_session,
     invalidate_session_cache,
 )
-from app.core.rate_limiter import auth_rate_limiter, account_rate_limiter
+from app.core.rate_limiter import (
+    account_rate_limiter,
+    login_rate_limiter,
+    register_rate_limiter,
+    google_rate_limiter,
+    forgot_rate_limiter,
+    otp_rate_limiter,
+    login_failure_limiter,
+    account_failure_limiter,
+    client_ip,
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Accounts"])
 REFRESH_COOKIE_NAME = "career_platform_refresh"
@@ -98,10 +108,48 @@ async def public_auth_config():
     return {'google_client_id': settings.GOOGLE_CLIENT_ID}
 
 
-async def set_refresh_cookie(response: Response, user: User, db: AsyncSession) -> str:
-    """Store a rotated refresh credential where browser JavaScript cannot read it."""
+# A refresh cookie that was just rotated stays usable for a short grace period, so a
+# second browser tab (or a retried request) that sent the same cookie gets the same
+# successor instead of a 401 that would sign the user out. In memory, like the session
+# cache: correct while the API runs one worker process.
+REFRESH_GRACE_SECONDS = 30
+_ROTATED: dict = {}  # old token hash -> (expires_at, user_id, refresh_token, access_token)
+_ROTATION_LOCKS: dict = {}
+
+
+def _prune_rotated(now: float) -> None:
+    for key in [k for k, v in _ROTATED.items() if v[0] <= now]:
+        _ROTATED.pop(key, None)
+
+
+def forget_rotated_tokens(user_id) -> None:
+    """Drop grace entries for a user whose sessions were revoked (logout, password reset)."""
+    uid = str(user_id)
+    for key in [k for k, v in _ROTATED.items() if v[1] == uid]:
+        _ROTATED.pop(key, None)
+
+
+def _write_refresh_cookie(response: Response, refresh_token: str, persistent: bool = True) -> None:
+    """persistent=False ("Keep me signed in" unticked) sets a browser-session cookie."""
+    is_production = settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release"}
+    response.set_cookie(
+        key=REFRESH_COOKIE_NAME,
+        value=refresh_token,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60 if persistent else None,
+        httponly=True,
+        secure=is_production,
+        samesite="lax",
+        path="/api/auth",
+    )
+
+
+async def _create_session(user: User, db: AsyncSession, persistent: bool = True) -> tuple[str, str]:
+    """Create a server-side session; returns (access_token, refresh_token)."""
     session_id = uuid.uuid4()
-    refresh_token = create_refresh_token({"sub": str(user.id), "sid": str(session_id)})
+    claims = {"sub": str(user.id), "sid": str(session_id)}
+    if not persistent:
+        claims["rm"] = False  # carried through rotations so the cookie stays session-only
+    refresh_token = create_refresh_token(claims)
     db.add(AuthSession(
         id=session_id, user_id=user.id,
         token_hash=hashlib.sha256(refresh_token.encode()).hexdigest(),
@@ -109,20 +157,18 @@ async def set_refresh_cookie(response: Response, user: User, db: AsyncSession) -
     ))
     await db.commit()
     register_active_session(session_id, user.id)
-    is_production = settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release"}
-    response.set_cookie(
-        key=REFRESH_COOKIE_NAME,
-        value=refresh_token,
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
-        httponly=True,
-        secure=is_production,
-        samesite="none" if is_production else "lax",
-        path="/api/auth",
-    )
-    return create_access_token({
+    access_token = create_access_token({
         "sub": str(user.id), "email": user.email, "role": user.role.value,
         "sid": str(session_id),
     })
+    return access_token, refresh_token
+
+
+async def set_refresh_cookie(response: Response, user: User, db: AsyncSession, persistent: bool = True) -> str:
+    """Store a rotated refresh credential where browser JavaScript cannot read it."""
+    access_token, refresh_token = await _create_session(user, db, persistent)
+    _write_refresh_cookie(response, refresh_token, persistent)
+    return access_token
 
 
 def validate_session_origin(request: Request):
@@ -137,7 +183,7 @@ def validate_session_origin(request: Request):
     netloc = parsed.netloc.lower()
     is_valid_preview = (
         netloc == "aspirepath.vercel.app"
-        or (netloc.startswith("aspirepath-") and netloc.endswith(".vercel.app"))
+        or (netloc.startswith("aspirepath-") and netloc.endswith(settings.VERCEL_PREVIEW_SUFFIX))
     )
     if is_valid_preview:
         return
@@ -151,7 +197,7 @@ def validate_session_origin(request: Request):
     response_model=AuthResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new student or contributor account",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(register_rate_limiter), Depends(validate_session_origin)],
 )
 async def register_user(
     user_in: UserCreate,
@@ -164,7 +210,9 @@ async def register_user(
     completed later through the legacy OTP endpoints.
     """
     normalized_email = user_in.email.strip().lower()
-    if normalized_email == settings.ADMIN_EMAIL.strip().lower():
+    reserved_emails = {settings.ADMIN_EMAIL.strip().lower()}
+    reserved_emails.update(str(e).strip().lower() for e in (settings.ADMIN_EMAILS or []))
+    if normalized_email in reserved_emails:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This address is reserved for the administrator.",
@@ -254,10 +302,11 @@ async def verify_otp(req: OTPVerifyRequest = None):
     response_model=AuthResponse,
     status_code=status.HTTP_200_OK,
     summary="Authenticate user and issue JWT access token",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(login_rate_limiter), Depends(validate_session_origin)],
 )
 async def login_user(
     credentials: UserLogin,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ):
@@ -267,7 +316,11 @@ async def login_user(
     """
     t0 = time.perf_counter()
     normalized_email = credentials.email.strip().lower()
-    account_rate_limiter.check_key(f"login:{normalized_email}")
+    # Only failed attempts count, so correct logins (and an attacker's noise from one IP)
+    # cannot lock the real owner out.
+    failure_key = f"{normalized_email}:{client_ip(request)}"
+    login_failure_limiter.peek_key(failure_key)
+    account_failure_limiter.peek_key(normalized_email)
     using_admin_username = normalized_email == settings.ADMIN_USERNAME.strip().lower()
 
     t_lookup_start = time.perf_counter()
@@ -404,6 +457,8 @@ async def login_user(
         or (using_admin_username and user.role != UserRole.ADMIN)
         or not password_valid
     ):
+        login_failure_limiter.record_key(failure_key)
+        account_failure_limiter.record_key(normalized_email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
@@ -419,7 +474,7 @@ async def login_user(
     # Generate access token and set HttpOnly refresh cookie
     t_session_start = time.perf_counter()
     try:
-        access_token = await set_refresh_cookie(response, user, db)
+        access_token = await set_refresh_cookie(response, user, db, credentials.remember_me)
     except SQLAlchemyError:
         logger.exception("Database unavailable while creating login session")
         await rollback_quietly(db)
@@ -459,7 +514,7 @@ async def login_user(
     response_model=AuthResponse,
     status_code=status.HTTP_200_OK,
     summary="Authenticate or register user using Google Cloud ID token",
-    dependencies=[Depends(auth_rate_limiter), Depends(validate_session_origin)],
+    dependencies=[Depends(google_rate_limiter), Depends(validate_session_origin)],
 )
 async def google_auth(
     req: GoogleLoginRequest,
@@ -550,6 +605,20 @@ async def google_auth(
                     detail="This email is already linked to another Google account.",
                 )
             user.google_sub = google_sub
+            if not user.is_verified:
+                # Nobody proved they own this email before Google did, so whoever
+                # registered it may not be this person. Drop their password and
+                # sessions; the real owner can set a password via reset.
+                user.hashed_password = await run_in_threadpool(
+                    get_password_hash, secrets.token_urlsafe(32)
+                )
+                await db.execute(
+                    update(AuthSession)
+                    .where(AuthSession.user_id == user.id, AuthSession.invalidated_at.is_(None))
+                    .values(invalidated_at=datetime.now(timezone.utc))
+                )
+                invalidate_session_cache(user_id=user.id)
+                forget_rotated_tokens(user.id)
 
         # This flag records provider-backed email verification; it is not an
         # authorization gate for email/password accounts.
@@ -655,20 +724,45 @@ async def refresh_session(
             detail="The user session is no longer active.",
         )
 
-    now = datetime.now(timezone.utc)
-    consumed = await db.execute(update(AuthSession).where(
-        AuthSession.user_id == user_id,
-        AuthSession.token_hash == hashlib.sha256(refresh_token.encode()).hexdigest(),
-        AuthSession.invalidated_at.is_(None),
-        AuthSession.expires_at > now,
-    ).values(invalidated_at=now).returning(AuthSession.id))
-    consumed_sid = consumed.scalar_one_or_none()
-    if consumed_sid is None:
-        await db.rollback()
-        raise HTTPException(status_code=401, detail="Session has been revoked or already refreshed.")
-    invalidate_session_cache(session_id=consumed_sid, user_id=user.id)
+    token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
+    # One rotation at a time per cookie, so a second tab waits and then reuses the result.
+    lock = _ROTATION_LOCKS.setdefault(token_hash, asyncio.Lock())
+    try:
+        async with lock:
+            _prune_rotated(time.monotonic())
+            rotated = _ROTATED.get(token_hash)
+            if rotated and rotated[1] == str(user_id):
+                _, _, successor_refresh, access_token = rotated
+                _write_refresh_cookie(response, successor_refresh, payload.get("rm", True) is not False)
+                return AuthResponse(
+                    access_token=access_token,
+                    token_type="bearer",
+                    user=user,
+                    message="Session refreshed successfully.",
+                )
 
-    access_token = await set_refresh_cookie(response, user, db)
+            now = datetime.now(timezone.utc)
+            consumed = await db.execute(update(AuthSession).where(
+                AuthSession.user_id == user_id,
+                AuthSession.token_hash == token_hash,
+                AuthSession.invalidated_at.is_(None),
+                AuthSession.expires_at > now,
+            ).values(invalidated_at=now).returning(AuthSession.id))
+            consumed_sid = consumed.scalar_one_or_none()
+            if consumed_sid is None:
+                await db.rollback()
+                raise HTTPException(status_code=401, detail="Session has been revoked or already refreshed.")
+            invalidate_session_cache(session_id=consumed_sid, user_id=user.id)
+
+            persistent = payload.get("rm", True) is not False
+            access_token, successor_refresh = await _create_session(user, db, persistent)
+            _write_refresh_cookie(response, successor_refresh, persistent)
+            if REFRESH_GRACE_SECONDS > 0:
+                _ROTATED[token_hash] = (
+                    time.monotonic() + REFRESH_GRACE_SECONDS, str(user_id), successor_refresh, access_token,
+                )
+    finally:
+        _ROTATION_LOCKS.pop(token_hash, None)
     return AuthResponse(
         access_token=access_token,
         token_type="bearer",
@@ -691,6 +785,8 @@ async def logout_user(
             decoded = decode_token(refresh_token, expected_type="refresh")
             if decoded:
                 invalidate_session_cache(session_id=decoded.get("sid"), user_id=decoded.get("sub"))
+                if decoded.get("sub"):
+                    forget_rotated_tokens(decoded["sub"])
             revoked = await db.execute(update(AuthSession).where(
                 AuthSession.token_hash == hashlib.sha256(refresh_token.encode()).hexdigest(),
                 AuthSession.invalidated_at.is_(None),
@@ -707,14 +803,14 @@ async def logout_user(
         key=REFRESH_COOKIE_NAME,
         httponly=True,
         secure=is_production,
-        samesite="none" if is_production else "lax",
+        samesite="lax",
         path="/api/auth",
     )
     response.delete_cookie(
         key=REFRESH_COOKIE_NAME,
         httponly=True,
         secure=is_production,
-        samesite="none" if is_production else "lax",
+        samesite="lax",
         path="/",
     )
     return response
@@ -725,7 +821,7 @@ async def logout_user(
     response_model=PasswordResetResponse,
     status_code=status.HTTP_200_OK,
     summary="Request a 6-digit password recovery OTP via email",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(forgot_rate_limiter)],
 )
 async def forgot_password(
     req: ForgotPasswordRequest,
@@ -825,7 +921,7 @@ async def forgot_password(
     response_model=VerifyResetOTPResponse,
     status_code=status.HTTP_200_OK,
     summary="Step 2: Verify 6-digit OTP and issue a single-purpose password reset token",
-    dependencies=[Depends(auth_rate_limiter)],
+    dependencies=[Depends(otp_rate_limiter)],
 )
 async def verify_reset_otp(
     req: VerifyResetOTPRequest,
@@ -884,10 +980,20 @@ async def verify_reset_otp(
     # Verify OTP hash
     provided_hash = hashlib.sha256(req.otp.encode("utf-8")).hexdigest()
     if provided_hash != otp_record.otp_hash:
-        otp_record.attempt_count += 1
-        remaining = otp_record.max_attempts - otp_record.attempt_count
+        # Increment in SQL so parallel guesses cannot overwrite each other's count.
+        new_count = (await db.execute(
+            update(PasswordResetOTP)
+            .where(PasswordResetOTP.id == otp_record.id)
+            .values(attempt_count=PasswordResetOTP.attempt_count + 1)
+            .returning(PasswordResetOTP.attempt_count)
+        )).scalar_one()
+        remaining = otp_record.max_attempts - new_count
         if remaining <= 0:
-            otp_record.invalidated_at = now_utc
+            await db.execute(
+                update(PasswordResetOTP)
+                .where(PasswordResetOTP.id == otp_record.id)
+                .values(invalidated_at=now_utc)
+            )
             await db.commit()
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -1068,6 +1174,37 @@ async def reset_password(
             detail="The password reset token is invalid, expired, or has already been used.",
         )
 
+    # Claim the token in one conditional UPDATE, so two requests that both passed the
+    # lookup above cannot both change the password.
+    if matched_otp_record:
+        claimed = await db.execute(
+            update(PasswordResetOTP)
+            .where(
+                PasswordResetOTP.id == matched_otp_record.id,
+                PasswordResetOTP.is_used == False,
+                PasswordResetOTP.invalidated_at.is_(None),
+            )
+            .values(is_used=True, used_at=now_utc, invalidated_at=now_utc)
+            .returning(PasswordResetOTP.id)
+        )
+    else:
+        claimed = await db.execute(
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.id == matched_token_record.id,
+                PasswordResetToken.invalidated_at.is_(None),
+            )
+            .values(invalidated_at=now_utc)
+            .returning(PasswordResetToken.id)
+        )
+    if claimed.scalar_one_or_none() is None:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The password reset token is invalid, expired, or has already been used.",
+        )
+    await db.commit()
+
     # 3. Fetch user and update password
     user_query = await db.execute(
         select(User).where(User.id == target_user_id)
@@ -1098,6 +1235,13 @@ async def reset_password(
     if matched_token_record:
         matched_token_record.invalidated_at = now_utc
 
+    # Invalidate every emailed reset link for this user too
+    await db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.invalidated_at.is_(None))
+        .values(invalidated_at=now_utc)
+    )
+
     # Invalidate all remaining OTPs for this email
     await db.execute(
         update(PasswordResetOTP)
@@ -1107,6 +1251,7 @@ async def reset_password(
 
     await db.commit()
     invalidate_session_cache(user_id=user.id)
+    forget_rotated_tokens(user.id)
 
     return PasswordResetResponse(
         success=True,

@@ -6,7 +6,8 @@ import uuid
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select, func, or_, cast, String, desc, asc
+from sqlalchemy import select, func, or_, cast, String, desc, asc, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -46,6 +47,7 @@ from app.schemas.project import (
     ProjectCommentListResponse,
 )
 from app.api.dependencies import get_optional_current_user, get_current_active_user
+from app.api.routes.applications import reject_null_required
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -105,10 +107,17 @@ async def _compute_project_facets(db: AsyncSession) -> ProjectFacets:
     return facets
 
 
+# First path segments of fixed routes under /api/projects; a slug equal to one of
+# these would be shadowed by that route and the project page could never load.
+RESERVED_PROJECT_SLUGS = {"facets", "bookmarks", "my", "images", "submit", "upload", "new"}
+
+
 def _generate_slug(title: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9\s-]", "", title).strip().lower()
-    slug = re.sub(r"[\s-]+", "-", cleaned).strip("-")
-    return slug or "project"
+    slug = re.sub(r"[\s-]+", "-", cleaned).strip("-") or "project"
+    if slug in RESERVED_PROJECT_SLUGS:
+        slug = f"{slug}-project"
+    return slug
 
 
 def _map_project_to_read(
@@ -594,7 +603,7 @@ async def toggle_project_bookmark(
         stmt = select(Project).where(Project.slug == identifier)
         project = (await db.execute(stmt)).scalar_one_or_none()
 
-    if not project:
+    if not project or not _can_view_project(project, current_user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Project '{identifier}' not found.",
@@ -619,7 +628,13 @@ async def toggle_project_bookmark(
         bookmarked = True
         message = "Project added to bookmarks."
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A second click already saved this bookmark; report the saved state.
+        await db.rollback()
+        bookmarked = True
+        message = "Project added to bookmarks."
     await db.refresh(project)
 
     return BookmarkToggleResponse(
@@ -877,9 +892,13 @@ async def get_project_by_slug(
             detail=f"Project with slug '{slug}' is not published.",
         )
 
-    # Increment view count
-    project.views_count += 1
-    await db.commit()
+    # Count a view once per request in SQL (no lost updates); owners viewing their own page do not count.
+    if not (current_user and current_user.id == project.owner_id):
+        await db.execute(
+            update(Project).where(Project.id == project.id).values(views_count=Project.views_count + 1)
+        )
+        await db.commit()
+        await db.refresh(project, ["views_count"])
 
     # Check bookmark status
     is_bookmarked = False
@@ -1099,6 +1118,7 @@ async def update_project(
             )
 
     update_dict = payload.model_dump(exclude_unset=True)
+    reject_null_required(Project, update_dict)
 
     # Reviewer notes belong to moderators; owners must not write them.
     if current_user.role != UserRole.ADMIN:
@@ -1132,6 +1152,15 @@ async def update_project(
 
     for field, val in update_dict.items():
         setattr(project, field, val)
+
+    # An owner's change to a live project goes back through review before it is public again.
+    if (
+        current_user.role != UserRole.ADMIN
+        and project.status == "Published"
+        and (update_dict or "screenshots" in payload.model_fields_set or "contributors" in payload.model_fields_set)
+    ):
+        project.status = "Submitted"
+        project.published_at = None
 
     await db.commit()
 
