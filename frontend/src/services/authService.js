@@ -129,6 +129,11 @@ export const authService = {
     });
     return response.data;
   },
+
+  changePassword: async ({ current_password, new_password }) => {
+    const response = await api.post('/auth/change-password', { current_password, new_password });
+    return response.data;
+  },
 };
 
 export default authService;

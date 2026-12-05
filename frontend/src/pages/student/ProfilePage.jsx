@@ -28,6 +28,7 @@ import Textarea from '@/components/common/Textarea';
 import Badge from '@/components/common/Badge';
 import Skeleton from '@/components/common/Skeleton';
 import { normalizeProfileUrl } from '@/utils/profileLinks';
+import ChangePasswordCard from '@/components/auth/ChangePasswordCard';
 
 const POPULAR_SKILLS = [
   'React',
@@ -631,6 +632,10 @@ export default function ProfilePage() {
           </Button>
         </div>
       </form>
+
+      <div className="mt-6">
+        <ChangePasswordCard />
+      </div>
     </div>
   );
 }
