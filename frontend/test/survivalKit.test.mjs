@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { calculateAttendance } from '../src/utils/survivalKit.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -105,46 +106,21 @@ test('Both College Survival Kit pages exist and export default functions', () =>
   assert.match(fs.readFileSync(previewPath, 'utf-8'), /export default function/, 'PublicCollegeSurvivalKitPage must export default function');
 });
 
-// Helper implementing the attendance calculation logic for verification
+// Runs the real calculator math and rounds percentages like the UI does
 function calculateSemesterAttendance({ totalSemesterClasses, conductedClasses, attendedClasses, targetPercentage }) {
-  const totalPlanned = Math.max(0, parseInt(totalSemesterClasses, 10) || 0);
-  const conductedRaw = Math.max(0, parseInt(conductedClasses, 10) || 0);
-  const attendedRaw = Math.max(0, parseInt(attendedClasses, 10) || 0);
-  const target = Math.min(100, Math.max(1, parseInt(targetPercentage, 10) || 75));
-
-  const validTotal = totalPlanned;
-  const validConducted = Math.min(validTotal > 0 ? validTotal : Infinity, conductedRaw);
-  const validAttended = Math.min(validConducted, attendedRaw);
-
-  const currentPercentage = validConducted > 0 ? (validAttended / validConducted) * 100 : 0;
-  const classesMissed = Math.max(0, validConducted - validAttended);
-  const remainingClasses = Math.max(0, validTotal - validConducted);
-
-  const isAboveTarget = currentPercentage >= target;
-
-  let classesNeeded = 0;
-  if (!isAboveTarget) {
-    if (target < 100) {
-      const numerator = target * validConducted - 100 * validAttended;
-      const denominator = 100 - target;
-      classesNeeded = Math.max(0, Math.ceil(numerator / denominator));
-    } else {
-      classesNeeded = validConducted > validAttended ? Infinity : 0;
-    }
-  }
-
-  const isAchievable = isAboveTarget || classesNeeded <= remainingClasses;
-
-  const maxPossibleFinalAttendance =
-    validTotal > 0 ? ((validAttended + remainingClasses) / validTotal) * 100 : 0;
-
+  const r = calculateAttendance({
+    totalClasses: totalSemesterClasses,
+    conducted: conductedClasses,
+    attended: attendedClasses,
+    targetPct: targetPercentage,
+  });
   return {
-    currentPercentage: parseFloat(currentPercentage.toFixed(2)),
-    classesMissed,
-    remainingClasses,
-    recoveryClassesNeeded: classesNeeded,
-    isAchievable,
-    maxPossibleFinalAttendance: parseFloat(maxPossibleFinalAttendance.toFixed(2)),
+    currentPercentage: parseFloat(r.currentPercentage.toFixed(2)),
+    classesMissed: r.classesMissed,
+    remainingClasses: r.remainingClasses,
+    recoveryClassesNeeded: r.classesNeeded,
+    isAchievable: r.isAchievable,
+    maxPossibleFinalAttendance: parseFloat(r.maxPossibleFinalAttendance.toFixed(2)),
   };
 }
 

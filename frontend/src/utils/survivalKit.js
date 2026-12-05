@@ -44,3 +44,48 @@ export function finalExamMarksNeeded(targetPct, internalObtained, courseMax) {
   const exact = (targetPct * courseMax) / 100 - internalObtained;
   return Math.ceil(Math.round(exact * 1e6) / 1e6);
 }
+
+// Attendance for a semester: where you stand, how many classes you must attend in a row
+// to reach the target, and how many you can skip while staying above it.
+export function calculateAttendance({ totalClasses, conducted, attended, targetPct }) {
+  const total = Math.max(0, parseInt(totalClasses, 10) || 0);
+  const target = Math.min(100, Math.max(1, parseInt(targetPct, 10) || 75));
+  const validConducted = Math.min(total > 0 ? total : Infinity, Math.max(0, parseInt(conducted, 10) || 0));
+  const validAttended = Math.min(validConducted, Math.max(0, parseInt(attended, 10) || 0));
+
+  const currentPercentage = validConducted > 0 ? (validAttended / validConducted) * 100 : 0;
+  const classesMissed = Math.max(0, validConducted - validAttended);
+  const remainingClasses = Math.max(0, total - validConducted);
+  const isAboveTarget = currentPercentage >= target;
+
+  // (attended + x) / (conducted + x) = target / 100, solved for x
+  let classesNeeded = 0;
+  if (!isAboveTarget) {
+    classesNeeded =
+      target < 100
+        ? Math.max(0, Math.ceil((target * validConducted - 100 * validAttended) / (100 - target)))
+        : validConducted > validAttended
+          ? Infinity // 100% is out of reach once a class is missed
+          : 0;
+  }
+
+  // attended / (conducted + x) = target / 100, solved for x, capped to the classes left
+  const safeBunks = isAboveTarget
+    ? Math.min(Math.max(0, Math.floor((100 * validAttended - target * validConducted) / target)), remainingClasses)
+    : 0;
+
+  return {
+    target,
+    validTotal: total,
+    validConducted,
+    validAttended,
+    currentPercentage,
+    classesMissed,
+    remainingClasses,
+    isAboveTarget,
+    classesNeeded,
+    safeBunks,
+    isAchievable: isAboveTarget || classesNeeded <= remainingClasses,
+    maxPossibleFinalAttendance: total > 0 ? ((validAttended + remainingClasses) / total) * 100 : 0,
+  };
+}

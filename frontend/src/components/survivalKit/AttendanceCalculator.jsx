@@ -14,6 +14,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { Button, Card, Badge } from '@/components/common';
+import { calculateAttendance } from '@/utils/survivalKit';
 
 export default function AttendanceCalculator() {
   // Input states: Total semester classes, conducted so far, attended so far, target percentage
@@ -27,11 +28,10 @@ export default function AttendanceCalculator() {
   const attendedClassesInputId = useId();
   const targetPercentageInputId = useId();
 
-  // Parsing & Non-negative whole number validation
+  // Raw inputs, kept for the validation messages below
   const totalPlanned = Math.max(0, parseInt(totalSemesterClasses, 10) || 0);
   const conductedRaw = Math.max(0, parseInt(conductedClasses, 10) || 0);
   const attendedRaw = Math.max(0, parseInt(attendedClasses, 10) || 0);
-  const target = Math.min(100, Math.max(1, parseInt(targetPercentage, 10) || 75));
 
   // Validation checks
   const isNegativeInput =
@@ -41,54 +41,25 @@ export default function AttendanceCalculator() {
   const isAttendedExceedingConducted = conductedRaw > 0 && attendedRaw > conductedRaw;
   const isConductedExceedingTotal = totalPlanned > 0 && conductedRaw > totalPlanned;
 
-  // Normalized values for safe calculation (avoids negative values or division errors)
-  const validTotal = totalPlanned;
-  const validConducted = Math.min(validTotal > 0 ? validTotal : Infinity, conductedRaw);
-  const validAttended = Math.min(validConducted, attendedRaw);
-
-  // Section 2: Current attendance calculations
-  // Current Attendance = (Classes Attended / Classes Conducted) * 100
-  const currentPercentage = validConducted > 0 ? (validAttended / validConducted) * 100 : 0;
-  // Classes Missed = Classes Conducted - Classes Attended
-  const classesMissed = Math.max(0, validConducted - validAttended);
-  // Remaining Classes = Total Semester Classes - Classes Conducted
-  const remainingClasses = Math.max(0, validTotal - validConducted);
-
-  const isAboveTarget = currentPercentage >= target;
-
-  // Section 3: Recovery calculation
-  // (Attended Classes + x) / (Conducted Classes + x) * 100 = Target Percentage
-  // x = ceil((Target * Conducted - 100 * Attended) / (100 - Target))
-  let classesNeeded = 0;
-  if (!isAboveTarget) {
-    if (target < 100) {
-      const numerator = target * validConducted - 100 * validAttended;
-      const denominator = 100 - target;
-      classesNeeded = Math.max(0, Math.ceil(numerator / denominator));
-    } else {
-      // 100% target is impossible once any class is missed
-      classesNeeded = validConducted > validAttended ? Infinity : 0;
-    }
-  }
-
-  // Safe buffer if above target: (100 * Attended - Target * Conducted) / Target
-  // Safe leave buffer is capped to remainingClasses to prevent misleading results exceeding the semester
-  let safeBunks = 0;
-  if (isAboveTarget && target > 0) {
-    const numerator = 100 * validAttended - target * validConducted;
-    const theoreticalBunks = Math.max(0, Math.floor(numerator / target));
-    safeBunks = Math.min(theoreticalBunks, remainingClasses);
-  }
-
-  // Section 4: Feasibility check
-  const isAchievable = isAboveTarget || classesNeeded <= remainingClasses;
-
-  // Maximum possible final attendance if all remaining classes are attended:
-  // ((Attended + Remaining) / Total Semester Classes) * 100
-  const maxPossibleFinalAttendance =
-    validTotal > 0
-      ? ((validAttended + remainingClasses) / validTotal) * 100
-      : 0;
+  const {
+    target,
+    validTotal,
+    validConducted,
+    validAttended,
+    currentPercentage,
+    classesMissed,
+    remainingClasses,
+    isAboveTarget,
+    classesNeeded,
+    safeBunks,
+    isAchievable,
+    maxPossibleFinalAttendance,
+  } = calculateAttendance({
+    totalClasses: totalSemesterClasses,
+    conducted: conductedClasses,
+    attended: attendedClasses,
+    targetPct: targetPercentage,
+  });
 
   // Quick Daily Action Handlers
   const handleAttendedToday = () => {

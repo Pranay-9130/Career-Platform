@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { estimateNewRegimeTax, finalExamMarksNeeded } from '../src/utils/survivalKit.js';
+import { calculateAttendance, estimateNewRegimeTax, finalExamMarksNeeded } from '../src/utils/survivalKit.js';
 
 test('no tax up to 12 L taxable income under the 87A rebate', () => {
   assert.equal(estimateNewRegimeTax(0), 0);
@@ -41,4 +41,17 @@ test('final exam marks needed has no float off-by-one', () => {
 test('final exam marks needed rounds real fractions up', () => {
   assert.equal(finalExamMarksNeeded(75, 30, 99), 45); // 74.25 - 30 = 44.25
   assert.equal(finalExamMarksNeeded(40, 50, 100), -10);
+});
+
+test('attendance leave buffer is capped to the classes left', () => {
+  // 45 of 50 is 90%; staying at 75% allows floor((4500 - 3750) / 75) = 10 skips, but only 5 classes remain
+  const r = calculateAttendance({ totalClasses: 55, conducted: 50, attended: 45, targetPct: 75 });
+  assert.equal(r.isAboveTarget, true);
+  assert.equal(r.safeBunks, 5);
+  assert.equal(calculateAttendance({ totalClasses: 100, conducted: 50, attended: 45, targetPct: 75 }).safeBunks, 10);
+});
+
+test('a 100% attendance target is out of reach after one missed class', () => {
+  assert.equal(calculateAttendance({ totalClasses: 60, conducted: 10, attended: 9, targetPct: 100 }).classesNeeded, Infinity);
+  assert.equal(calculateAttendance({ totalClasses: 60, conducted: 0, attended: 0, targetPct: 100 }).classesNeeded, 0);
 });
