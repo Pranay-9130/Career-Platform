@@ -28,6 +28,7 @@ from app.core.security import (
     decode_token,
 )
 from app.models.user import User, UserRole
+from app.schemas.token import TokenPayload
 from app.models.password_reset import PasswordResetToken, PasswordResetOTP
 from app.utils.otp import generate_secure_otp, hash_otp, verify_otp_hash
 from app.models.auth_session import AuthSession
@@ -46,6 +47,7 @@ from app.schemas.password_reset import (
     VerifyResetTokenRequest,
     ResetPasswordRequest,
     PasswordResetResponse,
+    ChangePasswordRequest,
 )
 from app.services.email_service import EmailService
 from app.api.dependencies.auth import (
@@ -54,6 +56,7 @@ from app.api.dependencies.auth import (
     require_roles,
     register_active_session,
     invalidate_session_cache,
+    get_token_payload,
 )
 from app.core.rate_limiter import (
     account_rate_limiter,
@@ -1270,6 +1273,48 @@ async def reset_password(
         success=True,
         message="Your password has been reset successfully!",
     )
+
+
+@router.post(
+    "/change-password",
+    response_model=PasswordResetResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Change password while signed in",
+    dependencies=[Depends(login_rate_limiter), Depends(validate_session_origin)],
+)
+async def change_password(
+    req: ChangePasswordRequest,
+    current_user: User = Depends(get_current_active_user),
+    token: TokenPayload = Depends(get_token_payload),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Checks the current password, stores the new one and signs out every other session.
+    The session making the request stays signed in.
+    """
+    account_key = current_user.email.strip().lower()
+    account_failure_limiter.peek_key(account_key)
+    matches = await run_in_threadpool(verify_password, req.current_password, current_user.hashed_password)
+    if not matches:
+        account_failure_limiter.record_key(account_key)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect.")
+
+    current_user.hashed_password = await run_in_threadpool(get_password_hash, req.new_password)
+    others = [AuthSession.user_id == current_user.id, AuthSession.invalidated_at.is_(None)]
+    if token.sid:
+        try:
+            others.append(AuthSession.id != uuid.UUID(token.sid))
+        except ValueError:
+            pass
+    await db.execute(update(AuthSession).where(*others).values(invalidated_at=datetime.now(timezone.utc)))
+    await db.commit()
+
+    invalidate_session_cache(user_id=current_user.id)
+    forget_rotated_tokens(current_user.id)
+    if token.sid:
+        register_active_session(token.sid, current_user.id)
+
+    return PasswordResetResponse(success=True, message="Your password has been changed.")
 
 
 @router.get("/me", response_model=UserRead, status_code=status.HTTP_200_OK)

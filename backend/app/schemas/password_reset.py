@@ -64,3 +64,14 @@ class ResetPasswordRequest(BaseModel):
 class PasswordResetResponse(BaseModel):
     success: bool = True
     message: str
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128, description="New account password (min 8 characters)")
+
+    @model_validator(mode="after")
+    def new_password_differs(self):
+        if self.new_password == self.current_password:
+            raise ValueError("New password must be different from the current one.")
+        return self
