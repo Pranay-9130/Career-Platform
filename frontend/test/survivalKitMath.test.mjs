@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { estimateNewRegimeTax } from '../src/utils/survivalKit.js';
+import { estimateNewRegimeTax, finalExamMarksNeeded } from '../src/utils/survivalKit.js';
 
 test('no tax up to 12 L taxable income under the 87A rebate', () => {
   assert.equal(estimateNewRegimeTax(0), 0);
@@ -29,4 +29,16 @@ test('surcharge applies above 50 L', () => {
 test('bad input is treated as zero income', () => {
   assert.equal(estimateNewRegimeTax(undefined), 0);
   assert.equal(estimateNewRegimeTax(-5), 0);
+});
+
+test('final exam marks needed has no float off-by-one', () => {
+  // 55% of 100 is 55.00000000000001 when computed as (55 / 100) * 100
+  assert.equal(finalExamMarksNeeded(55, 20, 100), 35);
+  assert.equal(finalExamMarksNeeded(68, 30, 75), 21);
+  assert.equal(finalExamMarksNeeded(14, 0, 50), 7);
+});
+
+test('final exam marks needed rounds real fractions up', () => {
+  assert.equal(finalExamMarksNeeded(75, 30, 99), 45); // 74.25 - 30 = 44.25
+  assert.equal(finalExamMarksNeeded(40, 50, 100), -10);
 });

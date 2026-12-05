@@ -37,3 +37,10 @@ export function estimateNewRegimeTax(taxableIncome) {
   tax += tax * surchargeRate(income);
   return Math.round(tax * (1 + CESS_RATE));
 }
+
+// Marks still needed in the final exam to reach targetPct of the course total.
+// Multiplying before dividing and trimming float noise keeps 55% of 100 at 55, not 55.00000000000001.
+export function finalExamMarksNeeded(targetPct, internalObtained, courseMax) {
+  const exact = (targetPct * courseMax) / 100 - internalObtained;
+  return Math.ceil(Math.round(exact * 1e6) / 1e6);
+}

@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Button, Card, Badge } from '@/components/common';
+import { finalExamMarksNeeded } from '@/utils/survivalKit';
 
 export default function MarksCalculator() {
   const [activeTab, setActiveTab] = useState('single'); // 'single', 'multi', 'target'
@@ -183,8 +184,8 @@ export default function MarksCalculator() {
   const validTgtPct = Math.min(100, Math.max(1, isNaN(tgtPct) ? 80 : tgtPct));
 
   const totalCourseMax = validIntMx + validExtMx;
-  const totalMarksNeeded = (validTgtPct / 100) * totalCourseMax;
-  const externalMarksNeeded = Math.ceil(totalMarksNeeded - validIntObt);
+  const totalMarksNeeded = (validTgtPct * totalCourseMax) / 100;
+  const externalMarksNeeded = finalExamMarksNeeded(validTgtPct, validIntObt, totalCourseMax);
   const isTargetAchievable =
     !targetValidationError && externalMarksNeeded <= validExtMx;
   const externalNeededPct =
