@@ -11,6 +11,7 @@ import {
   PieChart,
 } from 'lucide-react';
 import { Button, Card, Badge } from '@/components/common';
+import { estimateNewRegimeTax } from '@/utils/survivalKit';
 
 export default function SalaryCalculator() {
   const [annualCtc, setAnnualCtc] = useState(800000); // 8 LPA default
@@ -50,18 +51,8 @@ export default function SalaryCalculator() {
   const standardDeduction = 75000;
   const taxableIncome = Math.max(0, annualGrossSalary + annualVariablePay - standardDeduction);
 
-  let annualTds = 0;
-  if (taxableIncome > 1200000) {
-    annualTds = 60000 + (taxableIncome - 1200000) * 0.20;
-  } else if (taxableIncome > 800000) {
-    annualTds = 20000 + (taxableIncome - 800000) * 0.10;
-  } else if (taxableIncome > 400000) {
-    annualTds = (taxableIncome - 400000) * 0.05;
-  }
-  // Section 87A rebate for taxable income <= 7.75 Lakhs in New Regime (zero tax)
-  if (annualGrossSalary + annualVariablePay <= 775000) {
-    annualTds = 0;
-  }
+  // Slabs, the 12 L rebate with marginal relief, surcharge and 4% cess
+  const annualTds = estimateNewRegimeTax(taxableIncome);
   const monthlyTds = annualTds / 12;
 
   // 7. Net In-Hand Monthly Take-Home Salary
