@@ -936,7 +936,7 @@ class CareerDiscoveryService:
             {
                 "stage_id": 6,
                 "title": "Targeted Job & Internship Applications",
-                "description": f"Apply to verified openings matching your profile, graduation timeline, and technical skills.",
+                "description": "Apply to verified openings matching your profile, graduation timeline, and technical skills.",
                 "action_label": "Explore Matched Jobs",
                 "target_route": "/jobs",
                 "status": "pending",

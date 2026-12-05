@@ -2,7 +2,7 @@ import io
 from typing import Dict, Any
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import (
     SimpleDocTemplate,
     Paragraph,
@@ -131,8 +131,6 @@ def generate_resume_pdf(resume_data: Dict[str, Any]) -> bytes:
     else:  # classic-tech
         accent_color = colors.HexColor("#0f172a")
         divider_color = colors.HexColor("#334155")
-
-    styles = getSampleStyleSheet()
 
     # Name Title Style
     name_size = 18 if not is_compact else 16

@@ -287,7 +287,7 @@ def _rule_based_analysis(resume_text: str, job_description: str) -> Dict[str, An
     overall_score = int(round(
         (skills_score * 0.45) +
         (exp_score * 0.30) +
-        (education_score := edu_score * 0.15) +
+        (edu_score * 0.15) +
         (formatting_score * 0.10)
     ))
     overall_score = max(10, min(100, overall_score))

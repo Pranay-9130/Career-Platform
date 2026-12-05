@@ -1753,9 +1753,9 @@ async def generate_skill_recommendations(
         if user_record is None:
             reason = f"Not on your profile yet. {reason}"
         elif status == SkillStatus.LEARNING.value:
-            reason = f"In progress: Continue advancing from practice exercises to flagship projects."
+            reason = "In progress: Continue advancing from practice exercises to flagship projects."
         elif status == SkillStatus.PRACTICED.value:
-            reason = f"Practiced: Apply in a showcase project to reach verified completion."
+            reason = "Practiced: Apply in a showcase project to reach verified completion."
 
         # Decorate resources with student progress
         raw_resources = skill.get("resources", [])
@@ -2158,18 +2158,18 @@ async def chat_with_ai_mentor(
         )
         followups = [
             "What features make a portfolio project stand out to hiring managers?",
-            f"How do I submit this project for platform verification in My Projects?",
+            "How do I submit this project for platform verification in My Projects?",
             f"What are the best testing frameworks to use for {target_role}?",
         ]
     elif any(k in q_lower for k in ["readiness", "score", "stage", "criteria", "boost"]):
         reply = (
-            f"Career Readiness tracks your holistic preparation across 5 transparent criteria totalling 100 points:\n\n"
-            f"1. **Profile Foundation (20%)**: Complete headline, bio, academic background, and social links.\n"
-            f"2. **Resume & ATS (20%)**: Create a structured ATS resume and run an ATS match scan.\n"
-            f"3. **Skills & Roadmap (20%)**: Select target role, confirm at least 3 skills, and maintain active roadmap progress.\n"
-            f"4. **Practical Projects (25%)**: Build, submit, and verify software projects with source code repositories.\n"
-            f"5. **Applications & Outreach (15%)**: Submit internship or job applications to connect with employers.\n\n"
-            f"Click **Boost Score** on your dashboard anytime to jump straight to your highest-impact incomplete task!"
+            "Career Readiness tracks your holistic preparation across 5 transparent criteria totalling 100 points:\n\n"
+            "1. **Profile Foundation (20%)**: Complete headline, bio, academic background, and social links.\n"
+            "2. **Resume & ATS (20%)**: Create a structured ATS resume and run an ATS match scan.\n"
+            "3. **Skills & Roadmap (20%)**: Select target role, confirm at least 3 skills, and maintain active roadmap progress.\n"
+            "4. **Practical Projects (25%)**: Build, submit, and verify software projects with source code repositories.\n"
+            "5. **Applications & Outreach (15%)**: Submit internship or job applications to connect with employers.\n\n"
+            "Click **Boost Score** on your dashboard anytime to jump straight to your highest-impact incomplete task!"
         )
         followups = [
             "Which criteria can I complete today to boost my score the fastest?",
