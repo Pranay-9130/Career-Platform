@@ -226,3 +226,36 @@ async def test_moderate_nonexistent_project_returns_404(client):
         json={"action": "approve"},
     )
     assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_moderation_email_failure_is_logged_not_fatal(client, db_session, monkeypatch, caplog):
+    """A mail provider outage must not block moderation, but it must leave a trace."""
+    from app.services.email_service import EmailService
+
+    async def broken_send(**kwargs):
+        raise RuntimeError("mail provider down")
+
+    monkeypatch.setattr(EmailService, "send_project_moderation_email", broken_send)
+    app.dependency_overrides[get_current_active_user] = lambda: admin_user
+
+    db_session.add(student_user)
+    project = Project(
+        owner_id=student_user.id,
+        title="Email Outage Project",
+        slug="email-outage-project",
+        short_description="Submitted while the mail provider is down",
+        status="Submitted",
+    )
+    db_session.add(project)
+    await db_session.commit()
+
+    with caplog.at_level("WARNING", logger="app.api.routes.admin"):
+        resp = await client.post(
+            f"/api/admin/projects/{project.id}/moderate",
+            json={"action": "approve", "reviewer_notes": "Approved."},
+        )
+
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "Published"
+    assert any("Moderation email for project" in r.getMessage() for r in caplog.records)

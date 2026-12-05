@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
@@ -29,6 +30,8 @@ from app.api.dependencies.auth import require_role, get_current_active_user
 from app.api.routes.projects import _map_project_to_detail_read
 from app.services.email_service import EmailService
 from app.api.routes.resumes import AVAILABLE_TEMPLATES
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["Admin Moderation"])
 
@@ -230,8 +233,8 @@ async def moderate_project(
                 action=action,
                 reviewer_notes=refreshed.reviewer_notes or "",
             )
-        except Exception as exc:
-            pass
+        except Exception:
+            logger.warning("Moderation email for project %s failed", refreshed.id, exc_info=True)
 
     return _map_project_to_detail_read(refreshed, is_bookmarked=False)
 
@@ -581,7 +584,7 @@ async def persist_templates_catalog(db: AsyncSession, owner_id: Any = None):
                 ))
             await db.commit()
     except Exception:
-        pass
+        logger.warning("Could not save the template catalog", exc_info=True)
 
 
 DEFAULT_EXCLUDED_TEMPLATE_IDS = {
@@ -618,7 +621,7 @@ async def ensure_templates_catalog_loaded(db: AsyncSession):
                 if t.get("id") not in DEFAULT_EXCLUDED_TEMPLATE_IDS
             ])
     except Exception:
-        pass
+        logger.warning("Could not load the saved template catalog", exc_info=True)
 
 
 @router.get(
@@ -853,7 +856,7 @@ async def upload_template_file(
         disk_dir.mkdir(parents=True, exist_ok=True)
         (disk_dir / Path(storage_key).name).write_bytes(content)
     except Exception:
-        pass
+        logger.warning("Could not cache the template file on disk", exc_info=True)
 
     media_types = {
         ".pdf": "application/pdf",
@@ -937,7 +940,7 @@ async def direct_upload_template(
         disk_dir.mkdir(parents=True, exist_ok=True)
         (disk_dir / Path(storage_key).name).write_bytes(content)
     except Exception:
-        pass
+        logger.warning("Could not cache the template file on disk", exc_info=True)
 
     # 3. Derive clean title and attributes
     raw_stem = Path(raw_filename).stem
