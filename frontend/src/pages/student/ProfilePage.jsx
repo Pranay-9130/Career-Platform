@@ -29,6 +29,7 @@ import Badge from '@/components/common/Badge';
 import Skeleton from '@/components/common/Skeleton';
 import { normalizeProfileUrl } from '@/utils/profileLinks';
 import ChangePasswordCard from '@/components/auth/ChangePasswordCard';
+import DeleteAccountCard from '@/components/auth/DeleteAccountCard';
 
 const POPULAR_SKILLS = [
   'React',
@@ -635,6 +636,10 @@ export default function ProfilePage() {
 
       <div className="mt-6">
         <ChangePasswordCard />
+      </div>
+
+      <div className="mt-6">
+        <DeleteAccountCard />
       </div>
     </div>
   );

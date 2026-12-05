@@ -25,9 +25,15 @@ import { FilePenLine } from 'lucide-react';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import { prefetchOnIdle } from '@/utils/prefetch';
 import { studentPageImports, publicPageImports } from '@/routes/pageImports';
+import Alert from '@/components/common/Alert';
+import { clearDeletionCancelled, peekDeletionCancelled } from '@/utils/accountDeletion';
 
 export default function StudentLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [deletionCancelled, setDeletionCancelled] = useState(() => peekDeletionCancelled());
+  useEffect(() => {
+    if (deletionCancelled) clearDeletionCancelled();
+  }, [deletionCancelled]);
   const [counts, setCounts] = useState({ projects: null, applications: null, saved: null });
   const location = useLocation();
   const { user } = useAuth();
@@ -403,6 +409,16 @@ export default function StudentLayout() {
           tabIndex="-1"
           className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto outline-none"
         >
+          {deletionCancelled && (
+            <Alert
+              variant="success"
+              title="Your account will not be deleted"
+              onClose={() => setDeletionCancelled(false)}
+              className="max-w-6xl mx-auto mb-6"
+            >
+              You signed in during the 30-day period, so the deletion request is cancelled.
+            </Alert>
+          )}
           <Suspense key={location.pathname} fallback={<PageSkeleton />}>
             <Outlet context={{ refreshSidebarCounts: fetchCounts }} />
           </Suspense>

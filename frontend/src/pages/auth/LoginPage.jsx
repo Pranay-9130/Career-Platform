@@ -18,6 +18,7 @@ import { dashboardService } from '@/services/dashboardService';
 import { adminService } from '@/services/adminService';
 import api from '@/services/api';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
+import { clearDeletionScheduled, markDeletionCancelled, peekDeletionScheduled } from '@/utils/accountDeletion';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -35,6 +36,11 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const showSlowHint = useSlowHint(isSubmitting);
   const [loginError, setLoginError] = useState(null);
+  const [deletionNotice] = useState(() => peekDeletionScheduled());
+  useEffect(() => {
+    if (deletionNotice) clearDeletionScheduled();
+  }, [deletionNotice]);
+  const notice = location.state?.message || deletionNotice;
   const submissionInFlight = useRef(false);
 
   const [hasExistingSession, setHasExistingSession] = useState(() => isAuthenticated);
@@ -129,6 +135,7 @@ export default function LoginPage() {
   };
 
   const finishSignIn = (response) => {
+    if (response.deletion_cancelled) markDeletionCancelled();
     const targetPath = getDestination(response.user);
     const isAdmin = response.user.role === 'ADMIN';
     if (targetPath === getDashboardPath(response.user)) {
@@ -239,10 +246,10 @@ export default function LoginPage() {
             </div>
           )}
 
-          {location.state?.message && !isAuthenticated && (
+          {notice && !isAuthenticated && (
             <div className="mb-6 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center gap-2.5">
               <Lock className="w-4 h-4 text-brand-primary shrink-0" />
-              <span>{location.state.message}</span>
+              <span>{notice}</span>
             </div>
           )}
 

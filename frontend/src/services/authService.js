@@ -134,6 +134,12 @@ export const authService = {
     const response = await api.post('/auth/change-password', { current_password, new_password });
     return response.data;
   },
+
+  // Body is { password } or, for accounts made with Google, { confirm_email }.
+  deleteAccount: async (confirmation) => {
+    const response = await api.post('/auth/delete-account', confirmation);
+    return response.data;
+  },
 };
 
 export default authService;

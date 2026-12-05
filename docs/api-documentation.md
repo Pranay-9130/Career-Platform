@@ -60,6 +60,7 @@
 | `POST` | `/api/auth/verify-reset-token` | Public | Check a reset link token (15 minutes) before showing the new password form |
 | `POST` | `/api/auth/reset-password` | Public | Set a new password with the reset token; signs out every session |
 | `POST` | `/api/auth/change-password` | Signed in | Body `current_password`, `new_password` (8 to 128 chars, must differ). `400` if the current password is wrong, `429` after repeated wrong guesses. Signs out every other session; this one stays signed in |
+| `POST` | `/api/auth/delete-account` | Signed in (not admin) | Body `password`, or `confirm_email` for accounts made with Google. Signs out every session and schedules deletion 30 days later (`purge_after`). `400` on a wrong password, `403` for admins. Signing in before then cancels it and the login response has `deletion_cancelled: true` |
 | `GET` | `/api/auth/me` | Signed in | The signed-in user |
 | `POST` | `/api/auth/refresh` | Refresh cookie | Rotate the HttpOnly refresh cookie and issue a new access token |
 | `POST` | `/api/auth/logout` | Browser session | Clear the HttpOnly refresh cookie |

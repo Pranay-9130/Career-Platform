@@ -147,7 +147,7 @@ export default function PrivacyPage() {
             <li><strong>Access & Update:</strong> You can review and edit your personal details, external profile URLs, and skills at any time from your Profile settings.</li>
             <li><strong>Delete Resumes & Projects:</strong> You may delete uploaded resumes or draft projects directly from your dashboard.</li>
             <li><strong>Public Visibility:</strong> You choose what information appears on your public portfolio (<code>/u/:username</code>). Empty profile fields are never displayed.</li>
-            <li><strong>Account Deletion:</strong> You may request complete erasure of your account and associated records by submitting a request to our support team.</li>
+            <li><strong>Account Deletion:</strong> You can delete your account from your Profile page. It is deleted 30 days later, and signing in before then cancels the request. We then remove your profile, portfolio, resumes, skills, saved items and your own projects. Projects that list other contributors stay up for them, credited to a deleted user, and your comments stay under that name. Job application history is kept without your notes, for placement statistics.</li>
           </ul>
         </div>
       ),
