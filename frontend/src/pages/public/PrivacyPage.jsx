@@ -15,7 +15,7 @@ import { Button, Badge, Breadcrumbs } from '@/components/common';
 import SEO from '@/components/common/SEO';
 
 export default function PrivacyPage() {
-  const lastUpdated = 'November 22, 2026';
+  const lastUpdated = 'December 5, 2026';
 
   const sections = [
     {
@@ -128,9 +128,9 @@ export default function PrivacyPage() {
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
           <p>We implement enterprise-grade technical safeguards to protect student data:</p>
           <ul className="list-disc list-inside space-y-1.5 pl-2">
-            <li><strong>Password & OTP Hashing:</strong> Passwords and one-time password (OTP) codes are hashed using industry-standard bcrypt before storage. Raw unhashed OTPs are never stored in the database.</li>
+            <li><strong>Password & OTP Hashing:</strong> Passwords are hashed with bcrypt and one-time password (OTP) codes with keyed HMAC-SHA256 before storage. Raw passwords and OTPs are never stored in the database.</li>
             <li><strong>Encryption in Transit:</strong> All web traffic and API calls are strictly encrypted over HTTPS using modern TLS 1.3/1.2 protocols.</li>
-            <li><strong>Single-Use Tokens:</strong> Password reset tokens are short-lived (5-minute expiry) and invalidated immediately after use.</li>
+            <li><strong>Single-Use Codes:</strong> Password reset codes expire after 5 minutes and reset links after 15 minutes. Each one works only once.</li>
             <li><strong>Rate Limiting:</strong> Authentication endpoints are rate-limited to prevent brute-force attacks on student accounts.</li>
           </ul>
         </div>

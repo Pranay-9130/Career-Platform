@@ -47,3 +47,10 @@ test('RegisterPage.jsx links to /terms and /privacy in new tab', () => {
   assert.match(regSrc, /target="_blank"/, 'RegisterPage legal links must open in a new tab');
   assert.match(regSrc, /rel="noopener noreferrer"/, 'RegisterPage legal links must declare rel="noopener noreferrer"');
 });
+
+test('PrivacyPage describes OTP hashing and reset expiry as the backend does', () => {
+  const privacySrc = fs.readFileSync(path.join(projectRoot, 'src', 'pages', 'public', 'PrivacyPage.jsx'), 'utf-8');
+  assert.match(privacySrc, /HMAC-SHA256/, 'OTPs are hashed with HMAC-SHA256 (backend/app/utils/otp.py)');
+  assert.doesNotMatch(privacySrc, /OTP\) codes are hashed using industry-standard bcrypt/);
+  assert.match(privacySrc, /reset links after 15 minutes/);
+});
