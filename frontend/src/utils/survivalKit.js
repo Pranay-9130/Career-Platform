@@ -89,3 +89,27 @@ export function calculateAttendance({ totalClasses, conducted, attended, targetP
     maxPossibleFinalAttendance: total > 0 ? ((validAttended + remainingClasses) / total) * 100 : 0,
   };
 }
+
+// Average SGPA needed in the remaining semesters to finish at targetCgpa.
+// Assumes every semester carries equal credits.
+export function planCgpaTarget({ currentCgpa, completedSems, totalSems, targetCgpa }) {
+  const current = Math.min(10, Math.max(0, parseFloat(currentCgpa) || 0));
+  const completed = Math.max(1, parseInt(completedSems, 10) || 1);
+  const total = Math.max(completed + 1, parseInt(totalSems, 10) || 8);
+  const target = Math.min(10, Math.max(0, parseFloat(targetCgpa) || 0));
+  const remainingSems = total - completed;
+
+  // Trim float noise so an exact 10.0 is not reported as out of reach
+  const raw = Math.round(((target * total - current * completed) / remainingSems) * 1e9) / 1e9;
+  return {
+    current,
+    completed,
+    total,
+    target,
+    remainingSems,
+    requiredSgpa: Math.max(0, raw),
+    alreadySecured: raw <= 0,
+    isAchievable: raw <= 10,
+    maxAchievableCgpa: (current * completed + 10 * remainingSems) / total,
+  };
+}

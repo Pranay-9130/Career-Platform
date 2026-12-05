@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { calculateAttendance, estimateNewRegimeTax, finalExamMarksNeeded } from '../src/utils/survivalKit.js';
+import { calculateAttendance, estimateNewRegimeTax, finalExamMarksNeeded, planCgpaTarget } from '../src/utils/survivalKit.js';
 
 test('no tax up to 12 L taxable income under the 87A rebate', () => {
   assert.equal(estimateNewRegimeTax(0), 0);
@@ -54,4 +54,32 @@ test('attendance leave buffer is capped to the classes left', () => {
 test('a 100% attendance target is out of reach after one missed class', () => {
   assert.equal(calculateAttendance({ totalClasses: 60, conducted: 10, attended: 9, targetPct: 100 }).classesNeeded, Infinity);
   assert.equal(calculateAttendance({ totalClasses: 60, conducted: 0, attended: 0, targetPct: 100 }).classesNeeded, 0);
+});
+
+test('CGPA planner gives the average SGPA needed', () => {
+  // (8 * 8 - 7 * 4) / 4 = 9
+  const r = planCgpaTarget({ currentCgpa: 7, completedSems: 4, totalSems: 8, targetCgpa: 8 });
+  assert.equal(r.requiredSgpa, 9);
+  assert.equal(r.isAchievable, true);
+  assert.equal(r.alreadySecured, false);
+});
+
+test('CGPA planner treats an exact 10.0 requirement as achievable', () => {
+  // (9.5 * 8 - 9 * 4) / 4 = 10, which floats can turn into 10.000000000000002
+  const r = planCgpaTarget({ currentCgpa: 9, completedSems: 4, totalSems: 8, targetCgpa: 9.5 });
+  assert.equal(r.requiredSgpa, 10);
+  assert.equal(r.isAchievable, true);
+});
+
+test('CGPA planner says a target below the current CGPA is already secured', () => {
+  const r = planCgpaTarget({ currentCgpa: 9, completedSems: 6, totalSems: 8, targetCgpa: 6 });
+  assert.equal(r.alreadySecured, true);
+  assert.equal(r.isAchievable, true);
+  assert.equal(r.requiredSgpa, 0);
+});
+
+test('CGPA planner reports the best reachable CGPA when the target is too high', () => {
+  const r = planCgpaTarget({ currentCgpa: 6, completedSems: 6, totalSems: 8, targetCgpa: 9 });
+  assert.equal(r.isAchievable, false);
+  assert.equal(r.maxAchievableCgpa, 7);
 });

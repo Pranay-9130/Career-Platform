@@ -12,6 +12,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { Button, Card, Badge } from '@/components/common';
+import { planCgpaTarget } from '@/utils/survivalKit';
 
 const GRADE_POINTS = [
   { grade: 'O (Outstanding)', point: 10 },
@@ -63,20 +64,14 @@ export default function CgpaCalculator() {
   };
 
   // Target Planner Calculations
-  const curGpa = Math.min(10, Math.max(0, parseFloat(currentCgpa) || 0));
-  const compSems = Math.max(1, parseInt(completedSems, 10) || 1);
-  const totSems = Math.max(compSems + 1, parseInt(totalSems, 10) || 8);
-  const tgtGpa = Math.min(10, Math.max(0, parseFloat(targetCgpa) || 0));
-
-  const remainingSems = totSems - compSems;
-  // (curGpa * compSems + reqSgpa * remainingSems) / totSems = tgtGpa
-  // reqSgpa * remainingSems = tgtGpa * totSems - curGpa * compSems
-  const requiredSgpa =
-    remainingSems > 0
-      ? (tgtGpa * totSems - curGpa * compSems) / remainingSems
-      : 0;
-
-  const isTargetAchievable = requiredSgpa <= 10 && requiredSgpa >= 0;
+  const {
+    target: tgtGpa,
+    remainingSems,
+    requiredSgpa,
+    alreadySecured,
+    isAchievable: isTargetAchievable,
+    maxAchievableCgpa,
+  } = planCgpaTarget({ currentCgpa, completedSems, totalSems, targetCgpa });
 
   const handleAddCourse = () => {
     const nextId = courses.length > 0 ? Math.max(...courses.map((c) => c.id)) + 1 : 1;
@@ -403,8 +398,14 @@ export default function CgpaCalculator() {
                   <div className="flex items-start gap-2.5 text-emerald-800">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
                     <span>
-                      To achieve your target of <strong>{tgtGpa} CGPA</strong>, you must score an average of at least{' '}
-                      <strong>{requiredSgpa.toFixed(2)} SGPA</strong> in each of your upcoming {remainingSems} semesters.
+                      {alreadySecured ? (
+                        <>Your current CGPA already keeps you at or above <strong>{tgtGpa} CGPA</strong>, whatever you score in the remaining {remainingSems} semesters.</>
+                      ) : (
+                        <>
+                          To achieve your target of <strong>{tgtGpa} CGPA</strong>, you must score an average of at least{' '}
+                          <strong>{requiredSgpa.toFixed(2)} SGPA</strong> in each of your upcoming {remainingSems} semesters.
+                        </>
+                      )}
                     </span>
                   </div>
                 ) : (
@@ -412,7 +413,7 @@ export default function CgpaCalculator() {
                     <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
                     <span>
                       Reaching {tgtGpa} CGPA is mathematically not possible within the remaining {remainingSems} semesters, as it exceeds the 10.0 cap. Maximum achievable CGPA is{' '}
-                      <strong>{(((curGpa * compSems) + (10 * remainingSems)) / totSems).toFixed(2)}</strong>.
+                      <strong>{maxAchievableCgpa.toFixed(2)}</strong>.
                     </span>
                   </div>
                 )}
