@@ -1,4 +1,4 @@
-# REST API Specification — Student Career Platform
+# REST API Specification: Student Career Platform
 
 **Base URL:** `/api`  
 **Protocol:** HTTPS / JSON REST  
@@ -53,12 +53,14 @@
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/register` | Public | Register a student and immediately issue an authenticated session |
 | `POST` | `/api/auth/login` | Public | Verify credentials and issue an access token plus HttpOnly refresh cookie |
-| `POST` | `/api/auth/send-otp` | Public | Optionally request a 6-digit verification code |
-| `POST` | `/api/auth/verify-otp` | Public | Validate an optional verification code and mark the email verified |
-| `POST` | `/api/auth/resend-otp` | Public | Re-dispatch an optional code (subject to cooldown) |
+| `POST` | `/api/auth/send-otp`, `/api/auth/verify-otp`, `/api/auth/resend-otp` | Public | Retired: always `410 Gone`. Accounts are active right after registration |
 | `POST` | `/api/auth/google` | Public | Verify a Google ID token and sign in or register safely |
-| `POST` | `/api/auth/forgot-password` | Public | Send password reset token to user email |
-| `POST` | `/api/auth/reset-password` | Public | Reset account password with verified reset token |
+| `POST` | `/api/auth/forgot-password` | Public | Email a 6-digit reset code and a reset link |
+| `POST` | `/api/auth/verify-reset-otp` | Public | Check the 6-digit code (5 minutes) and return a single-use reset token |
+| `POST` | `/api/auth/verify-reset-token` | Public | Check a reset link token (15 minutes) before showing the new password form |
+| `POST` | `/api/auth/reset-password` | Public | Set a new password with the reset token; signs out every session |
+| `POST` | `/api/auth/change-password` | Signed in | Body `current_password`, `new_password` (8 to 128 chars, must differ). `400` if the current password is wrong, `429` after repeated wrong guesses. Signs out every other session; this one stays signed in |
+| `GET` | `/api/auth/me` | Signed in | The signed-in user |
 | `POST` | `/api/auth/refresh` | Refresh cookie | Rotate the HttpOnly refresh cookie and issue a new access token |
 | `POST` | `/api/auth/logout` | Browser session | Clear the HttpOnly refresh cookie |
 
