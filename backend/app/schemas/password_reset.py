@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -64,6 +65,24 @@ class ResetPasswordRequest(BaseModel):
 class PasswordResetResponse(BaseModel):
     success: bool = True
     message: str
+
+
+class DeleteAccountRequest(BaseModel):
+    """Password confirms the request. Accounts made with Google may type their email instead."""
+    password: Optional[str] = Field(default=None, max_length=128)
+    confirm_email: Optional[str] = Field(default=None, max_length=255)
+
+    @model_validator(mode="after")
+    def needs_confirmation(self):
+        if not (self.password or (self.confirm_email or "").strip()):
+            raise ValueError("Enter your password to confirm.")
+        return self
+
+
+class DeleteAccountResponse(BaseModel):
+    success: bool
+    message: str
+    purge_after: datetime
 
 
 class ChangePasswordRequest(BaseModel):

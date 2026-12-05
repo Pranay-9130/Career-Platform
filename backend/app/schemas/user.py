@@ -55,3 +55,5 @@ class AuthResponse(BaseModel):
     token_type: str = "bearer"
     user: UserRead
     message: Optional[str] = None
+    # True when signing in cancelled a pending account deletion.
+    deletion_cancelled: bool = False

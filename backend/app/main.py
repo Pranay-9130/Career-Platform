@@ -47,8 +47,13 @@ async def lifespan(app: FastAPI):
         import logging
         logging.getLogger("uvicorn.error").warning("Placement preparation/announcement seed check: %s", e)
 
+    import asyncio
+    from app.services.account_deletion import purge_loop
+    purge_task = asyncio.create_task(purge_loop(AsyncSessionLocal))
+
     if settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release", "test"}:
         yield
+        purge_task.cancel()
         return
 
     async with AsyncSessionLocal() as session:
@@ -238,6 +243,7 @@ async def lifespan(app: FastAPI):
         await seed_placement_preparation_defaults(session)
 
     yield
+    purge_task.cancel()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

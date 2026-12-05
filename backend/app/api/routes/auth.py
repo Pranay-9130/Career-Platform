@@ -48,8 +48,11 @@ from app.schemas.password_reset import (
     ResetPasswordRequest,
     PasswordResetResponse,
     ChangePasswordRequest,
+    DeleteAccountRequest,
+    DeleteAccountResponse,
 )
 from app.services.email_service import EmailService
+from app.services.account_deletion import cancel_deletion, schedule_deletion
 from app.api.dependencies.auth import (
     get_current_active_user,
     require_role,
@@ -158,6 +161,18 @@ def _write_refresh_cookie(response: Response, refresh_token: str, persistent: bo
         samesite="lax",
         path="/api/auth",
     )
+
+
+def _clear_refresh_cookies(response: Response) -> None:
+    is_production = settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release"}
+    for path in ("/api/auth", "/"):
+        response.delete_cookie(
+            key=REFRESH_COOKIE_NAME,
+            httponly=True,
+            secure=is_production,
+            samesite="lax",
+            path=path,
+        )
 
 
 async def _create_session(user: User, db: AsyncSession, persistent: bool = True) -> tuple[str, str]:
@@ -491,6 +506,7 @@ async def login_user(
     # Generate access token and set HttpOnly refresh cookie
     t_session_start = time.perf_counter()
     try:
+        deletion_cancelled = await cancel_deletion(db, user.id)
         access_token = await set_refresh_cookie(response, user, db, credentials.remember_me)
     except SQLAlchemyError:
         logger.exception("Database unavailable while creating login session")
@@ -522,7 +538,12 @@ async def login_user(
         access_token=access_token,
         token_type="bearer",
         user=user,
-        message="Login successful. Welcome back!",
+        message=(
+            "Welcome back. Your account will not be deleted."
+            if deletion_cancelled
+            else "Login successful. Welcome back!"
+        ),
+        deletion_cancelled=deletion_cancelled,
     )
 
 
@@ -682,13 +703,19 @@ async def google_auth(
             )
         await db.refresh(user)
 
+    deletion_cancelled = await cancel_deletion(db, user.id)
     access_token = await set_refresh_cookie(response, user, db)
 
     return AuthResponse(
         access_token=access_token,
         token_type="bearer",
         user=user,
-        message="Google authentication successful. Welcome!",
+        message=(
+            "Welcome back. Your account will not be deleted."
+            if deletion_cancelled
+            else "Google authentication successful. Welcome!"
+        ),
+        deletion_cancelled=deletion_cancelled,
     )
 
 
@@ -796,7 +823,6 @@ async def logout_user(
     db: AsyncSession = Depends(get_db),
 ):
     """End the browser session by removing its HttpOnly refresh credential."""
-    is_production = settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release"}
     if refresh_token:
         try:
             decoded = decode_token(refresh_token, expected_type="refresh")
@@ -816,20 +842,7 @@ async def logout_user(
             logger.warning("Session revocation error during logout: %s", e)
             await db.rollback()
     response.status_code = status.HTTP_204_NO_CONTENT
-    response.delete_cookie(
-        key=REFRESH_COOKIE_NAME,
-        httponly=True,
-        secure=is_production,
-        samesite="lax",
-        path="/api/auth",
-    )
-    response.delete_cookie(
-        key=REFRESH_COOKIE_NAME,
-        httponly=True,
-        secure=is_production,
-        samesite="lax",
-        path="/",
-    )
+    _clear_refresh_cookies(response)
     return response
 
 
@@ -1315,6 +1328,65 @@ async def change_password(
         register_active_session(token.sid, current_user.id)
 
     return PasswordResetResponse(success=True, message="Your password has been changed.")
+
+
+@router.post(
+    "/delete-account",
+    response_model=DeleteAccountResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Schedule deletion of the signed-in student's account",
+    dependencies=[Depends(login_rate_limiter), Depends(validate_session_origin)],
+)
+async def delete_account(
+    req: DeleteAccountRequest,
+    response: Response,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Confirms with the password (or the email, for accounts made with Google), signs out
+    every session and deletes the account after a grace period. Signing in cancels it.
+    """
+    if current_user.role == UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin accounts cannot be deleted here. Ask another admin to remove the account.",
+        )
+
+    account_key = current_user.email.strip().lower()
+    account_failure_limiter.peek_key(account_key)
+    if req.password:
+        confirmed = await run_in_threadpool(verify_password, req.password, current_user.hashed_password)
+    else:
+        confirmed = bool(current_user.google_sub) and (req.confirm_email or "").strip().lower() == account_key
+    if not confirmed:
+        account_failure_limiter.record_key(account_key)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is incorrect." if req.password else "Enter your password to confirm.",
+        )
+
+    purge_after = await schedule_deletion(db, current_user)
+    await db.execute(
+        update(AuthSession)
+        .where(AuthSession.user_id == current_user.id, AuthSession.invalidated_at.is_(None))
+        .values(invalidated_at=datetime.now(timezone.utc))
+    )
+    await db.commit()
+    invalidate_session_cache(user_id=current_user.id)
+    forget_rotated_tokens(current_user.id)
+    _clear_refresh_cookies(response)
+
+    try:
+        await EmailService.send_account_deletion_scheduled_email(current_user.email, purge_after)
+    except Exception:
+        logger.warning("Deletion notice email failed for user %s", current_user.id, exc_info=True)
+
+    return DeleteAccountResponse(
+        success=True,
+        message=f"Your account will be deleted on {purge_after.strftime('%d %B %Y')}. Sign in before then to keep it.",
+        purge_after=purge_after,
+    )
 
 
 @router.get("/me", response_model=UserRead, status_code=status.HTTP_200_OK)

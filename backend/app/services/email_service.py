@@ -531,6 +531,56 @@ class EmailService:
             html_body=html_body,
         )
 
+    @staticmethod
+    def _plain_notice(heading: str, paragraphs: list[str]) -> str:
+        body = "".join(
+            f'<p style="font-size: 15px; color: #334155; line-height: 1.6;">{html.escape(p)}</p>'
+            for p in paragraphs
+        )
+        return f"""<!DOCTYPE html>
+<html><body style="font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: #F8FAFC; padding: 32px 16px;">
+  <div style="max-width: 520px; margin: 0 auto; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 32px;">
+    <p style="font-size: 20px; font-weight: 800; color: #0F172A; margin: 0 0 20px;">AspirePath</p>
+    <p style="font-size: 16px; font-weight: 700; color: #0F172A;">{html.escape(heading)}</p>
+    {body}
+  </div>
+</body></html>"""
+
+    @classmethod
+    async def send_account_deletion_scheduled_email(cls, to_email: str, purge_after) -> bool:
+        """Tells the student when the account will be deleted and how to keep it."""
+        when = purge_after.strftime("%d %B %Y")
+        site = settings.FRONTEND_URL.rstrip("/")
+        html_body = cls._plain_notice(
+            "Your account is scheduled for deletion",
+            [
+                f"We received a request to delete your AspirePath account. It will be deleted on {when}.",
+                f"Changed your mind? Sign in at {site}/login before then and the request is cancelled.",
+                "If you did not ask for this, sign in now and change your password.",
+            ],
+        )
+        return await cls._dispatch_email(
+            to_email=to_email.strip().lower(),
+            subject="AspirePath: your account will be deleted",
+            html_body=html_body,
+        )
+
+    @classmethod
+    async def send_account_deleted_email(cls, to_email: str, recipient_name: str = "") -> bool:
+        """Confirms that the account and its personal data are gone."""
+        html_body = cls._plain_notice(
+            "Your account has been deleted",
+            [
+                "Your AspirePath account and personal data have been deleted, as you asked.",
+                "You can create a new account with this email address at any time.",
+            ],
+        )
+        return await cls._dispatch_email(
+            to_email=to_email.strip().lower(),
+            subject="AspirePath: your account has been deleted",
+            html_body=html_body,
+        )
+
     @classmethod
     def record_dev_reset_token(cls, email: str, token: str) -> None:
         """Stores token in development in-memory registry for verification tests."""
