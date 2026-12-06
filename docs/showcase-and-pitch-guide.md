@@ -1,4 +1,4 @@
-# CareerPlatform — Project Showcase & Pitch Guide
+# CareerPlatform: Project Showcase & Pitch Guide
 
 > **Tagline:** *“From your first project to your first job.”*  
 > **Repository:** [CareerPlatform Monorepo](file:///c:/Users/PRANAY/Desktop/HIRING)  
@@ -9,7 +9,7 @@
 ## 1. The 30-Second Elevator Pitch
 *(Use for: Networking events, quick career fair intros, LinkedIn DMs, casual coffee chats)*
 
-> **"Most student portfolios are just static PDFs or generic GitHub links that recruiters rarely open. I built **CareerPlatform** — a full-stack career acceleration ecosystem designed specifically for student developers.**
+> **"Most student portfolios are just static PDFs or generic GitHub links that recruiters rarely open. I built **CareerPlatform**, a full-stack career acceleration ecosystem designed specifically for student developers.**
 > 
 > **It bridges the gap between coursework and employment by pairing verified project showcases with an ATS-compliant resume builder, automated job matching, and real-time career readiness analytics. On the backend, it's powered by an asynchronous FastAPI architecture with strict RBAC, OTP email verification, and automated moderation pipelines."**
 
@@ -74,7 +74,7 @@ Follow the **Problem → Solution → Architecture → Challenges Overcome** for
 
 "From your first project to your first job."
 
-As student developers, our biggest challenge isn't learning to code — it's proving our practical skills to recruiters without getting lost in generic ATS filters.
+As student developers, our biggest challenge isn't learning to code, it's proving our practical skills to recruiters without getting lost in generic ATS filters.
 
 I built CareerPlatform to bridge that gap:
 ✨ Verified Student Project Showcases with code review pipelines
@@ -120,7 +120,7 @@ Would love your thoughts!
 ### 💻 GitHub README Highlight Snippet
 ```markdown
 ### 🌟 Why CareerPlatform?
-CareerPlatform is not just another portfolio template — it is a production-grade full-stack platform engineered with:
+CareerPlatform is not just another portfolio template, it is a production-grade full-stack platform engineered with:
 - **Asynchronous Architecture:** High-throughput FastAPI endpoints with async database transactions.
 - **Enterprise-Grade Auth:** Secure JWT sessions, 6-digit rate-limited OTP verification, and RBAC (Student/Admin).
 - **Career Intelligence:** Real-time ATS match scoring, career readiness milestones, and curated opportunity feeds.

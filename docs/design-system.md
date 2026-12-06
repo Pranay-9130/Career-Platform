@@ -1,4 +1,4 @@
-# Design System Specification — Light Blue Identity
+# Design System Specification: Light Blue Identity
 
 **Project:** Student Career Platform  
 **Visual Theme:** Modern Light Blue & Cyan Accent  
@@ -61,10 +61,10 @@ The visual design system of the Student Career Platform is designed to feel:
 
 | Element | Size | Weight | Line Height | Tracking |
 | :--- | :--- | :--- | :--- | :--- |
-| **Hero Title (H1 Display)** | 44px – 56px | 800 (Extrabold) | 1.15 | -0.025em |
-| **Page Heading (H1)** | 32px – 36px | 700 (Bold) | 1.25 | -0.02em |
-| **Section Heading (H2)** | 24px – 28px | 600 (Semibold) | 1.3 | -0.015em |
-| **Card / Subsection (H3)**| 18px – 20px | 600 (Semibold) | 1.4 | -0.01em |
+| **Hero Title (H1 Display)** | 44px to 56px | 800 (Extrabold) | 1.15 | -0.025em |
+| **Page Heading (H1)** | 32px to 36px | 700 (Bold) | 1.25 | -0.02em |
+| **Section Heading (H2)** | 24px to 28px | 600 (Semibold) | 1.3 | -0.015em |
+| **Card / Subsection (H3)**| 18px to 20px | 600 (Semibold) | 1.4 | -0.01em |
 | **Body Large** | 16px | 400 / 500 | 1.5 | normal |
 | **Body Regular** | 14px | 400 (Regular) | 1.5 | normal |
 | **Caption / Metadata** | 12px | 500 (Medium) | 1.4 | +0.01em |
@@ -75,8 +75,8 @@ The visual design system of the Student Career Platform is designed to feel:
 ## 4. Spacing, Radii & Elevation
 
 ### 4.1. Corner Radii
-- **Cards & Containers:** `16px` (range `14px`–`20px`, Tailwind `rounded-2xl` or `rounded-xl`)
-- **Buttons & Interactive Controls:** `10px`–`12px` (Tailwind `rounded-lg` or `rounded-xl`)
+- **Cards & Containers:** `16px` (range `14px` to `20px`, Tailwind `rounded-2xl` or `rounded-xl`)
+- **Buttons & Interactive Controls:** `10px` to `12px` (Tailwind `rounded-lg` or `rounded-xl`)
 - **Badges & Pill Tags:** `9999px` (Tailwind `rounded-full`)
 - **Input Fields:** `10px` (Tailwind `rounded-lg`)
 
@@ -135,6 +135,6 @@ The visual design system of the Student Career Platform is designed to feel:
 | Breakpoint | Width (px) | Grid / Layout Behavior |
 | :--- | :--- | :--- |
 | **Mobile (`sm`)** | `< 640px` | Single-column cards, drawer navigation, collapsible filters |
-| **Tablet (`md`)** | `640px – 1023px`| Two-column project/job grids, collapsed dashboard sidebar |
-| **Desktop (`lg`)** | `1024px – 1279px`| Three-column project grids, persistent sidebar |
+| **Tablet (`md`)** | `640px to 1023px`| Two-column project/job grids, collapsed dashboard sidebar |
+| **Desktop (`lg`)** | `1024px to 1279px`| Three-column project grids, persistent sidebar |
 | **Wide Screen (`xl`)**| `≥ 1280px` | Max-width container `1280px` (`max-w-7xl`), centered alignment |

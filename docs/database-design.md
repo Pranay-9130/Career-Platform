@@ -1,4 +1,4 @@
-# Database Schema Design — Student Career Platform
+# Database Schema Design: Student Career Platform
 
 **Target Database:** PostgreSQL 15+  
 **ORM:** SQLAlchemy 2.0 (Python)  

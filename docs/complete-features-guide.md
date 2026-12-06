@@ -8,7 +8,7 @@
 ### What is this platform?
 The **Talent Enrichment & Career Platform** is an end-to-end web ecosystem designed to bridge the gap between **students/early-career engineers** and **modern tech recruiters**.
 
-In conventional hiring portals, candidates only upload a static PDF resume. This platform transforms students into **proof-of-work candidates** by allowing them to showcase real-world projects with live demos, code repositories, encrypted source archives, and visual UI/terminal blueprints—while providing AI-powered ATS resume building, skill gap analysis, and curated tech job opportunities.
+In conventional hiring portals, candidates only upload a static PDF resume. This platform transforms students into **proof-of-work candidates** by allowing them to showcase real-world projects with live demos, code repositories, encrypted source archives, and visual UI/terminal blueprints, while providing AI-powered ATS resume building, skill gap analysis, and curated tech job opportunities.
 
 ### Target Audiences:
 1. **Students & Aspiring Developers**: Build proof-of-work project portfolios, evaluate ATS resumes, identify skill gaps, and apply to vetted tech jobs.
@@ -126,7 +126,7 @@ The project creation system (`/submit-project` and `/edit-project/:slug`) is eng
     1. 🌐 **Live Production Demo URL** (Vercel, Netlify, Render, Streamlit, Hugging Face).
     2. 🐙 **GitHub Repository URL** (public code repository).
     3. 📦 **Direct Source Code Package (ZIP)** (uploaded archive up to 50 MB).
-- **Dynamic Deliverable Counter**: Celebratory banner tracks deliverables (`1 of 3 Attached — Requirements Satisfied!`).
+- **Dynamic Deliverable Counter**: Celebratory banner tracks deliverables (`1 of 3 Attached, Requirements Satisfied!`).
 - **Automated ZIP Security Scanner**:
   - Validates binary magic bytes (`PK\x03\x04`).
   - Auto-prunes heavy generated folders (`node_modules`, `.git`, `dist`, `build`).
@@ -217,7 +217,7 @@ When someone asks you to **"Explain this project"**, use this structured 3-part 
 > *"Traditional hiring portals like LinkedIn or Indeed rely solely on static PDF resumes. For students and early-career developers, resumes don't prove coding ability. At the same time, recruiters spend countless hours filtering buzzwords without knowing if a candidate can actually build software."*
 
 ### Part 2: The Solution & Architecture (60 seconds)
-> *"I built the **Talent Enrichment & Career Platform**—a comprehensive hiring portal where students build verifiable proof-of-work portfolios. 
+> *"I built the **Talent Enrichment & Career Platform**, a comprehensive hiring portal where students build verifiable proof-of-work portfolios. 
 > 
 > On the frontend, I used **React 18 with Vite and Tailwind CSS**, featuring an interactive 6-step project studio, live ATS resume builder, and an adaptive blueprint viewer for 13+ tech domains (like Java, Python, AI, and Ethical Hacking).
 > 

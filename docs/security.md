@@ -1,4 +1,4 @@
-# Security Architecture & Policies — Student Career Platform
+# Security Architecture & Policies: Student Career Platform
 
 **Document Version:** 1.0.0  
 **Compliance Target:** OWASP Top 10 / Production Security  

@@ -1,4 +1,4 @@
-# System Architecture Document — Student Career Platform
+# System Architecture Document: Student Career Platform
 
 **Project:** Student Career Platform  
 **Target Environment:** Production Ready / Scalable Cloud  
@@ -145,7 +145,7 @@ with Google's official library before linking or creating an account.
 
 - **Storage Provider:** S3-compatible cloud object store (AWS S3, Cloudflare R2, MinIO).
 - **Public Assets:** Screenshots and profile avatars stored with public read access or served via Cloud CDN with content hashing.
-- **Private Artifacts:** Project ZIP files and resume PDF outputs stored in non-public buckets. Downloads are authorized via time-limited presigned URLs (valid for 5–15 minutes).
+- **Private Artifacts:** Project ZIP files and resume PDF outputs stored in non-public buckets. Downloads are authorized via time-limited presigned URLs (valid for 5 to 15 minutes).
 - **Zero Execution Sandbox:** Uploaded code files are strictly treated as data archives. Under no circumstances are student scripts or executables evaluated, unzipped into server root, or executed on the application host.
 
 ---

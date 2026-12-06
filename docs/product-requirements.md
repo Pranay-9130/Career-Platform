@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD) — Student Career Platform
+# Product Requirements Document (PRD): Student Career Platform
 
 **Project:** Student Career Platform  
 **Tagline:** *“From your first project to your first job.”*  
@@ -100,7 +100,7 @@ Rather than treating projects, resumes, and job applications as disconnected act
 ### 5.7. ATS Analyzer
 - **Dual-Input Analysis:** Resume text/PDF input combined with target Job Description (JD).
 - **Comprehensive Score Engine:**
-  - Overall ATS Match Score (0–100%).
+  - Overall ATS Match Score (0 to 100%).
   - Technical & Soft Skills Match Breakdown.
   - Keyword Density & Match Percentage.
   - Formatting & Structural Compliance Score.

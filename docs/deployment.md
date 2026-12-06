@@ -1,4 +1,4 @@
-# Deployment & Production Blueprint — Student Career Platform
+# Deployment & Production Blueprint: Student Career Platform
 
 For the current single-domain Render/Docker deployment, follow
 [deploy-now.md](deploy-now.md). The two-host examples below describe the older setup.
@@ -53,7 +53,7 @@ Switching to a custom domain in the future only requires adding custom domains i
 
 | Hosting Provider | Free Tier Limits | Inactivity Behavior | Connection Limits & SSL | Recommendation |
 | :--- | :--- | :--- | :--- | :--- |
-| **Neon Serverless PostgreSQL** *(Recommended)* | 0.5 GB storage, 1 project | Compute auto-suspends after 5 min of inactivity; **wakes up in ~500ms** on first incoming request. | Up to 100 pooled connections via PgBouncer. SSL required (`sslmode=require` / `ssl=require`). | **Best for production demo & portfolio** — does not expire, stays free indefinitely. |
+| **Neon Serverless PostgreSQL** *(Recommended)* | 0.5 GB storage, 1 project | Compute auto-suspends after 5 min of inactivity; **wakes up in ~500ms** on first incoming request. | Up to 100 pooled connections via PgBouncer. SSL required (`sslmode=require` / `ssl=require`). | **Best for production demo & portfolio**, does not expire, stays free indefinitely. |
 | **Supabase PostgreSQL** | 500 MB database, 1 GB storage | Project automatically pauses after **7 days of no queries**. Requires manual unpause in dashboard. | 60 direct / 200 pooled connections via Supavisor. SSL required. | Great option if you already use Supabase, but requires manual unpausing if inactive. |
 | **Render Managed PostgreSQL** | 1 GB storage | **Strict 30-day expiration**: Free databases are **permanently deleted after 30 days** unless upgraded to paid Starter ($7/mo). | 97 connections. SSL required. | Convenient for quick tests, but **not recommended for lasting deployment** unless upgraded. |
 
@@ -261,4 +261,4 @@ When you purchase a custom domain (e.g., `careerplatform.com`):
 3. **Update Environment Variables:**
    - On Render: Set `ALLOWED_ORIGINS=https://www.careerplatform.com,https://careerplatform.com` and `FRONTEND_URL=https://www.careerplatform.com`.
    - On Vercel: Set `VITE_API_BASE_URL=https://api.careerplatform.com/api`.
-4. Redeploy services — **Zero code changes required!**
+4. Redeploy services. **Zero code changes required!**

@@ -1,4 +1,4 @@
-# AspirePath Mobile – Premium Android Application
+# AspirePath Mobile: Premium Android Application
 
 > "From your first project to your first job."
 
