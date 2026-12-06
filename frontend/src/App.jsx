@@ -75,6 +75,8 @@ const MyProjectsPage = lazyWithRetry(() => import('./pages/student/MyProjectsPag
 const ApplicationsPage = lazyWithRetry(() => import('./pages/student/ApplicationsPage'));
 const SavedWorkspacePage = lazyWithRetry(() => import('./pages/student/SavedWorkspacePage'));
 const AtsAnalyzerPage = lazyWithRetry(() => import('./pages/student/AtsAnalyzerPage'));
+const ResumeListPage = lazyWithRetry(() => import('./pages/student/resumeBuilder/ResumeListPage'));
+const ResumeEditorPage = lazyWithRetry(() => import('./pages/student/resumeBuilder/ResumeEditorPage'));
 const SkillIntelligencePage = lazyWithRetry(() => import('./pages/student/SkillIntelligencePage'));
 const CareerDiscoveryPage = lazyWithRetry(() => import('./pages/student/CareerDiscoveryPage'));
 const PlacementPrepLandingPage = lazyWithRetry(() => import('./pages/student/PlacementPrepLandingPage'));
@@ -179,7 +181,8 @@ export default function App() {
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/career-discovery" element={<CareerDiscoveryPage />} />
                   <Route path="/my-projects" element={<MyProjectsPage />} />
-                  <Route path="/resume-builder" element={<Navigate to="/templates" replace />} />
+                  <Route path="/resume-builder" element={<ResumeListPage />} />
+                  <Route path="/resume-builder/:id" element={<ResumeEditorPage />} />
                   <Route path="/ats-analyzer" element={<AtsAnalyzerPage />} />
                   <Route path="/skill-intelligence" element={<SkillIntelligencePage />} />
                   <Route path="/placement-preparation" element={<PlacementPrepLandingPage />} />
