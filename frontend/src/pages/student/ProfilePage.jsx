@@ -30,6 +30,7 @@ import Skeleton from '@/components/common/Skeleton';
 import { normalizeProfileUrl } from '@/utils/profileLinks';
 import ChangePasswordCard from '@/components/auth/ChangePasswordCard';
 import DeleteAccountCard from '@/components/auth/DeleteAccountCard';
+import EmailPreferencesCard from '@/components/profile/EmailPreferencesCard';
 
 const POPULAR_SKILLS = [
   'React',
@@ -636,6 +637,10 @@ export default function ProfilePage() {
 
       <div className="mt-6">
         <ChangePasswordCard />
+      </div>
+
+      <div className="mt-6">
+        <EmailPreferencesCard />
       </div>
 
       <div className="mt-6">

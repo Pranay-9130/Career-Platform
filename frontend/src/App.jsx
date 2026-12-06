@@ -87,6 +87,8 @@ const PlacementPrepRolePage = lazyWithRetry(studentPageImports.PlacementPrepRole
 const AdminDashboardPage = lazyWithRetry(adminPageImports.AdminDashboardPage);
 const AdminPlacementPrepPage = lazyWithRetry(adminPageImports.AdminPlacementPrepPage);
 const AdminAnnouncementsPage = lazyWithRetry(adminPageImports.AdminAnnouncementsPage);
+const AdminEmailPage = lazyWithRetry(() => import('./pages/admin/AdminEmailPage'));
+const AdminAuditLogPage = lazyWithRetry(() => import('./pages/admin/AdminAuditLogPage'));
 
 export default function App() {
   return (
@@ -206,6 +208,8 @@ export default function App() {
                   <Route path="templates" element={<AdminDashboardPage />} />
                   <Route path="placement-preparation" element={<AdminPlacementPrepPage />} />
                   <Route path="announcements" element={<AdminAnnouncementsPage />} />
+                  <Route path="emails" element={<AdminEmailPage />} />
+                  <Route path="audit-log" element={<AdminAuditLogPage />} />
                 </Route>
               </Route>
 

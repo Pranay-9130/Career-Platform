@@ -12,6 +12,8 @@ import {
   GraduationCap,
   BookOpen,
   Megaphone,
+  Mail,
+  History,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -53,6 +55,8 @@ export default function AdminLayout() {
         { name: 'Resume Templates', path: '/admin/templates', icon: FileText },
         { name: 'Placement Preparation', path: '/admin/placement-preparation', icon: BookOpen },
         { name: 'Feature Announcements', path: '/admin/announcements', icon: Megaphone },
+        { name: 'Email Students', path: '/admin/emails', icon: Mail },
+        { name: 'Action Log', path: '/admin/audit-log', icon: History },
       ],
     },
     {
