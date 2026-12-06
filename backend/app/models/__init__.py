@@ -29,6 +29,7 @@ from app.models.placement_preparation import (
 from app.models.career_discovery import StudentCareerDiscovery
 from app.models.announcement import FeatureAnnouncement, UserAnnouncementTracking
 from app.models.account_deletion import AccountDeletionRequest
+from app.models.ats_analysis import AtsAnalysis
 
 __all__ = [
     "Base",

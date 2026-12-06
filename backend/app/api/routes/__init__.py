@@ -8,6 +8,7 @@ from app.api.routes.admin import router as admin_router
 from app.api.routes.jobs import router as jobs_router
 from app.api.routes.applications import router as applications_router
 from app.api.routes.notifications import router as notifications_router
+from app.api.routes.ats_history import router as ats_history_router
 from app.api.routes.resumes import router as resumes_router
 from app.api.routes.resume_builder import router as resume_builder_router
 from app.api.routes.seo import router as seo_router
@@ -31,6 +32,7 @@ api_router.include_router(admin_router)
 api_router.include_router(jobs_router)
 api_router.include_router(applications_router)
 api_router.include_router(notifications_router)
+api_router.include_router(ats_history_router)
 api_router.include_router(resumes_router)
 api_router.include_router(resume_builder_router)
 api_router.include_router(seo_router)

@@ -27,6 +27,7 @@ from app.schemas.resume import (
 from app.schemas.ats import AtsAnalysisRequest, AtsAnalysisResponse, ResumeExtractTextResponse
 from app.api.dependencies.auth import get_current_active_user
 from app.core.rate_limiter import ai_rate_limiter
+from app.services import ats_history
 from app.services.pdf_generator import generate_resume_pdf
 from app.services.ats_analyzer import (
     analyze_ats,
@@ -659,6 +660,15 @@ async def analyze_resume_ats(
                         resume.title = payload.resume_title
                 resume.personal_info = pi
                 flag_modified(resume, "personal_info")
+                await ats_history.record(
+                    db,
+                    user_id=current_user.id,
+                    analysis_mode="health_check",
+                    score=score,
+                    result=AtsAnalysisResponse.model_validate(result).model_dump(mode="json", exclude={"resume_id"}),
+                    resume_id=resume.id,
+                    resume_title=payload.resume_title or resume.title,
+                )
                 await db.commit()
                 from app.api.routes.users import invalidate_dashboard_summary_cache
                 invalidate_dashboard_summary_cache(current_user.id)
@@ -745,6 +755,16 @@ async def analyze_resume_ats(
                     resume.title = payload.resume_title
             resume.personal_info = pi
             flag_modified(resume, "personal_info")
+            await ats_history.record(
+                db,
+                user_id=current_user.id,
+                analysis_mode="job_match",
+                score=score,
+                result=AtsAnalysisResponse.model_validate(result).model_dump(mode="json", exclude={"resume_id"}),
+                resume_id=resume.id,
+                resume_title=payload.resume_title or resume.title,
+                job_text=job_description,
+            )
             await db.commit()
             from app.api.routes.users import invalidate_dashboard_summary_cache
             invalidate_dashboard_summary_cache(current_user.id)
