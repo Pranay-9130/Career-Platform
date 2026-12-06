@@ -15,6 +15,8 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
+import { classifyLoginError } from '@/services/authErrors';
 import { Button, Input, Card, Alert } from '@/components/common';
 import { getDashboardPath, getInternalPath } from '@/utils/navigation';
 import { REGISTRATION_ROLE_OPTIONS, getDefaultHeadline } from '@/utils/registration';
@@ -27,7 +29,7 @@ const roleIcons = {
 export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { registerUser, isAuthenticated, user, logout } = useAuth();
+  const { registerUser, loginWithGoogle, isAuthenticated, user, logout } = useAuth();
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -151,6 +153,22 @@ export default function RegisterPage() {
 
   const handleRoleSelect = (role) => {
     setFormData((prev) => ({ ...prev, role }));
+  };
+
+  const handleGoogleCredential = async (credential) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      const response = await loginWithGoogle(credential);
+      const requestedRedirect = getInternalPath(new URLSearchParams(location.search).get('redirect'));
+      const targetPath = requestedRedirect || getDashboardPath(response.user);
+      navigate(targetPath, { replace: true, state: { fromRegistration: true } });
+    } catch (err) {
+      setErrorMessage(classifyLoginError(err).message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -494,6 +512,16 @@ export default function RegisterPage() {
               </p>
             ) : null}
           </form>
+
+          <div className="mt-5">
+            <GoogleSignInButton text="signup_with" onCredential={handleGoogleCredential} disabled={isSubmitting}>
+            <p className="mt-2 text-center text-[11px] text-brand-muted">
+              Signing up with Google means you agree to the{' '}
+              <Link to="/terms" className="text-brand-primary hover:underline">Terms of Service</Link> and{' '}
+              <Link to="/privacy" className="text-brand-primary hover:underline">Privacy Policy</Link>.
+            </p>
+            </GoogleSignInButton>
+          </div>
         </Card>
 
         {/* Footer Login Redirect */}

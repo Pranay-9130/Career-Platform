@@ -64,6 +64,20 @@ export const authService = {
     return loginPromise;
   },
 
+  /** Signs in with a Google ID token from the "Sign in with Google" button. */
+  googleLogin: async (credential) => {
+    const response = await api.post('/auth/google', { credential }, { timeout: 25000 });
+    const { access_token, user } = response.data;
+    if (access_token && user) authStorage.setSession(access_token, user, true);
+    return response.data;
+  },
+
+  /** Public auth settings, such as the Google client ID. */
+  getAuthConfig: async () => {
+    const response = await api.get('/auth/config');
+    return response.data;
+  },
+
   register: async (userData) => {
     const response = await api.post('/auth/register', userData);
     const { access_token, user } = response.data;

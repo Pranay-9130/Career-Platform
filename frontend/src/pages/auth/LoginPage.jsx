@@ -17,11 +17,12 @@ import { classifyLoginError } from '@/services/authErrors';
 import { dashboardService } from '@/services/dashboardService';
 import { adminService } from '@/services/adminService';
 import api from '@/services/api';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { loginWithCredentials, isAuthenticated, user, logout } = useAuth();
+  const { loginWithCredentials, loginWithGoogle, isAuthenticated, user, logout } = useAuth();
 
   const [formData, setFormData] = useState({
     email: '',
@@ -127,6 +128,37 @@ export default function LoginPage() {
     }
   };
 
+  const finishSignIn = (response) => {
+    const targetPath = getDestination(response.user);
+    const isAdmin = response.user.role === 'ADMIN';
+    if (targetPath === getDashboardPath(response.user)) {
+      preloadDashboard(isAdmin);
+      // Start the authenticated read while route chunks load. The API client
+      // shares this request with the dashboard or serves its cached result.
+      const dashboardData = isAdmin
+        ? adminService.getAdminStats()
+        : dashboardService.getSummary();
+      void dashboardData.catch(() => {});
+    }
+
+    navigate(targetPath, { replace: true });
+  };
+
+  const handleGoogleCredential = async (credential) => {
+    if (submissionInFlight.current) return;
+    submissionInFlight.current = true;
+    setIsSubmitting(true);
+    setLoginError(null);
+    try {
+      finishSignIn(await loginWithGoogle(credential));
+    } catch (err) {
+      setLoginError(classifyLoginError(err));
+    } finally {
+      submissionInFlight.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
   const submitCredentials = async () => {
     // Close the same-event-loop gap before React commits isSubmitting.
     if (submissionInFlight.current) return;
@@ -143,21 +175,7 @@ export default function LoginPage() {
         formData.rememberMe
       );
       preloadLikelyDashboard();
-      const response = await loginRequest;
-
-      const targetPath = getDestination(response.user);
-      const isAdmin = response.user.role === 'ADMIN';
-      if (targetPath === getDashboardPath(response.user)) {
-        preloadDashboard(isAdmin);
-        // Start the authenticated read while route chunks load. The API client
-        // shares this request with the dashboard or serves its cached result.
-        const dashboardData = isAdmin
-          ? adminService.getAdminStats()
-          : dashboardService.getSummary();
-        void dashboardData.catch(() => {});
-      }
-
-      navigate(targetPath, { replace: true });
+      finishSignIn(await loginRequest);
     } catch (err) {
       const classified = classifyLoginError(err);
       setLoginError(classified);
@@ -350,6 +368,10 @@ export default function LoginPage() {
               </p>
             ) : null}
           </form>
+
+          <div className="mt-5">
+            <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isSubmitting} />
+          </div>
 
         </Card>
 

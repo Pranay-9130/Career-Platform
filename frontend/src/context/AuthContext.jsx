@@ -128,6 +128,13 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential) => {
+    const data = await authService.googleLogin(credential);
+    setToken(data.access_token);
+    setUser(data.user);
+    return data;
+  }, []);
+
   const registerUser = useCallback(async (userData) => {
     setIsLoading(true);
     try {
@@ -184,6 +191,7 @@ export function AuthProvider({ children }) {
       isStudent,
       login,
       loginWithCredentials,
+      loginWithGoogle,
       registerUser,
       logout,
       updateUser,
@@ -198,6 +206,7 @@ export function AuthProvider({ children }) {
       isStudent,
       login,
       loginWithCredentials,
+      loginWithGoogle,
       registerUser,
       logout,
       updateUser,
