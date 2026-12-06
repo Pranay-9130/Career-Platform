@@ -8,6 +8,9 @@ import {
   googleButtonWidth,
   googleClientIdFrom,
   loadGoogleScript,
+  readCachedClientId,
+  rememberClientId,
+  fetchGoogleClientId,
 } from '../src/utils/googleSignIn.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,4 +68,38 @@ test('the site security policy allows the Google sign-in script and styles', () 
   assert.match(csp, /style-src [^;]*https:\/\/accounts\.google\.com\/gsi\/style/);
   assert.match(csp, /frame-src [^;]*https:\/\/accounts\.google\.com/);
   assert.match(csp, /connect-src [^;]*https:\/\/accounts\.google\.com/);
+});
+
+test('a remembered client ID is reused so the button shows before the API wakes up', () => {
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  assert.equal(readCachedClientId(storage), '');
+  rememberClientId('123-abc.apps.googleusercontent.com', storage);
+  assert.equal(readCachedClientId(storage), '123-abc.apps.googleusercontent.com');
+  store.set([...store.keys()][0], 'garbage');
+  assert.equal(readCachedClientId(storage), '');
+  assert.equal(readCachedClientId(null), '');
+});
+
+test('the client ID request is retried while the API is waking up', async () => {
+  let calls = 0;
+  const getConfig = async () => {
+    calls += 1;
+    if (calls < 3) throw Object.assign(new Error('timeout'), { code: 'ECONNABORTED' });
+    return { google_client_id: '123-abc.apps.googleusercontent.com' };
+  };
+  const id = await fetchGoogleClientId(getConfig, { attempts: 4, delayMs: 0 });
+  assert.equal(id, '123-abc.apps.googleusercontent.com');
+  assert.equal(calls, 3);
+});
+
+test('the client ID request stops on a client error or when the server has no ID', async () => {
+  let calls = 0;
+  const notFound = async () => {
+    calls += 1;
+    throw Object.assign(new Error('nope'), { response: { status: 404 } });
+  };
+  assert.equal(await fetchGoogleClientId(notFound, { attempts: 4, delayMs: 0 }), '');
+  assert.equal(calls, 1);
+  assert.equal(await fetchGoogleClientId(async () => ({ google_client_id: '' }), { attempts: 4, delayMs: 0 }), '');
 });

@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { authService } from '@/services/authService';
-import { googleButtonWidth, googleClientIdFrom, loadGoogleScript } from '@/utils/googleSignIn';
+import {
+  fetchGoogleClientId,
+  googleButtonWidth,
+  loadGoogleScript,
+  readCachedClientId,
+  rememberClientId,
+} from '@/utils/googleSignIn';
 
 /**
  * "Sign in with Google" button from Google Identity Services.
@@ -20,7 +26,12 @@ export default function GoogleSignInButton({ onCredential, text = 'signin_with',
     let active = true;
     (async () => {
       try {
-        const clientId = googleClientIdFrom(await authService.getAuthConfig());
+        const cached = readCachedClientId();
+        const fresh = fetchGoogleClientId(authService.getAuthConfig).then((id) => {
+          rememberClientId(id);
+          return id;
+        });
+        const clientId = cached || (await fresh);
         if (!clientId || !active) return;
         const gsi = await loadGoogleScript();
         if (!active || !holderRef.current) return;
