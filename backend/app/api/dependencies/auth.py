@@ -4,7 +4,7 @@ import uuid
 from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Optional, List, Any, Tuple
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -195,6 +195,7 @@ def require_role(required_role: UserRole):
     Raises HTTP 403 Forbidden if the user's role is not authorized.
     """
     async def role_checker(
+        request: Request,
         current_user: User = Depends(get_current_active_user),
     ) -> User:
         if current_user.role != required_role and current_user.role != UserRole.ADMIN:
@@ -202,6 +203,8 @@ def require_role(required_role: UserRole):
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Operation not permitted. Required role: '{required_role.value}'.",
             )
+        # Lets the admin audit log record who made a change.
+        request.state.audit_user = current_user
         return current_user
 
     return role_checker

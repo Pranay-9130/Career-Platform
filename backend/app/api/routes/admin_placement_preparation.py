@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.api.routes.placement_preparation import invalidate_placement_roles_cache
 from app.api.dependencies.auth import require_role, get_current_active_user
+from app.services.admin_audit import audit_admin_writes
 from app.models.user import User, UserRole
 from app.models.placement_preparation import (
     PreparationRole,
@@ -46,7 +47,7 @@ from app.services.placement_prep_service import (
 router = APIRouter(
     prefix="/admin/placement-preparation",
     tags=["Admin - Placement Preparation"],
-    dependencies=[Depends(require_role(UserRole.ADMIN))],
+    dependencies=[Depends(require_role(UserRole.ADMIN)), Depends(audit_admin_writes, scope="function")],
 )
 
 

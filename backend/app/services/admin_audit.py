@@ -1,0 +1,127 @@
+"""Records every successful admin write so admins can see who changed what."""
+import json
+import logging
+from typing import Any, Optional
+
+from fastapi import Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.core.rate_limiter import client_ip
+from app.models.admin_tools import AdminAuditLog
+from app.models.user import UserRole
+
+logger = logging.getLogger(__name__)
+
+WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+ACTION_LABELS = {
+    "POST /api/admin/projects/{identifier}/moderate": "Moderated a project",
+    "DELETE /api/admin/projects/{identifier}": "Deleted a project",
+    "POST /api/admin/projects/clear-all": "Cleared all projects",
+    "POST /api/admin/jobs": "Posted a job",
+    "PUT /api/admin/jobs/{identifier}": "Edited a job",
+    "DELETE /api/admin/jobs/{identifier}": "Deleted a job",
+    "PATCH /api/admin/jobs/{identifier}/toggle-status": "Opened or closed a job",
+    "POST /api/admin/templates": "Added a resume template",
+    "PUT /api/admin/templates/{template_id}": "Edited a resume template",
+    "DELETE /api/admin/templates/{template_id}": "Deleted a resume template",
+    "PATCH /api/admin/templates/{template_id}/toggle-status": "Showed or hid a resume template",
+    "POST /api/admin/templates/seed-defaults": "Restored default resume templates",
+    "POST /api/admin/templates/clear-all": "Cleared all resume templates",
+    "POST /api/admin/templates/upload-file": "Uploaded a resume template file",
+    "POST /api/admin/templates/direct-upload": "Uploaded a resume template",
+    "POST /api/admin/placement-preparation/roles": "Added a placement role",
+    "PUT /api/admin/placement-preparation/roles/{role_id}": "Edited a placement role",
+    "DELETE /api/admin/placement-preparation/roles/{role_id}": "Deleted a placement role",
+    "POST /api/admin/placement-preparation/roles/{role_id}/topics": "Added a placement topic",
+    "PUT /api/admin/placement-preparation/topics/{topic_id}": "Edited a placement topic",
+    "DELETE /api/admin/placement-preparation/topics/{topic_id}": "Deleted a placement topic",
+    "POST /api/admin/placement-preparation/materials/upload": "Uploaded placement material",
+    "PUT /api/admin/placement-preparation/materials/{material_id}": "Edited placement material",
+    "DELETE /api/admin/placement-preparation/materials/{material_id}": "Deleted placement material",
+    "POST /api/admin/placement-preparation/materials/{material_id}/replace": "Replaced a placement PDF",
+    "POST /api/admin/announcements": "Added an announcement",
+    "PUT /api/admin/announcements/{announcement_id}": "Edited an announcement",
+    "DELETE /api/admin/announcements/{announcement_id}": "Deleted an announcement",
+    "POST /api/admin/emails": "Sent a bulk email",
+}
+
+# Writes that change nothing, so they are not logged.
+NOT_AUDITED = {"POST /api/admin/emails/preview"}
+
+# Only these request body fields are copied into the log. Never passwords, files or long text.
+SAFE_BODY_FIELDS = {
+    "action", "status", "is_active", "title", "name", "subject", "company_name", "job_type", "audience",
+}
+MAX_FIELD_CHARS = 200
+
+
+def action_label(action: str) -> str:
+    return ACTION_LABELS.get(action, action)
+
+
+def _route_action(request: Request) -> Optional[str]:
+    route = request.scope.get("route")
+    path = getattr(route, "path", None)
+    if not path:
+        return None
+    # The API router is mounted under /api, so the route path can lack it.
+    if not path.startswith("/api/"):
+        path = "/api" + path
+    return f"{request.method} {path}"
+
+
+def _short(value: Any) -> Any:
+    if isinstance(value, str):
+        return value[:MAX_FIELD_CHARS]
+    if isinstance(value, (bool, int, float)) or value is None:
+        return value
+    text = json.dumps(value, default=str)
+    return value if len(text) <= MAX_FIELD_CHARS else text[:MAX_FIELD_CHARS]
+
+
+async def _safe_body(request: Request) -> dict[str, Any]:
+    if "application/json" not in request.headers.get("content-type", ""):
+        return {}
+    try:
+        data = json.loads(await request.body() or b"{}")
+    except (ValueError, RuntimeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {k: _short(v) for k, v in data.items() if k in SAFE_BODY_FIELDS}
+
+
+async def audit_admin_writes(request: Request, db: AsyncSession = Depends(get_db)):
+    """Router dependency: after a write succeeds, add one row to the admin log."""
+    yield
+    if request.method not in WRITE_METHODS:
+        return
+    action = _route_action(request)
+    admin = getattr(request.state, "audit_user", None)
+    if not action or action in NOT_AUDITED or admin is None or admin.role != UserRole.ADMIN:
+        return
+    params = dict(request.path_params)
+    target = next(iter(params.values()), None)
+    details: dict[str, Any] = {}
+    if params:
+        details["params"] = params
+    if request.query_params:
+        details["query"] = {k: _short(v) for k, v in request.query_params.items()}
+    body = await _safe_body(request)
+    if body:
+        details["body"] = body
+    try:
+        db.add(AdminAuditLog(
+            admin_id=admin.id,
+            admin_email=admin.email,
+            action=action,
+            target_id=str(target)[:200] if target is not None else None,
+            details=details,
+            ip_address=client_ip(request)[:64],
+        ))
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        logger.exception("Could not write admin audit row for %s", action)

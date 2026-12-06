@@ -12,10 +12,15 @@ from app.schemas.announcement import (
     AnnouncementTrackRequest,
     ActiveAnnouncementsResponse,
 )
+from app.services.admin_audit import audit_admin_writes
 from app.services.announcement_service import AnnouncementService
 
 router = APIRouter(prefix="/announcements", tags=["Feature Announcements"])
-admin_router = APIRouter(prefix="/admin/announcements", tags=["Admin - Feature Announcements"])
+admin_router = APIRouter(
+    prefix="/admin/announcements",
+    tags=["Admin - Feature Announcements"],
+    dependencies=[Depends(audit_admin_writes, scope="function")],
+)
 
 
 # =========================================================================

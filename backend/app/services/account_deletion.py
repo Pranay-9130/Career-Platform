@@ -18,6 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.security import get_password_hash
 from app.models.account_deletion import AccountDeletionRequest
 from app.models.announcement import UserAnnouncementTracking
+from app.models.admin_tools import EmailOptOut
 from app.models.ats_analysis import AtsAnalysis
 from app.models.auth_session import AuthSession
 from app.models.career_discovery import StudentCareerDiscovery
@@ -138,7 +139,7 @@ async def anonymize_user(db: AsyncSession, user: User) -> None:
     for model in (
         ProjectBookmark, JobBookmark, Notification, Resume, StudentSkill, StudentTargetRole,
         StudentCareerDiscovery, UserAnnouncementTracking, PasswordResetToken, PasswordResetOTP,
-        AuthSession, Profile, AccountDeletionRequest, AtsAnalysis,
+        AuthSession, Profile, AccountDeletionRequest, AtsAnalysis, EmailOptOut,
     ):
         await db.execute(delete(model).where(model.user_id == uid))
 

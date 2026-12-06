@@ -30,6 +30,7 @@ from app.models.career_discovery import StudentCareerDiscovery
 from app.models.announcement import FeatureAnnouncement, UserAnnouncementTracking
 from app.models.account_deletion import AccountDeletionRequest
 from app.models.ats_analysis import AtsAnalysis
+from app.models.admin_tools import AdminAuditLog, AdminEmailCampaign, EmailOptOut
 
 __all__ = [
     "Base",

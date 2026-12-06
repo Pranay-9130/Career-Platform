@@ -28,12 +28,17 @@ from app.schemas.admin import (
 )
 from app.api.dependencies.auth import require_role, get_current_active_user
 from app.api.routes.projects import _map_project_to_detail_read
+from app.services.admin_audit import audit_admin_writes
 from app.services.email_service import EmailService
 from app.api.routes.resumes import AVAILABLE_TEMPLATES
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/admin", tags=["Admin Moderation"])
+router = APIRouter(
+    prefix="/admin",
+    tags=["Admin Moderation"],
+    dependencies=[Depends(audit_admin_writes, scope="function")],
+)
 
 # Only projects waiting on a reviewer can be approved, rejected or sent back.
 MODERATABLE_STATUSES = ("Submitted", "Under Review", "Changes Requested")
