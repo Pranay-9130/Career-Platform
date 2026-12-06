@@ -152,6 +152,24 @@ export const resumeService = {
     const response = await api.post('/resumes/analyze-ats', payload);
     return response.data;
   },
+
+  /** Saved ATS checks, newest first: { items, total }. */
+  async getAtsHistory({ limit = 20, offset = 0, resumeId } = {}) {
+    const params = { limit, offset };
+    if (resumeId) params.resume_id = resumeId;
+    const response = await api.get('/resumes/ats-history', { params });
+    return response.data;
+  },
+
+  /** One saved ATS check with its full result. */
+  async getAtsHistoryEntry(id) {
+    const response = await api.get(`/resumes/ats-history/${id}`);
+    return response.data;
+  },
+
+  async deleteAtsHistoryEntry(id) {
+    await api.delete(`/resumes/ats-history/${id}`);
+  },
 };
 
 export default resumeService;

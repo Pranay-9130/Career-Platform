@@ -39,6 +39,7 @@ import { userService } from '../../services/userService';
 import SEO from '@/components/common/SEO';
 import PageHeader from '@/components/layout/PageHeader';
 import NextStepCard from '@/components/layout/NextStepCard';
+import AtsHistoryPanel from '@/components/ats/AtsHistoryPanel';
 import { getSoftwareApplicationSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
 
 export default function AtsAnalyzerPage() {
@@ -82,6 +83,8 @@ export default function AtsAnalyzerPage() {
   // Analysis state
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [freshResult, setFreshResult] = useState(null);
 
   // Every new result opens on the Summary tab.
   useEffect(() => {
@@ -335,6 +338,8 @@ export default function AtsAnalyzerPage() {
       setAnalyzing(true);
       const result = await resumeService.analyzeAts(payload);
       setAnalysisResult(result);
+      setFreshResult(result);
+      setHistoryVersion((v) => v + 1);
       if (result?.resume_id) {
         setSelectedResumeId(result.resume_id);
       }
@@ -1619,6 +1624,18 @@ export default function AtsAnalyzerPage() {
             )}
           </div>
         )}
+
+        <AtsHistoryPanel
+          refreshKey={historyVersion}
+          currentResult={freshResult}
+          onOpen={(result) => {
+            setAnalysisMode(result?.analysis_mode === 'health_check' ? 'health_check' : 'job_match');
+            setAnalysisResult(result);
+            setTimeout(() => {
+              document.getElementById('analysis-results-section')?.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+          }}
+        />
 
         <NextStepCard stepId="apply" label="After this" />
       </div>
