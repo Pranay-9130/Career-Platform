@@ -206,6 +206,7 @@ Reference `.env.example` for the complete list of configuration parameters:
 - `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`: Transactional email service credentials.
 - `GEMINI_API_KEY`, `GEMINI_API_KEYS`: Google Gemini key, plus optional extra keys (comma or newline separated) that are rotated when one hits its quota. Backend only.
 - `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`: Model tried first, then the fallbacks in order.
+- `GOOGLE_CLIENT_ID`: OAuth Web client ID for "Sign in with Google". Public value; the client secret is not used. Empty turns Google sign-in off.
 - `STORAGE_PROVIDER`: Only `database` is implemented today. The bucket and key settings are reserved for object storage.
 
 ---
