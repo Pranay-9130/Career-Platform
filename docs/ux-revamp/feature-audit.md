@@ -32,7 +32,7 @@ Verdicts: **Keep** (works, small tidy), **Simplify** (keep the feature, cut the 
 | Feature pages `/features/*` demo scores | Simplify | Fake scores confused students; now a plain explainer |
 | About page | Simplify | 837 words, an 8-step journey that differed from Home |
 | `/design-system` footer link | Hide link | Developer page; route kept |
-| "Resume Builder" mentions | Hide | Feature is switched off |
+| "Resume Builder" mentions | Hide (Dec 1) | Feature was switched off then. Builder went live 4 to 6 Dec 2026, so its links are back |
 | "Six Powerful Tools" (7 cards) | Fix | Count was wrong |
 | "50+ Production Project Blueprints" | Fix | Not true |
 | "Join thousands of students" | Fix | Not provable |
@@ -43,5 +43,5 @@ Verdicts: **Keep** (works, small tidy), **Simplify** (keep the feature, cut the 
 |---|---|
 | Admin portal | Out of scope; must keep working |
 | Backend and database | UX-only job |
-| Resume Builder backend API (`backend/app/api/routes/resumes.py`) | Kept for the future builder phase |
+| Resume Builder backend API (`backend/app/api/routes/resumes.py`) | Kept; now used by the live builder |
 | Android app (`android/`) | Out of scope |

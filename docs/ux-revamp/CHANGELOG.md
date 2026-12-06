@@ -6,7 +6,7 @@ One entry per batch. Newest at the top.
 
 - **Branch:** `ux/simplify`
 - **Planned push:** Tue 15 Dec 2026
-- **Pushed:** _not yet_
+- **Pushed:** Wed 2 Dec 2026, all batches together in `d53b1c6` (PR #4)
 - **Preview:** _add Vercel preview URL_
 
 ### Changed
@@ -34,7 +34,7 @@ Search, every filter, sorting, pagination, bookmarks, job apply flow, template p
 
 - **Branch:** `ux/simplify`
 - **Planned push:** Sat 12 Dec 2026
-- **Pushed:** _not yet_
+- **Pushed:** Wed 2 Dec 2026, all batches together in `d53b1c6` (PR #4)
 - **Preview:** _add Vercel preview URL_
 
 ### Changed
@@ -61,7 +61,7 @@ Every request, upload, analysis, reassessment, mentor chat and modal works the s
 
 - **Branch:** `ux/simplify`
 - **Planned push:** Wed 9 Dec 2026
-- **Pushed:** _not yet_
+- **Pushed:** Wed 2 Dec 2026, all batches together in `d53b1c6` (PR #4)
 - **Preview:** _add Vercel preview URL_
 
 ### Changed
@@ -88,7 +88,7 @@ Welcome modal, What's New popup and tracking, Career Discovery start and dismiss
 
 - **Branch:** `ux/simplify`
 - **Planned push:** Sat 5 Dec 2026
-- **Pushed:** _not yet_
+- **Pushed:** Wed 2 Dec 2026, all batches together in `d53b1c6` (PR #4)
 - **Preview:** _add Vercel preview URL_
 
 ### Changed
@@ -118,7 +118,7 @@ All URLs. Home still loads the latest 3 jobs and 3 projects with the same servic
 
 - **Branch:** `ux/simplify`
 - **Planned push:** Wed 2 Dec 2026
-- **Pushed:** _not yet_
+- **Pushed:** Wed 2 Dec 2026, all batches together in `d53b1c6` (PR #4)
 - **Preview:** _add Vercel preview URL_
 
 ### Changed
