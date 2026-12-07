@@ -16,6 +16,7 @@ import {
   History,
   Flag,
   BarChart3,
+  UserCog,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -56,6 +57,7 @@ export default function AdminLayout() {
         { name: 'Project Reports', path: '/admin/project-reports', icon: Flag },
         { name: 'Manage Jobs', path: '/admin/jobs', icon: Briefcase },
         { name: 'Students Directory', path: '/admin/students', icon: Users },
+        { name: 'User Accounts', path: '/admin/users', icon: UserCog },
         { name: 'Resume Templates', path: '/admin/templates', icon: FileText },
         { name: 'Placement Preparation', path: '/admin/placement-preparation', icon: BookOpen },
         { name: 'Feature Announcements', path: '/admin/announcements', icon: Megaphone },
