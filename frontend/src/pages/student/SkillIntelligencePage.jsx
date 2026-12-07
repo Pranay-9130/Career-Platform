@@ -650,7 +650,7 @@ export default function SkillIntelligencePage() {
               {loading ? (
                 <Skeleton className="mt-1 h-8 w-16" />
               ) : (
-                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{gapData?.coverage_percentage ?? 0}%</p>
+                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{formatMatchPercentage(gapData?.coverage_percentage)}</p>
               )}
               <div className="mt-2 w-full bg-blue-100 h-2 rounded-full overflow-hidden" aria-hidden="true">
                 <div className="bg-brand-primary h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(gapData?.coverage_percentage ?? 0, 100)}%` }} />
@@ -664,7 +664,7 @@ export default function SkillIntelligencePage() {
               {loading ? (
                 <Skeleton className="mt-1 h-8 w-16" />
               ) : (
-                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{gapData?.essential_coverage_percentage ?? 0}%</p>
+                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{formatMatchPercentage(gapData?.essential_coverage_percentage)}</p>
               )}
               <p className="mt-1 text-xs text-slate-500">{gapData?.missing_skills_count ?? 0} still to learn</p>
             </div>
@@ -673,7 +673,7 @@ export default function SkillIntelligencePage() {
               {loading ? (
                 <Skeleton className="mt-1 h-8 w-16" />
               ) : (
-                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{roadmapData?.overall_progress_percentage ?? 0}%</p>
+                <p className="mt-0.5 text-2xl font-bold font-display text-slate-900">{formatMatchPercentage(roadmapData?.overall_progress_percentage)}</p>
               )}
               <p className="mt-1 text-xs text-slate-500">
                 {roadmapData?.overall_completed_count ?? 0} of {roadmapData?.overall_total_skills ?? 0} skills done
@@ -1765,7 +1765,7 @@ export default function SkillIntelligencePage() {
                   {activeRoleTitle} Track
                 </p>
                 <p className="text-xs text-blue-200">
-                  {gapData?.coverage_percentage ?? 0}% coverage • {confirmedSkills.length} confirmed skills
+                  {formatMatchPercentage(gapData?.coverage_percentage)} match, {confirmedSkills.length} skills on your profile
                 </p>
               </div>
             </div>
