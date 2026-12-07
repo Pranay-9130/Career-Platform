@@ -23,6 +23,7 @@ import { useAuth } from '@/context/AuthContext';
 import { projectService } from '@/services/projectService';
 import { Button, Input, Badge, Card, Modal, Spinner } from '@/components/common';
 import { resolveMediaUrl } from '@/utils/media';
+import { ownerFeedback, projectStatusMeta } from '@/utils/projectStatus';
 
 export default function MyProjectsPage() {
   const { user } = useAuth();
@@ -84,16 +85,15 @@ export default function MyProjectsPage() {
     const drafts = projects.filter((p) => p.status === 'Draft').length;
     const submitted = projects.filter((p) => p.status === 'Submitted').length;
     const published = projects.filter((p) => p.status === 'Published').length;
-    return { total, drafts, submitted, published };
+    const needsChanges = projects.filter((p) => projectStatusMeta(p.status).tab === 'needs_changes').length;
+    return { total, drafts, submitted, published, needsChanges };
   }, [projects]);
 
   // Filtered project list
   const filteredProjects = useMemo(() => {
     return projects.filter((p) => {
       // Tab filter
-      if (activeTab === 'draft' && p.status !== 'Draft') return false;
-      if (activeTab === 'submitted' && p.status !== 'Submitted') return false;
-      if (activeTab === 'published' && p.status !== 'Published') return false;
+      if (activeTab !== 'all' && projectStatusMeta(p.status).tab !== activeTab) return false;
 
       // Search filter
       if (searchQuery.trim()) {
@@ -108,6 +108,15 @@ export default function MyProjectsPage() {
   }, [projects, activeTab, searchQuery]);
 
   const getStatusBadge = (status) => {
+    const meta = projectStatusMeta(status);
+    if (meta.tone === 'changes' || meta.tone === 'rejected') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+          {meta.label}
+        </span>
+      );
+    }
     switch (status) {
       case 'Published':
         return (
@@ -217,6 +226,7 @@ export default function MyProjectsPage() {
             { id: 'draft', label: 'Drafts', count: stats.drafts },
             { id: 'submitted', label: 'Under Review', count: stats.submitted },
             { id: 'published', label: 'Published', count: stats.published },
+            { id: 'needs_changes', label: 'Needs changes', count: stats.needsChanges },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -360,6 +370,19 @@ export default function MyProjectsPage() {
                   <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                     {project.short_description}
                   </p>
+
+                  {ownerFeedback(project) && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900">
+                      <p className="font-semibold">Reviewer feedback</p>
+                      <p className="mt-0.5 whitespace-pre-line">{ownerFeedback(project)}</p>
+                      <Link
+                        to={`/projects/${project.slug}/edit`}
+                        className="mt-1.5 inline-block font-semibold text-brand-primary hover:underline"
+                      >
+                        Edit and submit again
+                      </Link>
+                    </div>
+                  )}
 
                   {/* Tech stack pills */}
                   {project.tech_stack?.length > 0 && (
