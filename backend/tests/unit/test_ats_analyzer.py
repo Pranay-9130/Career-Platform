@@ -457,3 +457,11 @@ async def test_resume_health_check_with_saved_resume(client, db_session):
     assert "latest_health_score" in resume.personal_info
     assert resume.personal_info["latest_health_score"] == data["overall_score"]
 
+
+def test_rule_based_health_summary_reads_naturally():
+    from app.services.ats_analyzer import _rule_based_health_analysis
+
+    for text in ["Asha Rao\nasha@example.com\nSkills: Python", "x"]:
+        summary = _rule_based_health_analysis(text)["summary"]
+        assert "demonstrates a " not in summary
+        assert summary.startswith("Overall score ")

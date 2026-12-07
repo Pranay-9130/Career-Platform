@@ -720,7 +720,7 @@ def _rule_based_health_analysis(resume_text: str) -> Dict[str, Any]:
         })
 
     summary = (
-        f"Your resume demonstrates a {verdict.lower()} ({overall_score}/100) with a {ats_score}/100 ATS machine-readability index. "
+        f"Overall score {overall_score}/100 ({verdict}). Hiring software can read it at {ats_score}/100. "
         f"We identified {len(detected_tech)} core technical skills ({', '.join(detected_tech[:4]) if detected_tech else 'foundational tools'}). "
         f"Focus on quantifying your project achievements with metrics and adding high-yield certifications to maximize interview conversion."
     )
