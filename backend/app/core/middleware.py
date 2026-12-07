@@ -1,3 +1,4 @@
+from app.core.monitoring import monitor, route_template
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
@@ -51,12 +52,19 @@ class PerformanceMonitoringMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next) -> Response:
         start_time = time.perf_counter()
-        response = await call_next(request)
+        path = request.url.path
+        try:
+            response = await call_next(request)
+        except Exception:
+            if path.startswith("/api"):
+                elapsed = (time.perf_counter() - start_time) * 1000
+                monitor.record(request.method, route_template(request.scope, path), 500, elapsed)
+            raise
         duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
         response.headers["X-Process-Time-Ms"] = str(duration_ms)
 
-        path = request.url.path
         if path.startswith("/api"):
+            monitor.record(request.method, route_template(request.scope, path), response.status_code, duration_ms)
             if duration_ms > 500:
                 perf_logger.warning("SLOW_REQUEST: %s %s [%d] in %.2fms", request.method, path, response.status_code, duration_ms)
             else:
