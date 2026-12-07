@@ -363,8 +363,12 @@ def blocks_to_text(blocks: List[Dict[str, str]]) -> str:
 
 
 def safe_filename(name: str, ext: str) -> str:
-    base = "".join(c for c in (name or "") if c.isalnum() or c in (" ", "_", "-")).strip()
-    base = re.sub(r"\s+", "_", base) or "Resume"
+    # Keep vowel signs and other combining marks, or names such as Hindi ones break apart.
+    text = unicodedata.normalize("NFC", name or "")
+    base = "".join(
+        c for c in text if c.isalnum() or unicodedata.category(c).startswith("M") or c in (" ", "_", "-")
+    ).strip()
+    base = re.sub(r"\s+", "_", base).strip("_-") or "Resume"
     return f"{base[:60]}_Resume.{ext}"
 
 

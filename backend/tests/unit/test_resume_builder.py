@@ -23,6 +23,7 @@ from app.services.resume_render import (
     render_docx,
     render_pdf,
     resolve_template,
+    safe_filename,
 )
 from app.services.skill_intelligence import extract_text_from_pdf
 
@@ -216,6 +217,13 @@ def test_pdf_safe_text_keeps_western_text_and_drops_the_rest():
     assert pdf_safe_text("₹500") == "Rs 500"
     assert pdf_safe_text("Hi 👋 there") == "Hi there"
     assert pdf_safe_text("अन Sharma") == "Sharma"
+
+
+def test_download_name_keeps_whole_words_in_any_script():
+    assert safe_filename("Asha Rao", "pdf") == "Asha_Rao_Resume.pdf"
+    assert safe_filename("अनन्या Sharma", "pdf") == "अनन्या_Sharma_Resume.pdf"
+    assert safe_filename("\U0001F680 José", "docx") == "José_Resume.docx"
+    assert safe_filename("", "pdf") == "Resume_Resume.pdf"
 
 
 def test_render_escapes_markup_in_user_text():
