@@ -39,8 +39,16 @@ export function isCampaignActive(campaign) {
   return campaign?.status === 'queued' || campaign?.status === 'sending';
 }
 
+export function studentCount(n) {
+  return `${n} ${n === 1 ? 'student' : 'students'}`;
+}
+
+// The API sends UTC; a time with no zone (SQLite) is UTC too, not local time.
+const HAS_ZONE = /(Z|[+-]\d{2}:?\d{2})$/i;
+
 export function formatAuditTime(iso) {
-  const date = new Date(iso);
+  const text = typeof iso === 'string' && iso && !HAS_ZONE.test(iso) ? `${iso}Z` : iso;
+  const date = new Date(text);
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }

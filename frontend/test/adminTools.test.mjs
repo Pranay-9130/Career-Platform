@@ -11,6 +11,8 @@ import {
   campaignStatusLabel,
   describeAudience,
   describeAuditDetails,
+  formatAuditTime,
+  studentCount,
   isCampaignActive,
   validateEmailDraft,
 } from '../src/utils/adminEmail.js';
@@ -89,4 +91,16 @@ test('admin pages are routed and linked, and students can opt out on Profile', (
   assert.match(layout, /path: '\/admin\/emails'/);
   assert.match(layout, /path: '\/admin\/audit-log'/);
   assert.match(read('pages', 'student', 'ProfilePage.jsx'), /<EmailPreferencesCard \/>/);
+});
+
+test('student counts read naturally for one and many', () => {
+  assert.equal(studentCount(1), '1 student');
+  assert.equal(studentCount(0), '0 students');
+  assert.equal(studentCount(25), '25 students');
+});
+
+test('server times without a zone are read as UTC', () => {
+  assert.equal(formatAuditTime('2026-12-07T02:52:23.821866'), formatAuditTime('2026-12-07T02:52:23.821866Z'));
+  assert.equal(formatAuditTime('2026-12-07T02:52:23+00:00'), formatAuditTime('2026-12-07T02:52:23Z'));
+  assert.equal(formatAuditTime('not a date'), '');
 });

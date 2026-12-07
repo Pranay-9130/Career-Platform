@@ -12,6 +12,7 @@ import {
   describeAudience,
   formatAuditTime,
   isCampaignActive,
+  studentCount,
   validateEmailDraft,
 } from '@/utils/adminEmail';
 
@@ -105,7 +106,7 @@ export default function AdminEmailPage() {
       setConfirmOpen(false);
       setSubject('');
       setBody('');
-      setNotice(`Sending to ${campaign.total} students. Progress shows below.`);
+      setNotice(`Sending to ${studentCount(campaign.total)}. Progress shows below.`);
       await loadCampaigns();
     } catch (err) {
       setConfirmOpen(false);
@@ -152,7 +153,7 @@ export default function AdminEmailPage() {
 
         <p className="flex items-center gap-2 text-xs text-slate-600" role="status">
           <Users className="w-4 h-4 text-slate-400" />
-          {counting || recipients === null ? 'Counting students...' : `${recipients} students will get this email`}
+          {counting || recipients === null ? 'Counting students...' : `${studentCount(recipients)} will get this email`}
         </p>
 
         <Input
@@ -221,13 +222,13 @@ export default function AdminEmailPage() {
       <Modal isOpen={confirmOpen} onClose={() => !sending && setConfirmOpen(false)} title="Send this email?">
         <div className="space-y-4 text-sm text-slate-700">
           <p>
-            <strong>{recipients}</strong> students ({describeAudience(audiencePayload({ verifiedOnly, graduationYear }))})
+            <strong>{studentCount(recipients)}</strong> ({describeAudience(audiencePayload({ verifiedOnly, graduationYear }))})
             will get <strong>{subject.trim()}</strong>. This cannot be undone.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="md" onClick={() => setConfirmOpen(false)} disabled={sending}>Cancel</Button>
             <Button variant="primary" size="md" onClick={handleSend} isLoading={sending} leftIcon={Send}>
-              Send to {recipients} students
+              Send to {studentCount(recipients)}
             </Button>
           </div>
         </div>
