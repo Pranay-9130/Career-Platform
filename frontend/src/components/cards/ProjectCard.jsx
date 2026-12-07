@@ -30,6 +30,7 @@ export default function ProjectCard({
   onSave,
   isSaved,
   is_bookmarked = false,
+  is_featured = false,
 }) {
   const { isAuthenticated } = useAuth();
   const desc = description || short_description || '';
@@ -91,6 +92,11 @@ export default function ProjectCard({
           <Badge variant={difficultyVariant} size="sm">
             {difficulty}
           </Badge>
+          {is_featured ? (
+            <Badge variant="underReview" size="sm">
+              Featured
+            </Badge>
+          ) : null}
         </div>
 
         {/* Save Bookmark Button */}

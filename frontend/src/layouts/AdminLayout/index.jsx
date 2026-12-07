@@ -17,6 +17,7 @@ import {
   Flag,
   BarChart3,
   UserCog,
+  Sparkles,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -54,6 +55,7 @@ export default function AdminLayout() {
         { name: 'Admin Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
         { name: 'Platform Metrics', path: '/admin/metrics', icon: BarChart3 },
         { name: 'Moderate Projects', path: '/admin/projects', icon: CheckSquare },
+        { name: 'Live Projects', path: '/admin/project-catalog', icon: Sparkles },
         { name: 'Project Reports', path: '/admin/project-reports', icon: Flag },
         { name: 'Manage Jobs', path: '/admin/jobs', icon: Briefcase },
         { name: 'Students Directory', path: '/admin/students', icon: Users },

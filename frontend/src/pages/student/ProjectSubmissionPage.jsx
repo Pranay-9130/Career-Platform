@@ -48,26 +48,10 @@ import {
   isProjectDetailsValid,
   submissionBlocker,
 } from '@/utils/projectSubmission';
+import { PROJECT_CATEGORIES } from '@/constants/projectCategories';
 
 
-const DOMAIN_OPTIONS = [
-  'Web Development',
-  'Java Project',
-  'Python Project',
-  'Data Science Project',
-  'AI Project',
-  'Machine Learning Project',
-  'Ethical Hacking Project',
-  'Full Stack Development',
-  'Mobile App Development',
-  'Cloud & DevOps',
-  'Cybersecurity',
-  'Data Engineering',
-  'Blockchain & Web3',
-  'IoT & Embedded Systems',
-  'Software Systems (C / C++ / Go)',
-  'Game Development',
-];
+const DOMAIN_OPTIONS = PROJECT_CATEGORIES;
 const DIFFICULTY_OPTIONS = ['Beginner', 'Intermediate', 'Advanced'];
 
 const DURATION_OPTIONS = [

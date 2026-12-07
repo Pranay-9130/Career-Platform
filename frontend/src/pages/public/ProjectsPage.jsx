@@ -20,22 +20,9 @@ import { useAuth } from '@/context/AuthContext';
 import { readSavedProjects, writeSavedProjects } from '@/utils/userScopedStorage';
 import SEO from '@/components/common/SEO';
 import { getBreadcrumbListSchema } from '@/utils/seoSchemas';
+import { PROJECT_CATEGORIES } from '@/constants/projectCategories';
 
-const QUICK_DOMAINS = [
-  'All',
-  'Web Development',
-  'Java Project',
-  'Python Project',
-  'Data Science Project',
-  'AI Project',
-  'Machine Learning Project',
-  'Ethical Hacking Project',
-  'Mobile Development',
-  'Cloud & DevOps',
-  'Cybersecurity',
-  'Data Engineering',
-  'Blockchain & Web3',
-];
+const QUICK_DOMAINS = ['All', ...PROJECT_CATEGORIES];
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
@@ -560,6 +547,7 @@ export default function ProjectsPage() {
                     duration={project.estimated_duration}
                     stars={project.stars_count}
                     views_count={project.views_count}
+                    is_featured={project.is_featured}
                     coverImage={project.cover_image_url}
                     isSaved={project.is_bookmarked}
                     onSave={(newSaved) => handleBookmarkToggle(project, newSaved)}
