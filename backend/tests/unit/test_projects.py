@@ -1,3 +1,4 @@
+import uuid
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
@@ -456,6 +457,7 @@ async def test_create_project_and_slug_collision(client, db_session):
         "github_url": "https://github.com/alice/quantum-sim",
         "live_demo_url": "https://quantum-sim.dev",
         "status": "Submitted",
+        "ownership_confirmed": True,
     }
 
     create_resp = await client.post("/api/projects", json=payload, headers=headers)
@@ -627,21 +629,22 @@ async def test_create_project_requires_github_or_zip_when_submitted(client, db_s
         "problem_statement": "Ensuring source code is present for student projects.",
         "features": ["Source code enforcement"],
         "status": "Submitted",
+        "ownership_confirmed": True,
         # Neither github_url, zip_storage_key, nor live_demo_url:
     }
 
     # 1. No deliverable provided -> Rejected with 400
     fail_resp = await client.post("/api/projects", json=base_payload, headers=headers)
     assert fail_resp.status_code == 400
-    assert "deliverable" in fail_resp.json()["detail"].lower()
+    assert "repository" in fail_resp.json()["detail"].lower()
 
-    # 2. Provide Live Demo URL only -> Accepted with 201
+    # 2. A live demo alone is not enough: the code must be shared as a repo or ZIP
     demo_payload = dict(base_payload)
     demo_payload["title"] = "Live Demo Only Project"
     demo_payload["live_demo_url"] = "https://my-awesome-app.vercel.app"
-    ok_demo_resp = await client.post("/api/projects", json=demo_payload, headers=headers)
-    assert ok_demo_resp.status_code == 201
-    assert ok_demo_resp.json()["live_demo_url"] == "https://my-awesome-app.vercel.app"
+    demo_resp = await client.post("/api/projects", json=demo_payload, headers=headers)
+    assert demo_resp.status_code == 400
+    assert "repository" in demo_resp.json()["detail"].lower()
 
     # 3. Provide GitHub URL only -> Accepted with 201
     github_payload = dict(base_payload)
@@ -713,3 +716,45 @@ async def test_project_descriptions_of_variable_word_lengths_accepted(client, db
 
 
 
+
+
+@pytest.mark.asyncio
+async def test_submission_needs_ownership_but_not_a_cover_or_screenshots(client, db_session):
+    from app.models.project import Project as ProjectModel
+
+    student, _, _, _ = await seed_test_data(db_session)
+    login_resp = await client.post(
+        "/api/auth/login",
+        json={"email": student.email, "password": "DevPassword123!"},
+    )
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    payload = {
+        "title": "Plain Repo Project",
+        "domain": "Web Development",
+        "short_description": "A project shared as a repository only.",
+        "tech_stack": ["Python"],
+        "github_url": "https://github.com/student/plain-repo",
+        "status": "Submitted",
+    }
+
+    missing = await client.post("/api/projects", json=payload, headers=headers)
+    assert missing.status_code == 400
+    assert "permission to share" in missing.json()["detail"].lower()
+
+    ok = await client.post("/api/projects", json={**payload, "ownership_confirmed": True}, headers=headers)
+    assert ok.status_code == 201, ok.text
+    created = await db_session.get(ProjectModel, uuid.UUID(ok.json()["id"]))
+    await db_session.refresh(created)
+    assert created.ownership_confirmed_at is not None
+
+    draft = await client.post(
+        "/api/projects", json={**payload, "title": "Draft Without Confirm", "status": "Draft"}, headers=headers
+    )
+    assert draft.status_code == 201
+    slug = draft.json()["slug"]
+    resubmit = await client.put(f"/api/projects/{slug}", json={"status": "Submitted"}, headers=headers)
+    assert resubmit.status_code == 400
+    resubmit = await client.put(
+        f"/api/projects/{slug}", json={"status": "Submitted", "ownership_confirmed": True}, headers=headers
+    )
+    assert resubmit.status_code == 200, resubmit.text

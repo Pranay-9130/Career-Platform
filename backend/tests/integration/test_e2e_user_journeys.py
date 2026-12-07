@@ -168,6 +168,7 @@ async def test_e2e_journey_project_lifecycle_moderation_and_discovery(client, db
             "tech_stack": ["Python", "ROS2", "OpenCV", "FastAPI"],
             "difficulty": "Advanced",
             "status": "Submitted",
+            "ownership_confirmed": True,
             "cover_image_url": "https://images.example.com/drone-controller.png",
             "zip_storage_key": zip_metadata["zip_storage_key"],
         },

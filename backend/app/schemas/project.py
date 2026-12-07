@@ -122,6 +122,8 @@ class ProjectCreate(ProjectBase):
     zip_storage_key: Optional[str] = None
     zip_file_size_bytes: int = 0
     status: str = Field(default="Submitted", pattern="^(Draft|Submitted)$")
+    # The student confirms they own the work or may share it. Required to submit, never stored as-is.
+    ownership_confirmed: bool = False
 
 class ProjectUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=3, max_length=200)
@@ -138,6 +140,7 @@ class ProjectUpdate(BaseModel):
     cover_image_url: Optional[str] = None
     screenshots: Optional[List[ScreenshotItem]] = None
     contributors: Optional[List[ContributorItem]] = None
+    ownership_confirmed: Optional[bool] = None
     github_url: Optional[str] = None
     live_demo_url: Optional[str] = None
     video_demo_url: Optional[str] = None

@@ -3,6 +3,7 @@ import re
 import secrets
 import time
 import uuid
+from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
 from fastapi.responses import FileResponse, Response
@@ -48,6 +49,20 @@ from app.schemas.project import (
 )
 from app.api.dependencies import get_optional_current_user, get_current_active_user
 from app.api.routes.applications import reject_null_required
+
+def check_submission(github_url, zip_storage_key, ownership_confirmed: bool) -> None:
+    """Rules for sending a project to review: the code is shared and the student may share it."""
+    if not ((github_url and str(github_url).strip()) or (zip_storage_key and str(zip_storage_key).strip())):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Add a repository URL or upload a ZIP of the source code. A live demo is optional.",
+        )
+    if not ownership_confirmed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Confirm that you own this project or have permission to share it.",
+        )
+
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -968,21 +983,7 @@ async def create_project(
         or (payload.screenshots[0].image_url if payload.screenshots else None)
     )
     if payload.status == "Submitted":
-        if not effective_cover or not str(effective_cover).strip():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A cover image is mandatory when submitting a project for review.",
-            )
-        has_deliverable = bool(
-            (payload.github_url and str(payload.github_url).strip())
-            or (payload.zip_storage_key and str(payload.zip_storage_key).strip())
-            or (payload.live_demo_url and str(payload.live_demo_url).strip())
-        )
-        if not has_deliverable:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="At least one deliverable (Live Demo URL, GitHub repository URL, or uploaded ZIP source archive) is mandatory.",
-            )
+        check_submission(payload.github_url, payload.zip_storage_key, payload.ownership_confirmed)
 
     if payload.zip_storage_key:
         await _ensure_archive_owned(payload.zip_storage_key, current_user.id, db)
@@ -1013,6 +1014,7 @@ async def create_project(
         live_demo_url=payload.live_demo_url,
         video_demo_url=payload.video_demo_url,
         status=payload.status,
+        ownership_confirmed_at=datetime.now(timezone.utc) if payload.ownership_confirmed else None,
     )
     db.add(new_project)
     await db.flush()
@@ -1090,34 +1092,18 @@ async def update_project(
             detail="You do not have permission to modify this project.",
         )
 
-    if payload.status == "Submitted":
-        target_cover = (
-            payload.cover_image_url
-            or (payload.screenshots[0].image_url if payload.screenshots else None)
-            or project.cover_image_url
-            or (project.screenshots[0].get("image_url") if (project.screenshots and isinstance(project.screenshots[0], dict)) else None)
-        )
-        if not target_cover or not str(target_cover).strip():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A cover image is mandatory when submitting a project for review.",
-            )
+    if payload.status == "Submitted" and current_user.role != UserRole.ADMIN:
         sent = payload.model_fields_set
-        target_github = payload.github_url if "github_url" in sent else project.github_url
-        target_zip = payload.zip_storage_key if "zip_storage_key" in sent else project.zip_storage_key
-        target_demo = payload.live_demo_url if "live_demo_url" in sent else project.live_demo_url
-        has_deliverable = bool(
-            (target_github and str(target_github).strip())
-            or (target_zip and str(target_zip).strip())
-            or (target_demo and str(target_demo).strip())
+        check_submission(
+            payload.github_url if "github_url" in sent else project.github_url,
+            payload.zip_storage_key if "zip_storage_key" in sent else project.zip_storage_key,
+            bool(payload.ownership_confirmed),
         )
-        if not has_deliverable:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="At least one deliverable (Live Demo URL, GitHub repository URL, or uploaded ZIP source archive) is mandatory.",
-            )
 
     update_dict = payload.model_dump(exclude_unset=True)
+    confirmed = update_dict.pop("ownership_confirmed", None)
+    if confirmed and payload.status == "Submitted":
+        project.ownership_confirmed_at = datetime.now(timezone.utc)
     reject_null_required(Project, update_dict)
 
     # Reviewer notes belong to moderators; owners must not write them.

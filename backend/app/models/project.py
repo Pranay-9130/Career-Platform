@@ -42,6 +42,7 @@ class Project(BaseUUIDModel):
         nullable=True,
     )
     reviewer_notes = Column(Text, nullable=True)
+    ownership_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     views_count = Column(Integer, default=0, nullable=False)
     stars_count = Column(Integer, default=0, nullable=False)
     bookmarks_count = Column(Integer, default=0, nullable=False)
