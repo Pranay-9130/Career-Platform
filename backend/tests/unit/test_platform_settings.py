@@ -76,6 +76,8 @@ async def test_invalid_settings_are_rejected(client, db_session):
     assert (await client.put("/api/admin/settings", json=default_body(resume_formats=[]))).status_code == 422
     assert (await client.put("/api/admin/settings", json=default_body(resume_formats=["fancy"]))).status_code == 422
     assert (await client.put("/api/admin/settings", json=default_body(survival_tools={"chess": True}))).status_code == 422
+    all_off = {t: False for t in ("attendance", "cgpa", "placement-eligibility", "salary", "marks")}
+    assert (await client.put("/api/admin/settings", json=default_body(survival_tools=all_off))).status_code == 422
     too_big = default_body(upload_limits={"project_zip_mb": 500, "project_image_mb": 5})
     assert (await client.put("/api/admin/settings", json=too_big)).status_code == 422
 

@@ -32,7 +32,10 @@ class GeneralSettings(BaseModel):
         unknown = set(value) - set(SURVIVAL_TOOLS)
         if unknown:
             raise ValueError(f"Unknown tools: {', '.join(sorted(unknown))}")
-        return {t: bool(value.get(t, True)) for t in SURVIVAL_TOOLS}
+        tools = {t: bool(value.get(t, True)) for t in SURVIVAL_TOOLS}
+        if not any(tools.values()):
+            raise ValueError("Keep at least one survival kit tool on.")
+        return tools
 
     @field_validator("resume_formats")
     @classmethod
