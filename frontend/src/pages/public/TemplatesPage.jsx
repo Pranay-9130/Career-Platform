@@ -12,12 +12,15 @@ import {
   Maximize2,
   Minimize2,
   Plus,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import api from '../../services/api';
 import { resumeService } from '../../services/resumeService';
 import { useAuth } from '../../context/AuthContext';
 import SEO from '@/components/common/SEO';
 import { getSoftwareApplicationSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
+import { IMAGE_ZOOM, filterByCategory, nextZoom, templateCategories } from '@/utils/templateCatalog';
 const PdfViewer = lazy(() => import('@/components/common/PdfViewer'));
 
 const getSampleResumePayload = (templateId = 'template-1') => ({
@@ -85,6 +88,10 @@ export default function TemplatesPage() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState(false);
   const [isFullscreenModal, setIsFullscreenModal] = useState(false);
+  const [category, setCategory] = useState('All');
+  const [imageZoom, setImageZoom] = useState(IMAGE_ZOOM.initial);
+  const categories = templateCategories(templates);
+  const visibleTemplates = filterByCategory(templates, category);
 
   // In-memory cache for downloaded template blobs to avoid re-downloading
   const templateBlobCacheRef = useRef({});
@@ -348,10 +355,30 @@ export default function TemplatesPage() {
           </div>
         )}
 
+        {!loading && categories.length > 2 && (
+          <div role="group" aria-label="Filter templates by category" className="mb-6 flex flex-wrap gap-2">
+            {categories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
+                className={`px-3.5 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                  category === c
+                    ? 'bg-brand-primary border-brand-primary text-white'
+                    : 'bg-white border-brand-border text-slate-700 hover:border-brand-primary/50'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Templates Grid matching brand website colors */}
         {!loading && templates.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {templates.map((tpl, index) => (
+            {visibleTemplates.map((tpl, index) => (
               <div
                 key={tpl.id || index}
                 className="group bg-white rounded-2xl border border-brand-border shadow-xs hover:shadow-lg hover:border-brand-primary/40 transition-all duration-200 overflow-hidden flex flex-col justify-between"
@@ -570,6 +597,7 @@ export default function TemplatesPage() {
                     onClick={() => {
                       setPreviewTemplate(null);
                       setIsFullscreenModal(false);
+                      setImageZoom(IMAGE_ZOOM.initial);
                     }}
                     className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-200 transition-colors"
                     aria-label="Close Preview"
@@ -582,13 +610,44 @@ export default function TemplatesPage() {
               {/* Modal Body: PdfViewer or Image */}
               <div className="flex-1 bg-[#181c22] overflow-hidden flex flex-col min-h-[420px]">
                 {previewTemplate.preview_image_url ? (
-                  <div className="p-4 sm:p-6 overflow-auto flex items-center justify-center flex-1">
-                    <img
-                      src={previewTemplate.preview_image_url}
-                      alt={previewTemplate.name}
-                      className="max-w-2xl w-full rounded shadow-xl object-contain bg-white"
-                    />
-                  </div>
+                  <>
+                    <div className="flex items-center justify-center gap-2 py-2 border-b border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setImageZoom((z) => nextZoom(z, -1))}
+                        disabled={imageZoom <= IMAGE_ZOOM.min}
+                        aria-label="Zoom out"
+                        className="p-1.5 rounded-lg text-white/80 hover:bg-white/10 disabled:opacity-40"
+                      >
+                        <ZoomOut className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setImageZoom(IMAGE_ZOOM.initial)}
+                        className="min-w-[3.5rem] text-xs font-semibold text-white/90"
+                        aria-label="Reset zoom"
+                      >
+                        {Math.round(imageZoom * 100)}%
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setImageZoom((z) => nextZoom(z, 1))}
+                        disabled={imageZoom >= IMAGE_ZOOM.max}
+                        aria-label="Zoom in"
+                        className="p-1.5 rounded-lg text-white/80 hover:bg-white/10 disabled:opacity-40"
+                      >
+                        <ZoomIn className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="p-4 sm:p-6 overflow-auto flex-1">
+                      <img
+                        src={previewTemplate.preview_image_url}
+                        alt={previewTemplate.name}
+                        style={{ width: `${imageZoom * 100}%`, maxWidth: imageZoom > 1 ? 'none' : '42rem' }}
+                        className="mx-auto rounded shadow-xl object-contain bg-white"
+                      />
+                    </div>
+                  </>
                 ) : (
                   <Suspense fallback={<p role="status" className="m-auto p-4 text-sm text-white">Loading PDF viewer…</p>}>
                     <PdfViewer
