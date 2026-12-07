@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Text, Integer, JSON, ForeignKey, DateTime, Uuid
+from sqlalchemy import Column, String, Text, Integer, JSON, ForeignKey, DateTime, Uuid, Boolean
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from app.models.base import BaseUUIDModel
@@ -43,6 +43,7 @@ class Project(BaseUUIDModel):
     )
     reviewer_notes = Column(Text, nullable=True)
     ownership_confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    is_featured = Column(Boolean, default=False, server_default="0", nullable=False, index=True)
     views_count = Column(Integer, default=0, nullable=False)
     stars_count = Column(Integer, default=0, nullable=False)
     bookmarks_count = Column(Integer, default=0, nullable=False)

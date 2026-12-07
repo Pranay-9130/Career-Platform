@@ -14,6 +14,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.project_categories import PROJECT_CATEGORIES
 from app.core.profile_links import clean_social_profile_url
 from app.models.project import Project
 from app.models.project_screenshot import ProjectScreenshot
@@ -174,6 +175,7 @@ def _map_project_to_read(
         views_count=project.views_count,
         stars_count=project.stars_count,
         bookmarks_count=project.bookmarks_count,
+        is_featured=bool(project.is_featured),
         is_bookmarked=is_bookmarked,
         is_starred=is_starred,
         published_at=project.published_at,
@@ -311,6 +313,7 @@ def _map_project_to_detail_read(
         views_count=project.views_count,
         stars_count=project.stars_count,
         bookmarks_count=project.bookmarks_count,
+        is_featured=bool(project.is_featured),
         is_bookmarked=is_bookmarked,
         is_starred=is_starred,
         published_at=project.published_at,
@@ -326,6 +329,7 @@ async def list_projects(
     tech: Optional[str] = Query(None, description="Comma-separated or single technology name"),
     duration: Optional[str] = Query(None, description="Estimated duration filter"),
     sort: str = Query("newest", pattern="^(newest|popular|stars|bookmarks|title)$"),
+    featured: Optional[bool] = Query(None, description="Only featured (true) or only not featured (false)"),
     page: int = Query(1, ge=1),
     limit: int = Query(9, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
@@ -337,6 +341,9 @@ async def list_projects(
     """
     # Base filter: Only published projects for discovery
     base_conditions = [Project.status == "Published"]
+
+    if featured is not None:
+        base_conditions.append(Project.is_featured.is_(featured))
 
     # Domain filtering
     if domain and domain.strip() and domain.strip().lower() != "all":
@@ -403,8 +410,8 @@ async def list_projects(
         order_clauses.extend([desc(Project.bookmarks_count), desc(Project.created_at)])
     elif sort == "title":
         order_clauses.append(asc(Project.title))
-    else:  # newest
-        order_clauses.extend([desc(Project.published_at), desc(Project.created_at)])
+    else:  # newest, with featured projects first
+        order_clauses.extend([desc(Project.is_featured), desc(Project.published_at), desc(Project.created_at)])
 
     # Query paginated projects with loaded owner and owner profile
     offset = (page - 1) * limit
@@ -450,6 +457,12 @@ async def list_projects(
         total_pages=total_pages,
         facets=facets,
     )
+
+
+@router.get("/categories", response_model=List[str])
+async def list_project_categories():
+    """The categories a project can be filed under."""
+    return list(PROJECT_CATEGORIES)
 
 
 @router.get("/facets", response_model=ProjectFacets)

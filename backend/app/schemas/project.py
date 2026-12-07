@@ -54,6 +54,7 @@ class ProjectRead(ProjectBase):
     views_count: int = 0
     stars_count: int = 0
     bookmarks_count: int = 0
+    is_featured: bool = False
     is_bookmarked: bool = False
     is_starred: bool = False
     published_at: Optional[datetime] = None
