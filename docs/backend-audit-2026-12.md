@@ -76,6 +76,7 @@ Fix: `projects.py` verifies the archive belongs to the caller (admins exempt) be
 | `ALLOWED_ORIGINS` | CORS, session origin check | OK |
 | `FRONTEND_URL` | sitemap, email links, CORS | OK |
 | `TRUSTED_PROXY_COUNT` | rate limiter | New (H3), default 2 |
+| `EDGE_PROXY_SECRET` | rate limiter | New (A5), empty by default. When set, forwarded IPs are trusted only on requests carrying it in `x-aspirepath-proxy` |
 | `DATABASE_URL` | engine | OK. Required in production. |
 | `SYNC_DATABASE_URL` | Alembic, start script | OK. Derived when unset. |
 | `JWT_SECRET` | tokens, legacy OTP | OK. Weak values rejected in production. |

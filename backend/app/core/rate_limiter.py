@@ -1,3 +1,4 @@
+import hmac
 import time
 from typing import Dict, List, Optional
 from fastapi import Request, HTTPException, status
@@ -21,6 +22,14 @@ def client_ip(request: Request) -> str:
     hops = [h.strip() for h in forwarded.split(",") if h.strip()]
     if not hops:
         return peer
+    # With EDGE_PROXY_SECRET set, only requests that came through the Vercel proxy
+    # (which sends the secret) get the full proxy chain. A direct call to the API
+    # host is keyed on the last hop, the address the host itself saw.
+    secret = (settings.EDGE_PROXY_SECRET or "").strip()
+    if secret:
+        sent = request.headers.get("x-aspirepath-proxy", "")
+        if not hmac.compare_digest(sent.encode(), secret.encode()):
+            return hops[-1]
     return hops[-min(proxies, len(hops))]
 
 

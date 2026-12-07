@@ -192,6 +192,8 @@ class Settings(BaseSettings):
     # Number of reverse proxies in front of the API that append to X-Forwarded-For.
     # Production path is browser -> Vercel rewrite -> Render, so 2.
     TRUSTED_PROXY_COUNT: int = 2
+    # Shared with the Vercel proxy; unset keeps the old behaviour (see client_ip).
+    EDGE_PROXY_SECRET: str = ""
 
     # Google Gemini AI (Backend Only). See app/services/gemini_client.py.
     GEMINI_API_KEY: str = ""
