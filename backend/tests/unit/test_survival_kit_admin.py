@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
 from app.main import app
-from app.api.dependencies.auth import get_current_active_user
+from app.api.dependencies.auth import get_current_active_user, get_optional_current_user
 from app.core.database import Base, get_db
 from app.core.rate_limiter import reset_all_limiters
 from app.core.security import get_password_hash
@@ -84,3 +84,12 @@ async def test_tool_use_is_recorded_and_counted_by_tool(client, db_session):
 async def test_tool_use_is_rate_limited(client):
     codes = [(await client.post("/api/survival-kit/usage", json={"tool": "marks"})).status_code for _ in range(35)]
     assert 429 in codes
+
+
+async def test_tool_use_never_stores_who_opened_it(client, db_session):
+    signed_in = await make_admin(db_session)
+    app.dependency_overrides[get_optional_current_user] = lambda: signed_in
+    res = await client.post("/api/survival-kit/usage", json={"tool": "salary"})
+    assert res.status_code == 204, res.text
+    row = (await db_session.execute(select(UsageEvent).where(UsageEvent.subject == "salary"))).scalars().one()
+    assert row.user_id is None
