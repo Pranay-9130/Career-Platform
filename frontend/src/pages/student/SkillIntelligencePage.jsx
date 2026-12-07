@@ -718,13 +718,13 @@ export default function SkillIntelligencePage() {
 
       {/* 3. Navigation Tabs Bar */}
       <div className="space-y-2">
-        <div className="border border-brand-border dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl p-1.5 shadow-xs flex items-center gap-1 overflow-x-auto scrollbar-none">
+        <div className="border border-brand-border bg-white rounded-2xl p-1.5 shadow-xs flex items-center gap-1 overflow-x-auto scrollbar-none">
           <button
             onClick={() => handleTabChange('fit')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'fit'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <Award className="w-4 h-4" />
@@ -736,7 +736,7 @@ export default function SkillIntelligencePage() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'gaps'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <Target className="w-4 h-4" />
@@ -753,7 +753,7 @@ export default function SkillIntelligencePage() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'roadmap'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -765,7 +765,7 @@ export default function SkillIntelligencePage() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'resources'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <BookOpen className="w-4 h-4" />
@@ -782,7 +782,7 @@ export default function SkillIntelligencePage() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'recommendations'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <ListChecks className="w-4 h-4" />
@@ -799,7 +799,7 @@ export default function SkillIntelligencePage() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'projects'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <FolderGit2 className="w-4 h-4" />
@@ -816,7 +816,7 @@ export default function SkillIntelligencePage() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'mentor'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <BrainCircuit className="w-4 h-4" />
@@ -828,7 +828,7 @@ export default function SkillIntelligencePage() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'skills'
                 ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted dark:text-slate-400 hover:text-brand-text dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
@@ -837,9 +837,9 @@ export default function SkillIntelligencePage() {
         </div>
 
         {/* Section Guide Subtitle */}
-        <div className="px-2 py-1 text-xs text-brand-muted dark:text-slate-400 flex items-center justify-between">
+        <div className="px-2 py-1 text-xs text-brand-muted flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 text-brand-primary dark:text-cyan-400 shrink-0" />
+            <Info className="w-3.5 h-3.5 text-brand-primary shrink-0" />
             <span className="font-medium">
               {activeTab === 'fit' && 'Understand how your skills match your selected career.'}
               {activeTab === 'gaps' && 'Discover the skills you still need to develop.'}
@@ -852,7 +852,7 @@ export default function SkillIntelligencePage() {
             </span>
           </div>
           <span className="hidden sm:inline text-[11px] text-slate-400">
-            Selected Track: <strong className="text-brand-text dark:text-white">{activeRoleTitle}</strong>
+            Selected Track: <strong className="text-brand-text">{activeRoleTitle}</strong>
           </span>
         </div>
       </div>
@@ -869,13 +869,13 @@ export default function SkillIntelligencePage() {
           {activeTab === 'fit' && (
             <div className="space-y-6">
               {/* Role Match Overview Banner */}
-              <div className="bg-white dark:bg-slate-900 rounded-3xl border border-brand-border dark:border-slate-800 shadow-card p-6 lg:p-8 space-y-6">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+              <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 lg:p-8 space-y-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
                   <div className="space-y-1.5">
-                    <h3 className="text-xl sm:text-2xl font-bold font-display text-brand-text dark:text-white">
-                      Selected Role: <span className="text-brand-primary dark:text-cyan-400">{activeRoleTitle}</span>
+                    <h3 className="text-xl sm:text-2xl font-bold font-display text-brand-text">
+                      Selected Role: <span className="text-brand-primary">{activeRoleTitle}</span>
                     </h3>
-                    <p className="text-xs text-brand-muted dark:text-slate-400">
+                    <p className="text-xs text-brand-muted">
                       See how closely your current skills align with the requirements of your selected career. Evaluated level: <strong>{activeExpTitle}</strong>.
                     </p>
                   </div>
@@ -911,20 +911,20 @@ export default function SkillIntelligencePage() {
                 {/* SECTION 5: SKILLS YOU ALREADY HAVE & SKILLS TO IMPROVE */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* SKILLS YOU ALREADY HAVE */}
-                  <div className="p-6 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-3xl border border-emerald-200 dark:border-emerald-800 space-y-3.5 shadow-xs">
-                    <div className="flex items-center justify-between pb-3 border-b border-emerald-200/80 dark:border-emerald-800">
+                  <div className="p-6 bg-emerald-50/50 rounded-3xl border border-emerald-200 space-y-3.5 shadow-xs">
+                    <div className="flex items-center justify-between pb-3 border-b border-emerald-200/80">
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                        <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                        <h4 className="text-sm font-bold text-emerald-900 uppercase tracking-wider">
                           Skills You Already Have
                         </h4>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200 text-xs font-extrabold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-xs font-extrabold">
                         {gapData?.matched_skills?.length || 0}
                       </span>
                     </div>
 
-                    <p className="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                    <p className="text-xs text-emerald-800 leading-relaxed">
                       These skills are already identified in your profile and match your selected career.
                     </p>
 
@@ -939,9 +939,9 @@ export default function SkillIntelligencePage() {
                           return (
                             <span
                               key={idx}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold shadow-xs"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-emerald-800 border border-emerald-200 text-xs font-bold shadow-xs"
                             >
-                              <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 stroke-[3]" />
+                              <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
                               <span>{name}</span>
                             </span>
                           );
@@ -951,26 +951,26 @@ export default function SkillIntelligencePage() {
                   </div>
 
                   {/* SKILLS TO IMPROVE */}
-                  <div className="p-6 bg-amber-50/50 dark:bg-amber-950/20 rounded-3xl border border-amber-200 dark:border-amber-800 space-y-3.5 shadow-xs">
-                    <div className="flex items-center justify-between pb-3 border-b border-amber-200/80 dark:border-amber-800">
+                  <div className="p-6 bg-amber-50/50 rounded-3xl border border-amber-200 space-y-3.5 shadow-xs">
+                    <div className="flex items-center justify-between pb-3 border-b border-amber-200/80">
                       <div className="flex items-center gap-2">
-                        <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                        <h4 className="text-sm font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider">
+                        <AlertTriangle className="w-5 h-5 text-amber-600" />
+                        <h4 className="text-sm font-bold text-amber-900 uppercase tracking-wider">
                           Skills to Improve
                         </h4>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-200 text-xs font-extrabold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-xs font-extrabold">
                         {gapData?.missing_skills?.length || 0}
                       </span>
                     </div>
 
-                    <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                    <p className="text-xs text-amber-800 leading-relaxed">
                       These are skills required for your selected role that have not yet been identified in your profile.
                     </p>
 
                     <div className="flex flex-wrap gap-2 pt-2">
                       {!gapData?.missing_skills || gapData.missing_skills.length === 0 ? (
-                        <p className="text-xs text-emerald-700 dark:text-emerald-400 font-bold py-2">
+                        <p className="text-xs text-emerald-700 font-bold py-2">
                           🎉 All role requirements met! No missing essential skills for this target role.
                         </p>
                       ) : (
@@ -979,12 +979,12 @@ export default function SkillIntelligencePage() {
                           return (
                             <span
                               key={idx}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold shadow-xs"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-amber-800 border border-amber-200 text-xs font-bold shadow-xs"
                             >
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                               <span>{name}</span>
                               {s.is_essential && (
-                                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 uppercase font-black">
+                                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 uppercase font-black">
                                   Core
                                 </span>
                               )}
@@ -1488,6 +1488,7 @@ export default function SkillIntelligencePage() {
 
                             {/* Status Selector Dropdown */}
                             <select
+                              aria-label={`Status of ${skill.skill_name}`}
                               value={skill.current_status || 'Not Started'}
                               disabled={isSaving}
                               onChange={(e) => handleStatusChange(skill.skill_name, e.target.value)}
@@ -1646,6 +1647,7 @@ export default function SkillIntelligencePage() {
                       </div>
 
                       <select
+                        aria-label={`Status of ${rec.skill_name}`}
                         value={rec.current_status || 'Not Started'}
                         onChange={(e) => handleStatusChange(rec.skill_name, e.target.value)}
                         className="text-xs font-bold rounded-xl px-2.5 py-1.5 border border-slate-200 bg-slate-50 focus:outline-none"
@@ -1775,6 +1777,7 @@ export default function SkillIntelligencePage() {
                 </h3>
                 <form onSubmit={handleAddManualSkill} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <input
+                    aria-label="Skill name"
                     type="text"
                     placeholder="e.g. React, PostgreSQL, Docker..."
                     value={newSkillName}
@@ -1784,6 +1787,7 @@ export default function SkillIntelligencePage() {
                   />
 
                   <select
+                    aria-label="Skill category"
                     value={newSkillCategory}
                     onChange={(e) => setNewSkillCategory(e.target.value)}
                     className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-brand-text focus:outline-none"
@@ -1799,6 +1803,7 @@ export default function SkillIntelligencePage() {
                   </select>
 
                   <select
+                    aria-label="Skill status"
                     value={newSkillStatus}
                     onChange={(e) => setNewSkillStatus(e.target.value)}
                     className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-brand-text focus:outline-none"
@@ -1854,6 +1859,7 @@ export default function SkillIntelligencePage() {
 
                         <div className="flex items-center gap-3">
                           <select
+                            aria-label={`Status of ${s.skill_name}`}
                             value={s.status}
                             onChange={(e) => handleStatusChange(s.skill_name, e.target.value)}
                             className="text-xs font-bold rounded-xl px-3 py-1.5 border border-slate-200 bg-white"
@@ -2177,6 +2183,7 @@ export default function SkillIntelligencePage() {
               {/* Chat Input */}
               <div className="flex items-end gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2 focus-within:border-brand-primary focus-within:bg-white transition-all">
                 <textarea
+                  aria-label="Message to the career mentor"
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   onKeyDown={handleChatKeyDown}
@@ -2248,6 +2255,7 @@ export default function SkillIntelligencePage() {
 
             {selectedRole === 'Other' && (
               <input
+                aria-label="Target role title"
                 type="text"
                 placeholder="Type your target role title..."
                 value={customRoleInput}
@@ -2260,8 +2268,9 @@ export default function SkillIntelligencePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-brand-text block">Experience Level</label>
+              <label htmlFor="skills-experience-level" className="text-xs font-bold text-brand-text block">Experience Level</label>
               <select
+                id="skills-experience-level"
                 value={selectedExpLevel}
                 onChange={(e) => setSelectedExpLevel(e.target.value)}
                 className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-brand-text focus:outline-none"
@@ -2275,8 +2284,9 @@ export default function SkillIntelligencePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-brand-text block">Preferred Work Mode</label>
+              <label htmlFor="skills-preferred-work-mode" className="text-xs font-bold text-brand-text block">Preferred Work Mode</label>
               <select
+                id="skills-preferred-work-mode"
                 value={selectedWorkMode}
                 onChange={(e) => setSelectedWorkMode(e.target.value)}
                 className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-brand-text focus:outline-none"
@@ -2375,6 +2385,7 @@ export default function SkillIntelligencePage() {
                 </p>
               ) : (
                 <select
+                  aria-label="Choose resume"
                   value={selectedResumeId}
                   onChange={(e) => setSelectedResumeId(e.target.value)}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-brand-text focus:outline-none"
@@ -2391,8 +2402,9 @@ export default function SkillIntelligencePage() {
 
           {extractMode === 'paste' && (
             <div className="space-y-2">
-              <label className="text-xs font-bold text-brand-text block">Resume Plain Text</label>
+              <label htmlFor="skills-resume-plain-text" className="text-xs font-bold text-brand-text block">Resume Plain Text</label>
               <textarea
+                id="skills-resume-plain-text"
                 rows={5}
                 placeholder="Paste the text from your resume here..."
                 value={pastedResumeText}
@@ -2690,6 +2702,7 @@ export default function SkillIntelligencePage() {
           <div className="pt-2 border-t border-slate-100 shrink-0 space-y-1.5">
             <div className="flex items-end gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-1.5 focus-within:border-brand-primary focus-within:bg-white transition-all">
               <textarea
+                aria-label="Message to the career mentor"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 onKeyDown={handleChatKeyDown}

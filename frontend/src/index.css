@@ -58,6 +58,20 @@
     background-color: #EFF6FF;
   }
 
+  /* Scrolls, but without a visible scrollbar (tab rows, chip rows). */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+  }
+
   .text-gradient-brand {
     background-image: linear-gradient(135deg, #0284C7 0%, #06B6D4 100%);
     -webkit-background-clip: text;
