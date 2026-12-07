@@ -20,6 +20,7 @@ ACTION_LABELS = {
     "POST /api/admin/project-reports/{report_id}/resolve": "Closed a project report",
     "PATCH /api/admin/users/{user_id}": "Changed a user account",
     "PATCH /api/admin/project-catalog/{project_id}": "Changed a live project",
+    "PUT /api/admin/settings": "Changed platform settings",
     "POST /api/admin/placement-preparation/roles/reorder": "Reordered placement roles",
     "POST /api/admin/placement-preparation/roles/{role_id}/topics/reorder": "Reordered placement topics",
     "DELETE /api/admin/projects/{identifier}": "Deleted a project",

@@ -15,6 +15,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.project_categories import PROJECT_CATEGORIES
+from app.services.platform_settings import check_upload_size
 from app.core.profile_links import clean_social_profile_url
 from app.models.project import Project
 from app.models.project_screenshot import ProjectScreenshot
@@ -550,6 +551,7 @@ async def upload_standalone_zip(
     and security rules for a new project submission draft.
     """
     file_bytes = await file.read(MAX_ZIP_UPLOAD_SIZE + 1)
+    await check_upload_size(db, len(file_bytes), "zip")
     prepared_bytes, inspection = prepare_zip_archive(file_bytes, filename=file.filename or "project.zip")
     storage_key = await persist_zip_archive(
         prepared_bytes,
@@ -578,6 +580,7 @@ async def upload_project_image(
 ):
     """Validate and persist a project cover image or screenshot."""
     content = await file.read(MAX_PROJECT_IMAGE_SIZE + 1)
+    await check_upload_size(db, len(content), "image")
     stored = await persist_project_image(
         content=content,
         original_filename=file.filename or "project-image",
@@ -1263,6 +1266,7 @@ async def upload_project_zip(
         )
 
     file_bytes = await file.read(MAX_ZIP_UPLOAD_SIZE + 1)
+    await check_upload_size(db, len(file_bytes), "zip")
     prepared_bytes, inspection = prepare_zip_archive(file_bytes, filename=file.filename or "project.zip")
     storage_key = await persist_zip_archive(
         prepared_bytes,

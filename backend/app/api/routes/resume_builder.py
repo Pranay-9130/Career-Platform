@@ -14,6 +14,7 @@ from sqlalchemy import desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
+from app.services.platform_settings import check_resume_format
 from app.api.dependencies.auth import get_current_active_user
 from app.core.database import get_db
 from app.core.http_headers import content_disposition
@@ -167,6 +168,7 @@ async def create_builder_resume(
     current_user: User = Depends(get_current_active_user),
 ):
     existing = await _ensure_capacity(db, current_user)
+    await check_resume_format(db, resolve_template(payload.template_id))
     resume = Resume(
         user_id=current_user.id,
         title=payload.title,
@@ -269,6 +271,8 @@ async def update_builder_resume(
     current_user: User = Depends(get_current_active_user),
 ):
     resume = await _get_owned(db, resume_id, current_user)
+    if payload.template_id is not None and resolve_template(payload.template_id) != resume.template_id:
+        await check_resume_format(db, resolve_template(payload.template_id))
     _apply(resume, payload)
     await db.commit()
     await db.refresh(resume)
