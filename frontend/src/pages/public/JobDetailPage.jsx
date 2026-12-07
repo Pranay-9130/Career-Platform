@@ -96,13 +96,12 @@ export default function JobDetailPage() {
 
   // Show the applied state when the student already tracks this job
   const jobId = job?.id;
-  const jobTitle = job?.title;
   useEffect(() => {
     setTrackedSuccess(false);
     if (isLoading || !isAuthenticated || !user || !jobId) return;
     let cancelled = false;
     applicationService
-      .getApplications(jobTitle ? { search: jobTitle } : {})
+      .getApplications({ job_id: jobId })
       .then((apps) => {
         if (!cancelled && findTrackedApplication(apps, { id: jobId })) {
           setTrackedSuccess(true);
@@ -114,7 +113,7 @@ export default function JobDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [jobId, jobTitle, user, isAuthenticated, isLoading]);
+  }, [jobId, user, isAuthenticated, isLoading]);
 
   const handleTrackApplication = async () => {
     if (trackedSuccess || tracking) return;

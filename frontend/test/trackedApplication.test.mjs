@@ -25,3 +25,10 @@ test('handles missing data without throwing', () => {
   assert.equal(findTrackedApplication([null, {}], { id: 'job-1' }), null);
   assert.equal(findTrackedApplication([{ id: 'a', job_id: 7 }], { id: '7' })?.id, 'a');
 });
+
+test('job page asks for the application by job id, not by title', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/pages/public/JobDetailPage.jsx', import.meta.url), 'utf8');
+  assert.match(src, /getApplications\(\{ job_id: jobId \}\)/);
+  assert.doesNotMatch(src, /search: jobTitle/);
+});
