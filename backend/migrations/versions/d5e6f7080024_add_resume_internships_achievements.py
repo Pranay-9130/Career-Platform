@@ -1,7 +1,7 @@
 """add internships and achievements to builder resumes
 
 Revision ID: d5e6f7080024
-Revises: c4d5e6f70023
+Revises: b3c4d5e60022
 """
 from alembic import op
 import sqlalchemy as sa

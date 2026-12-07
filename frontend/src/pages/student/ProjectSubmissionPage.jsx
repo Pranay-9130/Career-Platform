@@ -42,11 +42,11 @@ import { projectService } from '@/services/projectService';
 import { Button, Input, Textarea, Select, Badge, Card, Alert, Modal, Spinner } from '@/components/common';
 import { resolveMediaUrl } from '@/utils/media';
 import {
-  hasMinimumProjectScreenshots,
-  MINIMUM_PROJECT_SCREENSHOTS,
   validateFeatureInput,
-  isStep1BasicInfoValid,
-  isStep2ProblemAndFeaturesValid,
+  PANEL_STEP,
+  hasProjectSource,
+  isProjectDetailsValid,
+  submissionBlocker,
 } from '@/utils/projectSubmission';
 
 
@@ -136,6 +136,7 @@ const INITIAL_FORM_STATE = {
   zip_file_size_bytes: 0,
   zip_filename: '',
   zip_ignored_files_count: 0,
+  ownership_confirmed: false,
 };
 
 export default function ProjectSubmissionPage() {
@@ -478,32 +479,11 @@ export default function ProjectSubmissionPage() {
   };
 
   // Step validation rules
-  const isStep1Valid = useMemo(() => {
-    return isStep1BasicInfoValid(formData);
-  }, [formData.title, formData.domain]);
-
-  const isStep2Valid = useMemo(() => {
-    return isStep2ProblemAndFeaturesValid(formData);
-  }, [formData.problem_statement, formData.features]);
-
-  const isStep3Valid = useMemo(() => {
-    return formData.tech_stack.length >= 1;
-  }, [formData.tech_stack]);
-
-  const isStep4Valid = useMemo(() => {
-    return (
-      Boolean(formData.cover_image_url && formData.cover_image_url.trim().length > 0) &&
-      hasMinimumProjectScreenshots(formData.screenshots)
-    );
-  }, [formData.cover_image_url, formData.screenshots.length]);
-
-  const isStep5Valid = useMemo(() => {
-    return Boolean(
-      (formData.live_demo_url && formData.live_demo_url.trim().length > 0) ||
-      (formData.github_url && formData.github_url.trim().length > 0) ||
-      (formData.zip_storage_key && formData.zip_storage_key.trim().length > 0)
-    );
-  }, [formData.live_demo_url, formData.github_url, formData.zip_storage_key]);
+  const isStep1Valid = useMemo(() => isProjectDetailsValid(formData), [formData]);
+  const isStep2Valid = useMemo(() => hasProjectSource(formData), [formData]);
+  const isStep3Valid = Boolean(formData.ownership_confirmed);
+  // The source card shows its status with the step 2 rule.
+  const isStep5Valid = isStep2Valid;
 
   const deliverablesCount = useMemo(() => {
     let count = 0;
@@ -516,38 +496,20 @@ export default function ProjectSubmissionPage() {
   const canAdvance = () => {
     if (currentStep === 1) return isStep1Valid;
     if (currentStep === 2) return isStep2Valid;
-    if (currentStep === 3) return isStep3Valid;
-    if (currentStep === 4) return isStep4Valid;
-    if (currentStep === 5) return isStep5Valid;
     return true;
   };
 
   const handleNextStep = () => {
-    if (currentStep === 2) {
-      if (featureInput.trim()) {
-        setFeatureError('Please click "Add Feature" to add your feature to the list first.');
-        return;
-      }
-      if (formData.features.length === 0) {
-        setFeatureError(
-          'Enter each feature and click Add Feature to add it to your list. You must add at least one feature before continuing.'
-        );
-        return;
-      }
+    if (currentStep === 1 && featureInput.trim()) {
+      setFeatureError('Click "Add Feature" to keep the feature you typed, or clear the box.');
+      return;
     }
     if (canAdvance()) {
-      setCurrentStep((prev) => Math.min(6, prev + 1));
+      setCurrentStep((prev) => Math.min(3, prev + 1));
     }
   };
 
-  const isNextDisabled = useMemo(() => {
-    if (currentStep === 2) {
-      // If user typed text in the input without adding, keep Next Step clickable to display the inline guidance
-      if (featureInput.trim()) return false;
-      return !isStep2Valid;
-    }
-    return !canAdvance();
-  }, [currentStep, featureInput, isStep2Valid, canAdvance]);
+  const isNextDisabled = currentStep === 1 && featureInput.trim() ? false : !canAdvance();
 
   // Final submission handlers
   const handleSaveDraft = async () => {
@@ -583,16 +545,9 @@ export default function ProjectSubmissionPage() {
   };
 
   const handleSubmitFinal = async () => {
-    if (!isStep1Valid || !isStep2Valid || !isStep3Valid || !isStep4Valid || !isStep5Valid) {
-      if (!formData.cover_image_url?.trim()) {
-        alert('Please provide a mandatory project cover banner image before submitting.');
-      } else if (!hasMinimumProjectScreenshots(formData.screenshots)) {
-        alert(`Please upload at least ${MINIMUM_PROJECT_SCREENSHOTS} project screenshots before submitting.`);
-      } else if (!isStep5Valid) {
-        alert('Please provide at least one project deliverable: a Live Production Demo URL, a GitHub Repository URL, or an uploaded source ZIP archive.');
-      } else {
-        alert('Please complete all required fields across the steps before submitting.');
-      }
+    const blocker = submissionBlocker(formData);
+    if (blocker) {
+      setSubmitError(blocker);
       return;
     }
 
@@ -622,12 +577,9 @@ export default function ProjectSubmissionPage() {
   };
 
   const STEPS = [
-    { number: 1, title: 'Basic Info', icon: FileText, valid: isStep1Valid },
-    { number: 2, title: 'Problem & Features', icon: Layers, valid: isStep2Valid },
-    { number: 3, title: 'Tech Stack', icon: Code2, valid: isStep3Valid },
-    { number: 4, title: 'Visuals & Media', icon: ImageIcon, valid: isStep4Valid },
-    { number: 5, title: 'Repository & Links', icon: LinkIcon, valid: isStep5Valid },
-    { number: 6, title: 'Contributors & Review', icon: Users, valid: true },
+    { number: 1, title: 'Project details', icon: FileText, valid: isStep1Valid },
+    { number: 2, title: 'Code and media', icon: LinkIcon, valid: isStep2Valid },
+    { number: 3, title: 'Review and submit', icon: Users, valid: isStep3Valid },
   ];
 
   if (successData) {
@@ -766,7 +718,7 @@ export default function ProjectSubmissionPage() {
 
           {/* Stepper Navigation Bar */}
           <div className="mt-8 pt-6 border-t border-slate-200/80">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
               {STEPS.map((step) => {
                 const Icon = step.icon;
                 const isCurrent = currentStep === step.number;
@@ -777,20 +729,8 @@ export default function ProjectSubmissionPage() {
                     key={step.number}
                     type="button"
                     onClick={() => {
-                      if (currentStep === 2 && step.number > 2) {
-                        if (featureInput.trim()) {
-                          setFeatureError('Please click "Add Feature" to add your feature to the list first.');
-                          return;
-                        }
-                        if (formData.features.length === 0) {
-                          setFeatureError(
-                            'Enter each feature and click Add Feature to add it to your list. You must add at least one feature before continuing.'
-                          );
-                          return;
-                        }
-                      }
-                      // Keep contributor entry available without bypassing submission validation.
-                      if (step.number < currentStep || step.number === 6 || canAdvance()) {
+                      // Earlier steps are always open; later ones need the current step done.
+                      if (step.number < currentStep || canAdvance()) {
                         setCurrentStep(step.number);
                       }
                     }}
@@ -839,12 +779,12 @@ export default function ProjectSubmissionPage() {
 
         <div className="bg-white border border-brand-border rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xs">
           {/* STEP 1: Basic Info */}
-          {currentStep === 1 && (
+          {PANEL_STEP[1] === currentStep && (
             <div className="space-y-6">
               <div className="border-b border-brand-border pb-4">
                 <h2 className="font-display font-bold text-xl text-brand-text flex items-center gap-2">
                   <FileText className="w-5 h-5 text-brand-primary" />
-                  Step 1: Basic Information
+                  Project details
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
                   Start with a crisp project title, core domain category, and a compelling one-sentence summary.
@@ -920,12 +860,12 @@ export default function ProjectSubmissionPage() {
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      Short Description / Elevator Pitch (Optional)
+                      Short description <span className="text-red-500">*</span>
                     </label>
                   </div>
                   <Textarea
                     rows={3}
-                    placeholder="Provide an optional summary of what your project achieves and who benefits from it."
+                    placeholder="What the project does and who it helps, in two or three lines."
                     value={formData.short_description}
                     onChange={(e) => updateField('short_description', e.target.value)}
                     maxLength={3000}
@@ -936,12 +876,12 @@ export default function ProjectSubmissionPage() {
           )}
 
           {/* STEP 2: Problem & Features */}
-          {currentStep === 2 && (
+          {PANEL_STEP[2] === currentStep && (
             <div className="space-y-6">
               <div className="border-b border-brand-border pb-4">
                 <h2 className="font-display font-bold text-xl text-brand-text flex items-center gap-2">
                   <Layers className="w-5 h-5 text-brand-primary" />
-                  Step 2: Problem Statement & Key Features
+                  Problem and features (optional)
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
                   Articulate the technical pain point and bullet-point the key engineering capabilities.
@@ -951,7 +891,7 @@ export default function ProjectSubmissionPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Problem Statement <span className="text-red-500">*</span>
+                    Problem statement (optional)
                   </label>
                   <Textarea
                     rows={4}
@@ -976,10 +916,10 @@ export default function ProjectSubmissionPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Key Features List <span className="text-red-500">*</span>
+                    Key features (optional)
                   </label>
                   <p className="text-xs text-slate-500 mb-2">
-                    Enter each feature and click Add Feature to add it to your list. You must add at least one feature before continuing.
+                    Enter each feature and click Add Feature to add it to your list.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <div className="flex-1">
@@ -1051,12 +991,12 @@ export default function ProjectSubmissionPage() {
           )}
 
           {/* STEP 3: Tech Stack & Prerequisites */}
-          {currentStep === 3 && (
+          {PANEL_STEP[3] === currentStep && (
             <div className="space-y-6">
               <div className="border-b border-brand-border pb-4">
                 <h2 className="font-display font-bold text-xl text-brand-text flex items-center gap-2">
                   <Code2 className="w-5 h-5 text-brand-primary" />
-                  Step 3: Tech Stack & Learning Outcomes
+                  Technologies used
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
                   Tag the programming languages, frameworks, databases, and dependencies powering your build.
@@ -1176,12 +1116,12 @@ export default function ProjectSubmissionPage() {
           )}
 
           {/* STEP 4: Visuals & Media */}
-          {currentStep === 4 && (
+          {PANEL_STEP[4] === currentStep && (
             <div className="space-y-6">
               <div className="border-b border-brand-border pb-4">
                 <h2 className="font-display font-bold text-xl text-brand-text flex items-center gap-2">
                   <ImageIcon className="w-5 h-5 text-brand-primary" />
-                  Step 4: Cover Image & UI Screenshots
+                  Cover image and screenshots (optional)
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
                   Projects with visual mockups or UI screenshots receive up to 4x more views and recruiter bookmarks.
@@ -1197,16 +1137,14 @@ export default function ProjectSubmissionPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      Cover Banner Image <span className="text-red-500 font-bold">* Mandatory</span>
+                      Cover image (optional)
                     </label>
                     {formData.cover_image_url ? (
                       <span className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
                         <Check className="w-3.5 h-3.5 stroke-[2.5]" /> Cover Image Selected
                       </span>
                     ) : (
-                      <span className="text-[11px] font-semibold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-200">
-                        Required to advance
-                      </span>
+                      <span className="text-[11px] font-medium text-slate-500">Optional</span>
                     )}
                   </div>
 
@@ -1258,12 +1196,9 @@ export default function ProjectSubmissionPage() {
                   )}
 
                   {!formData.cover_image_url && (
-                    <div className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                      <span>
-                        A cover banner is mandatory for student submissions. Upload an image above to proceed.
-                      </span>
-                    </div>
+                    <p className="mt-3 text-xs text-slate-500">
+                      No cover? Your first screenshot is used, or a plain card if there are none.
+                    </p>
                   )}
                 </div>
 
@@ -1272,7 +1207,7 @@ export default function ProjectSubmissionPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Project Screenshots & UI Blueprints (minimum {MINIMUM_PROJECT_SCREENSHOTS})
+                        Screenshots (optional)
                       </label>
                       <p className="text-[11px] text-slate-500 mt-0.5">
                         High-quality visual evidence of your project execution, user interface, or terminal output.
@@ -1280,12 +1215,12 @@ export default function ProjectSubmissionPage() {
                     </div>
                     <span
                       className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
-                        hasMinimumProjectScreenshots(formData.screenshots)
+                        formData.screenshots.length
                           ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
-                          : 'text-amber-800 bg-amber-50 border-amber-200'
+                          : 'text-slate-600 bg-slate-50 border-slate-200'
                       }`}
                     >
-                      {formData.screenshots.length} uploaded · {MINIMUM_PROJECT_SCREENSHOTS} required
+                      {formData.screenshots.length} uploaded
                     </span>
                   </div>
 
@@ -1373,15 +1308,9 @@ export default function ProjectSubmissionPage() {
                         : 'Click to select or drag screenshots (no five-image limit)'}
                     </div>
                     <p className="text-[11px] text-slate-500 max-w-sm">
-                      PNG, JPEG, WebP, or GIF up to 5 MB each. Upload at least {MINIMUM_PROJECT_SCREENSHOTS} screenshots to submit; you can select multiple files at once.
+                      PNG, JPEG, WebP, or GIF up to 5 MB each. You can select several files at once.
                     </p>
                   </label>
-                  {!hasMinimumProjectScreenshots(formData.screenshots) && (
-                    <p className="text-xs font-medium text-amber-800" role="status">
-                      Upload {MINIMUM_PROJECT_SCREENSHOTS - formData.screenshots.length} more screenshot
-                      {MINIMUM_PROJECT_SCREENSHOTS - formData.screenshots.length === 1 ? '' : 's'} to continue.
-                    </p>
-                  )}
 
                   {/* Uploaded Screenshots Grid with Zoom & Slot Badges */}
                   {formData.screenshots.length > 0 && (
@@ -1475,13 +1404,13 @@ export default function ProjectSubmissionPage() {
           )}
 
           {/* STEP 5: Repository, Live Demos & ZIP Source */}
-          {currentStep === 5 && (
+          {PANEL_STEP[5] === currentStep && (
             <div className="space-y-6">
               <div className="border-b border-brand-border pb-4">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display font-bold text-xl text-brand-text flex items-center gap-2">
                     <LinkIcon className="w-5 h-5 text-brand-primary" />
-                    Step 5: Code Repository, Live Demos & ZIP Source
+                    Source code and demo
                   </h2>
                   <span
                     className={`text-xs font-bold px-3 py-1 rounded-full border ${
@@ -1496,7 +1425,7 @@ export default function ProjectSubmissionPage() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Connect your project with any deliverable: a Live Production Demo, a GitHub repo, OR an uploaded ZIP archive (at least one is required).
+                  Share the code as a repository link or a ZIP file (at least one is required). A live demo is optional.
                 </p>
               </div>
 
@@ -1516,13 +1445,13 @@ export default function ProjectSubmissionPage() {
                 <div>
                   <strong className="block text-sm font-bold">
                     {isStep5Valid
-                      ? `Deliverable Requirement Satisfied (${deliverablesCount} Provided)`
-                      : 'At Least 1 Project Deliverable Required to Submit'}
+                      ? 'Source code added'
+                      : 'Add a repository link or a ZIP file'}
                   </strong>
                   <p className="mt-0.5 text-xs leading-relaxed opacity-90">
                     {isStep5Valid
-                      ? 'You have attached deliverables for your project submission. You can advance to the final review, or attach additional links/files below for extra recruiter score!'
-                      : 'To submit your project, please provide at least ONE of: a Live Production Demo URL, a GitHub Repository URL, OR upload a source ZIP archive.'}
+                      ? 'You can continue to the review, or add a live demo below.'
+                      : 'Paste a public repository URL or upload a ZIP of the source. Uploaded code is stored, never run.'}
                   </p>
                 </div>
               </div>
@@ -1551,7 +1480,7 @@ export default function ProjectSubmissionPage() {
                       </span>
                     ) : (
                       <span className="text-[10px] font-medium text-slate-500 self-start sm:self-auto">
-                        Optional (if GitHub or ZIP provided)
+                        Optional
                       </span>
                     )}
                   </div>
@@ -1601,7 +1530,7 @@ export default function ProjectSubmissionPage() {
                       </span>
                     ) : (
                       <span className="text-[10px] font-medium text-slate-500 self-start sm:self-auto">
-                        Optional (if Live Demo or ZIP provided)
+                        Repo or ZIP required
                       </span>
                     )}
                   </div>
@@ -1652,7 +1581,7 @@ export default function ProjectSubmissionPage() {
                         </span>
                       ) : (
                         <span className="text-[10px] font-medium text-slate-500">
-                          Optional (if Live Demo or GitHub provided)
+                          Repo or ZIP required
                         </span>
                       )}
                       <span className="text-[10px] text-slate-500 font-mono">Max 50 MB</span>
@@ -1795,17 +1724,32 @@ export default function ProjectSubmissionPage() {
           )}
 
           {/* STEP 6: Contributors & Final Review */}
-          {currentStep === 6 && (
+          {PANEL_STEP[6] === currentStep && (
             <div className="space-y-6">
               <div className="border-b border-brand-border pb-4">
                 <h2 className="font-display font-bold text-xl text-brand-text flex items-center gap-2">
                   <Users className="w-5 h-5 text-brand-primary" />
-                  Step 6: Contributors & Pre-Submission Review
+                  Contributors and review
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
                   Credit co-authors and inspect your project card before submitting for review or saving as draft. You can open this step anytime from the step navigation.
                 </p>
               </div>
+
+              <label className="flex items-start gap-3 rounded-2xl border border-brand-border bg-white p-4 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formData.ownership_confirmed)}
+                  onChange={(e) => updateField('ownership_confirmed', e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
+                />
+                <span>
+                  <span className="font-semibold text-slate-900">I own this project or have permission to share it.</span>
+                  <span className="block text-xs text-slate-500 mt-0.5">
+                    It will be free for anyone on AspirePath to view and download once an admin approves it.
+                  </span>
+                </span>
+              </label>
 
               {/* Contributors Input */}
               <div className="space-y-3 rounded-2xl border border-brand-border bg-slate-50/50 p-4 sm:p-5">
@@ -2029,7 +1973,7 @@ export default function ProjectSubmissionPage() {
               </Button>
 
               {/* Next Step OR Final Submit */}
-              {currentStep < 6 ? (
+              {currentStep < 3 ? (
                 <Button
                   type="button"
                   variant="primary"
@@ -2045,7 +1989,7 @@ export default function ProjectSubmissionPage() {
                   type="button"
                   variant="primary"
                   size="md"
-                  disabled={!isStep1Valid || !isStep2Valid || !isStep3Valid || !isStep4Valid || !isStep5Valid || isSubmitting}
+                  disabled={Boolean(submissionBlocker(formData)) || isSubmitting}
                   onClick={handleSubmitFinal}
                   rightIcon={Send}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20"
