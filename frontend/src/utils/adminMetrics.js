@@ -1,3 +1,5 @@
+import { SURVIVAL_TOOL_LABELS } from './platformSettings.js';
+
 export const METRIC_WINDOWS = [
   { value: '7d', label: 'Last 7 days' },
   { value: '30d', label: 'Last 30 days' },
@@ -41,4 +43,11 @@ export function activityTiles(metrics) {
     { key: 'discovery', label: 'Career discovery completed', value: metrics.discovery_completions },
     { key: 'skills', label: 'Skills added', value: metrics.skills_added, hint: `${formatCount(metrics.skill_users)} ${metrics.skill_users === 1 ? 'student' : 'students'}` },
   ];
+}
+
+/** Survival kit tool use in the period, most used first. */
+export function kitUsageRows(kitUsage = {}) {
+  return Object.entries(kitUsage || {})
+    .map(([id, count]) => ({ id, label: SURVIVAL_TOOL_LABELS[id] || id, count: Number(count) || 0 }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }

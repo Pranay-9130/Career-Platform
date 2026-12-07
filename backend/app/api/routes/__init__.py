@@ -30,6 +30,7 @@ from app.api.routes.admin_users import router as admin_users_router
 from app.api.routes.admin_project_catalog import router as admin_project_catalog_router
 from app.api.routes.platform_settings import admin_router as admin_settings_router, router as settings_router
 from app.api.routes.admin_monitoring import router as admin_monitoring_router
+from app.api.routes.survival_kit import router as survival_kit_router
 from app.api.routes.project_reports import router as project_reports_router
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health_router)
@@ -43,6 +44,7 @@ api_router.include_router(admin_metrics_router)
 api_router.include_router(admin_users_router)
 api_router.include_router(admin_project_catalog_router)
 api_router.include_router(settings_router)
+api_router.include_router(survival_kit_router)
 api_router.include_router(admin_settings_router)
 api_router.include_router(admin_monitoring_router)
 api_router.include_router(projects_router)

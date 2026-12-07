@@ -51,10 +51,9 @@ import {
   zipLimitBytes,
 } from '@/utils/projectSubmission';
 import usePlatformSettings from '@/hooks/usePlatformSettings';
-import { PROJECT_CATEGORIES } from '@/constants/projectCategories';
+import { projectCategories } from '@/utils/platformSettings';
 
 
-const DOMAIN_OPTIONS = PROJECT_CATEGORIES;
 const DIFFICULTY_OPTIONS = ['Beginner', 'Intermediate', 'Advanced'];
 
 const DURATION_OPTIONS = [
@@ -160,6 +159,11 @@ export default function ProjectSubmissionPage() {
   const [isUploadingZip, setIsUploadingZip] = useState(false);
   const [zipProgress, setZipProgress] = useState(null);
   const platformSettings = usePlatformSettings();
+  const categoryList = projectCategories(platformSettings);
+  // A project filed under a category the admin later removed keeps it while editing.
+  const DOMAIN_OPTIONS = formData.domain && !categoryList.includes(formData.domain)
+    ? [formData.domain, ...categoryList]
+    : categoryList;
   const [zipUploadError, setZipUploadError] = useState(null);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingScreenshots, setIsUploadingScreenshots] = useState(false);

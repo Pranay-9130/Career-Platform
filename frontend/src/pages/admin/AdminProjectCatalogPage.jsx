@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { Button, Modal, Textarea } from '@/components/common';
 import api from '@/services/api';
-import { PROJECT_CATEGORIES } from '@/constants/projectCategories';
+import usePlatformSettings from '@/hooks/usePlatformSettings';
+import { projectCategories } from '@/utils/platformSettings';
 
 const PAGE_SIZE = 25;
 const fieldClass = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700';
@@ -13,6 +14,7 @@ const errorText = (err, fallback) => {
 };
 
 export default function AdminProjectCatalogPage() {
+  const PROJECT_CATEGORIES = projectCategories(usePlatformSettings());
   const [status, setStatus] = useState('Published');
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [search, setSearch] = useState('');

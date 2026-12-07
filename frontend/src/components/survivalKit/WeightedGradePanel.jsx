@@ -2,6 +2,8 @@ import React, { useId, useMemo, useState } from 'react';
 import { Plus, Trash2, RotateCcw, Calculator, AlertCircle } from 'lucide-react';
 import { Button, Card, Badge } from '@/components/common';
 import { calculateCgpa, calculateSgpa } from '@/utils/survivalKit';
+import usePlatformSettings from '@/hooks/usePlatformSettings';
+import { gradingScales } from '@/utils/platformSettings';
 
 // Grade points on the common 10-point scale, offered as suggestions; any decimal is allowed.
 const TEN_POINT_GRADES = [
@@ -13,11 +15,6 @@ const TEN_POINT_GRADES = [
   { grade: 'C', point: 5 },
   { grade: 'P', point: 4 },
   { grade: 'F', point: 0 },
-];
-
-const SCALES = [
-  { value: 10, label: '10-point scale' },
-  { value: 4, label: '4-point scale' },
 ];
 
 const MODES = {
@@ -66,7 +63,10 @@ export default function WeightedGradePanel({ mode = 'sgpa' }) {
   const config = MODES[mode];
   const baseId = useId();
   const gradeListId = `${baseId}-grades`;
-  const [scaleMax, setScaleMax] = useState(10);
+  const scales = gradingScales(usePlatformSettings());
+  const [chosenScale, setChosenScale] = useState(null);
+  // Until the student picks one, follow the admin's first scale (settings may load after mount).
+  const scaleMax = scales.includes(chosenScale) ? chosenScale : scales[0];
   const [rows, setRows] = useState(() => [config.blankRow(), config.blankRow(), config.blankRow()]);
   const [showErrors, setShowErrors] = useState(false);
 
@@ -99,12 +99,12 @@ export default function WeightedGradePanel({ mode = 'sgpa' }) {
               <select
                 id={`${baseId}-scale`}
                 value={scaleMax}
-                onChange={(e) => setScaleMax(Number(e.target.value))}
+                onChange={(e) => setChosenScale(Number(e.target.value))}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium bg-white"
               >
-                {SCALES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
+                {scales.map((value) => (
+                  <option key={value} value={value}>
+                    {value}-point scale
                   </option>
                 ))}
               </select>

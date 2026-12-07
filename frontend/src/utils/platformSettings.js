@@ -1,11 +1,53 @@
+import { PROJECT_CATEGORIES } from '../constants/projectCategories.js';
+
 export const SURVIVAL_TOOL_IDS = ['attendance', 'cgpa', 'placement-eligibility', 'salary', 'marks'];
 export const RESUME_FORMAT_IDS = ['classic', 'modern', 'technical'];
+export const DEFAULT_GRADING_SCALES = [10, 4];
+
+export const SURVIVAL_TOOL_LABELS = {
+  attendance: 'Attendance calculator',
+  cgpa: 'CGPA / SGPA calculator',
+  'placement-eligibility': 'Placement eligibility checker',
+  salary: 'CTC to in-hand salary',
+  marks: 'Marks and percentage calculator',
+};
 
 export const DEFAULT_SETTINGS = {
   survival_tools: Object.fromEntries(SURVIVAL_TOOL_IDS.map((id) => [id, true])),
   resume_formats: [...RESUME_FORMAT_IDS],
   upload_limits: { project_zip_mb: 50, project_image_mb: 5 },
+  grading_scales: [...DEFAULT_GRADING_SCALES],
+  project_categories: [...PROJECT_CATEGORIES],
 };
+
+/** Categories the admin allows for projects, falling back to the built-in list. */
+export function projectCategories(settings = DEFAULT_SETTINGS) {
+  const names = (settings?.project_categories || []).filter((n) => typeof n === 'string' && n.trim());
+  return names.length ? names : [...PROJECT_CATEGORIES];
+}
+
+/** One category per line from the admin form; blank lines dropped, spacing tidied. */
+export function parseCategoryLines(text) {
+  return String(text || '')
+    .split(/\r?\n/)
+    .map((line) => line.split(/\s+/).filter(Boolean).join(' '))
+    .filter(Boolean);
+}
+
+/** Scales the SGPA and CGPA calculators offer, first one preselected. */
+export function gradingScales(settings = DEFAULT_SETTINGS) {
+  const scales = (settings?.grading_scales || []).map(Number).filter((v) => Number.isFinite(v) && v > 0);
+  return scales.length ? scales : [...DEFAULT_GRADING_SCALES];
+}
+
+/** "10, 4" from the admin form to [10, 4]; anything not a number stays NaN so the server rejects it. */
+export function parseScaleList(text) {
+  return String(text || '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map(Number);
+}
 
 /** Tools the admin left on; a tool missing from the settings counts as on. */
 export function enabledTools(tools, settings = DEFAULT_SETTINGS) {

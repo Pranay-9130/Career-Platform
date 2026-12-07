@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
 import api from '@/services/api';
-import { METRIC_WINDOWS, activityTiles, formatCount, projectStatusRows } from '@/utils/adminMetrics';
+import { METRIC_WINDOWS, activityTiles, formatCount, kitUsageRows, projectStatusRows } from '@/utils/adminMetrics';
 
 function Stat({ label, value, hint }) {
   return (
@@ -88,6 +88,23 @@ export default function AdminMetricsPage() {
               ))}
             </ul>
             <p className="text-xs text-slate-500">Prep guide downloads, all time: {formatCount(metrics.prep_downloads_all_time)}</p>
+          </section>
+
+          <section aria-labelledby="kit-heading" className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+            <h2 id="kit-heading" className="text-sm font-semibold text-slate-700">College survival kit use in this period</h2>
+            {kitUsageRows(metrics.kit_usage).length ? (
+              <ul className="divide-y divide-slate-100">
+                {kitUsageRows(metrics.kit_usage).map((row) => (
+                  <li key={row.id} className="flex justify-between py-2 text-sm">
+                    <span className="text-slate-700">{row.label}</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">{formatCount(row.count)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500">No tool opened in this period yet.</p>
+            )}
+            <p className="text-xs text-slate-500">Counts each time a student opens a tool. Tracked from 7 Dec 2026.</p>
           </section>
         </>
       ) : null}

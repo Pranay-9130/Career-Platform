@@ -50,6 +50,7 @@ class AdminMetrics(BaseModel):
     discovery_completions: int
     skills_added: int
     skill_users: int
+    kit_usage: Dict[str, int]
 
 
 router = APIRouter(
@@ -81,6 +82,13 @@ async def get_metrics(window: Window = Query("30d"), db: AsyncSession = Depends(
         return select(func.count(UsageEvent.id)).where(UsageEvent.kind == kind, *within(UsageEvent.created_at))
 
     status_rows = (await db.execute(select(Project.status, func.count(Project.id)).group_by(Project.status))).all()
+    kit_rows = (
+        await db.execute(
+            select(UsageEvent.subject, func.count(UsageEvent.id))
+            .where(UsageEvent.kind == "kit_tool_use", *within(UsageEvent.created_at))
+            .group_by(UsageEvent.subject)
+        )
+    ).all()
 
     return AdminMetrics(
         window=window,
@@ -113,4 +121,5 @@ async def get_metrics(window: Window = Query("30d"), db: AsyncSession = Depends(
         skill_users=await _count(
             db, select(func.count(distinct(StudentSkill.user_id))).where(*within(StudentSkill.created_at))
         ),
+        kit_usage={tool: count for tool, count in kit_rows if tool},
     )

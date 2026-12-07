@@ -9,10 +9,14 @@ test('frontend categories match the backend list', () => {
   assert.deepEqual(PROJECT_CATEGORIES, backend);
 });
 
-test('discovery and submission use the shared list', () => {
-  for (const path of ['../src/pages/public/ProjectsPage.jsx', '../src/pages/student/ProjectSubmissionPage.jsx']) {
+test('discovery, submission and the catalog use the admin category list', () => {
+  for (const path of [
+    '../src/pages/public/ProjectsPage.jsx',
+    '../src/pages/student/ProjectSubmissionPage.jsx',
+    '../src/pages/admin/AdminProjectCatalogPage.jsx',
+  ]) {
     const src = readFileSync(new URL(path, import.meta.url), 'utf8');
-    assert.match(src, /from '@\/constants\/projectCategories'/);
+    assert.match(src, /projectCategories\(/);
   }
 });
 

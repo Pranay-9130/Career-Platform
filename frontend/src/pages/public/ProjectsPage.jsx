@@ -20,9 +20,8 @@ import { useAuth } from '@/context/AuthContext';
 import { readSavedProjects, writeSavedProjects } from '@/utils/userScopedStorage';
 import SEO from '@/components/common/SEO';
 import { getBreadcrumbListSchema } from '@/utils/seoSchemas';
-import { PROJECT_CATEGORIES } from '@/constants/projectCategories';
-
-const QUICK_DOMAINS = ['All', ...PROJECT_CATEGORIES];
+import usePlatformSettings from '@/hooks/usePlatformSettings';
+import { projectCategories } from '@/utils/platformSettings';
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
@@ -33,6 +32,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function ProjectsPage() {
+  const QUICK_DOMAINS = ['All', ...projectCategories(usePlatformSettings())];
   const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 

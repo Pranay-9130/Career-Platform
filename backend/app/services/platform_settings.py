@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.project_categories import PROJECT_CATEGORIES
 from app.models.platform_settings import PlatformSettings
 
 SETTINGS_KEY = "general"
@@ -14,6 +15,9 @@ RESUME_FORMATS = ("classic", "modern", "technical")
 # Hard caps from the upload code; settings can only lower them.
 MAX_PROJECT_ZIP_MB = 50
 MAX_PROJECT_IMAGE_MB = 5
+DEFAULT_GRADING_SCALES = (10.0, 4.0)
+MAX_GRADING_SCALES = 4
+MAX_CATEGORIES = 40
 
 
 class UploadLimits(BaseModel):
@@ -25,6 +29,34 @@ class GeneralSettings(BaseModel):
     survival_tools: Dict[str, bool] = Field(default_factory=lambda: {t: True for t in SURVIVAL_TOOLS})
     resume_formats: List[str] = Field(default_factory=lambda: list(RESUME_FORMATS))
     upload_limits: UploadLimits = Field(default_factory=UploadLimits)
+    # Maximum grade point of each scale the SGPA and CGPA calculators offer, first one preselected.
+    grading_scales: List[float] = Field(default_factory=lambda: list(DEFAULT_GRADING_SCALES))
+    # Categories a project can be filed under; projects keep a category that is later removed.
+    project_categories: List[str] = Field(default_factory=lambda: list(PROJECT_CATEGORIES))
+
+    @field_validator("project_categories")
+    @classmethod
+    def valid_categories(cls, value):
+        names = [" ".join(str(v).split()) for v in value]
+        if not 1 <= len(names) <= MAX_CATEGORIES:
+            raise ValueError(f"Keep between 1 and {MAX_CATEGORIES} categories.")
+        if any(not 2 <= len(n) <= 60 for n in names):
+            raise ValueError("Each category name must be 2 to 60 characters.")
+        if len({n.lower() for n in names}) != len(names):
+            raise ValueError("Category names must be different from each other.")
+        return names
+
+    @field_validator("grading_scales")
+    @classmethod
+    def valid_scales(cls, value):
+        if not 1 <= len(value) <= MAX_GRADING_SCALES:
+            raise ValueError(f"Offer between 1 and {MAX_GRADING_SCALES} grading scales.")
+        scales = [float(v) for v in value]
+        if any(not 1 <= v <= 100 for v in scales):
+            raise ValueError("Each grading scale must be between 1 and 100.")
+        if len(set(scales)) != len(scales):
+            raise ValueError("Grading scales must be different from each other.")
+        return scales
 
     @field_validator("survival_tools")
     @classmethod

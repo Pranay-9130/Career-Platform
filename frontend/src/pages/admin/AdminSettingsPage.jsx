@@ -2,15 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/common';
 import api from '@/services/api';
 import { clearPlatformSettingsCache } from '@/hooks/usePlatformSettings';
-import { DEFAULT_SETTINGS, RESUME_FORMAT_IDS, SURVIVAL_TOOL_IDS } from '@/utils/platformSettings';
-
-const TOOL_LABELS = {
-  attendance: 'Attendance calculator',
-  cgpa: 'CGPA / SGPA calculator',
-  'placement-eligibility': 'Placement eligibility checker',
-  salary: 'CTC to in-hand salary',
-  marks: 'Marks and percentage calculator',
-};
+import {
+  DEFAULT_SETTINGS,
+  RESUME_FORMAT_IDS,
+  SURVIVAL_TOOL_IDS,
+  SURVIVAL_TOOL_LABELS as TOOL_LABELS,
+  gradingScales,
+  parseCategoryLines,
+  parseScaleList,
+  projectCategories,
+} from '@/utils/platformSettings';
 const FORMAT_LABELS = { classic: 'Classic ATS', modern: 'Modern Professional', technical: 'Technical' };
 
 function errorText(err) {
@@ -26,10 +27,18 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [scaleText, setScaleText] = useState(gradingScales(DEFAULT_SETTINGS).join(', '));
+  const [categoryText, setCategoryText] = useState(projectCategories(DEFAULT_SETTINGS).join('\n'));
+
+  const applyLoaded = (data) => {
+    setForm(data);
+    setScaleText(gradingScales(data).join(', '));
+    setCategoryText(projectCategories(data).join('\n'));
+  };
 
   useEffect(() => {
     api.get('/admin/settings')
-      .then((response) => setForm(response.data))
+      .then((response) => applyLoaded(response.data))
       .catch(() => setError('Could not load settings.'))
       .finally(() => setLoading(false));
   }, []);
@@ -53,8 +62,12 @@ export default function AdminSettingsPage() {
     setNotice('');
     setError('');
     try {
-      const response = await api.put('/admin/settings', form);
-      setForm(response.data);
+      const response = await api.put('/admin/settings', {
+        ...form,
+        grading_scales: parseScaleList(scaleText),
+        project_categories: parseCategoryLines(categoryText),
+      });
+      applyLoaded(response.data);
       clearPlatformSettingsCache();
       setNotice('Saved. Students see the change on their next page load.');
     } catch (err) {
@@ -70,7 +83,7 @@ export default function AdminSettingsPage() {
     <form onSubmit={save} className="max-w-3xl mx-auto space-y-6 pb-12">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Platform settings</h1>
-        <p className="text-sm text-slate-600 mt-1">Turn tools on or off and set upload limits.</p>
+        <p className="text-sm text-slate-600 mt-1">Turn tools on or off, set upload limits, grading scales and project categories.</p>
       </div>
       {loading ? <p className="text-sm text-slate-500">Loading settings...</p> : null}
 
@@ -111,6 +124,28 @@ export default function AdminSettingsPage() {
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </label>
         </div>
+      </fieldset>
+
+      <fieldset className={box} disabled={loading}>
+        <legend className="text-sm font-semibold text-slate-800 px-1">SGPA and CGPA grading scales</legend>
+        <label className="text-sm text-slate-700 space-y-1 block">
+          <span className="block">Highest grade point of each scale, separated by commas. The first one is selected by default.</span>
+          <input type="text" inputMode="decimal" required value={scaleText} placeholder="10, 4"
+            onChange={(e) => setScaleText(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        </label>
+        <p className="text-xs text-slate-500">Up to 4 scales, each between 1 and 100.</p>
+      </fieldset>
+
+      <fieldset className={box} disabled={loading}>
+        <legend className="text-sm font-semibold text-slate-800 px-1">Project categories</legend>
+        <label className="text-sm text-slate-700 space-y-1 block">
+          <span className="block">One category per line, in the order students see them.</span>
+          <textarea rows={10} required value={categoryText}
+            onChange={(e) => setCategoryText(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono" />
+        </label>
+        <p className="text-xs text-slate-500">Up to 40 names, 2 to 60 characters each. Projects already filed under a removed category keep it.</p>
       </fieldset>
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}

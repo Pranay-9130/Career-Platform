@@ -147,11 +147,14 @@ account_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=
 contact_rate_limiter = SlidingWindowRateLimiter(max_requests=5, window_seconds=60, name="ContactLimiter")
 ai_rate_limiter = SlidingWindowRateLimiter(max_requests=20, window_seconds=60, name="AILimiter")
 general_rate_limiter = SlidingWindowRateLimiter(max_requests=120, window_seconds=60, name="GeneralLimiter")
+# Anonymous usage counters: enough for real use, too low to inflate the admin numbers quickly.
+usage_rate_limiter = SlidingWindowRateLimiter(max_requests=30, window_seconds=60, name="UsageLimiter")
 
 ALL_LIMITERS = [
     auth_rate_limiter, login_rate_limiter, register_rate_limiter, google_rate_limiter,
     forgot_rate_limiter, otp_rate_limiter, login_failure_limiter, account_failure_limiter,
     account_rate_limiter, contact_rate_limiter, ai_rate_limiter, general_rate_limiter,
+    usage_rate_limiter,
 ]
 
 

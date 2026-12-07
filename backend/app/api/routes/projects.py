@@ -14,8 +14,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.project_categories import PROJECT_CATEGORIES
-from app.services.platform_settings import check_upload_size
+from app.services.platform_settings import check_upload_size, load_settings
 from app.core.profile_links import clean_social_profile_url
 from app.models.project import Project
 from app.models.project_screenshot import ProjectScreenshot
@@ -461,9 +460,9 @@ async def list_projects(
 
 
 @router.get("/categories", response_model=List[str])
-async def list_project_categories():
-    """The categories a project can be filed under."""
-    return list(PROJECT_CATEGORIES)
+async def list_project_categories(db: AsyncSession = Depends(get_db)):
+    """The categories a project can be filed under, as set by the admin."""
+    return (await load_settings(db)).project_categories
 
 
 @router.get("/facets", response_model=ProjectFacets)

@@ -19,6 +19,7 @@ import SalaryCalculator from '@/components/survivalKit/SalaryCalculator';
 import MarksCalculator from '@/components/survivalKit/MarksCalculator';
 import usePlatformSettings from '@/hooks/usePlatformSettings';
 import { enabledTools } from '@/utils/platformSettings';
+import api from '@/services/api';
 
 export const SURVIVAL_TOOLS = [
   {
@@ -92,6 +93,11 @@ export default function CollegeSurvivalKitPage() {
       navigate(`/college-survival-kit/${tools[0].id}`, { replace: true });
     }
   }, [toolId, navigate, tools]);
+
+  // Count each tool opened for the admin metrics; a failed count never affects the student.
+  useEffect(() => {
+    api.post('/survival-kit/usage', { tool: activeTool.id }).catch(() => {});
+  }, [activeTool.id]);
 
   const handleSelectTool = (id) => {
     navigate(`/college-survival-kit/${id}`);

@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies.auth import require_role
 from app.core.database import get_db
-from app.core.project_categories import PROJECT_CATEGORIES
+from app.services.platform_settings import load_settings
 from app.models.notification import Notification
 from app.models.project import Project
 from app.models.user import User, UserRole
@@ -101,7 +101,7 @@ async def update_catalog_project(project_id: UUID, payload: CatalogUpdate, db: A
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Live project not found")
     if payload.is_featured is None and payload.status is None and payload.domain is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nothing to change.")
-    if payload.domain is not None and payload.domain not in PROJECT_CATEGORIES:
+    if payload.domain is not None and payload.domain not in (await load_settings(db)).project_categories:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Pick a category from the list.")
 
     new_status = payload.status or project.status

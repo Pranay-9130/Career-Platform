@@ -3,7 +3,7 @@ from sqlalchemy import Column, ForeignKey, String, Uuid
 from app.models.base import BaseUUIDModel
 
 # Kinds of activity that leave no other dated row behind.
-USAGE_EVENT_KINDS = ("template_download", "prep_download")
+USAGE_EVENT_KINDS = ("template_download", "prep_download", "kit_tool_use")
 
 
 class UsageEvent(BaseUUIDModel):
