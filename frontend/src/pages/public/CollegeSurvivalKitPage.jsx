@@ -17,6 +17,8 @@ import CgpaCalculator from '@/components/survivalKit/CgpaCalculator';
 import PlacementEligibilityChecker from '@/components/survivalKit/PlacementEligibilityChecker';
 import SalaryCalculator from '@/components/survivalKit/SalaryCalculator';
 import MarksCalculator from '@/components/survivalKit/MarksCalculator';
+import usePlatformSettings from '@/hooks/usePlatformSettings';
+import { enabledTools } from '@/utils/platformSettings';
 
 export const SURVIVAL_TOOLS = [
   {
@@ -76,18 +78,20 @@ export default function CollegeSurvivalKitPage() {
   const navigate = useNavigate();
 
   // Determine active tool or default to attendance
+  const settings = usePlatformSettings();
+  const tools = useMemo(() => enabledTools(SURVIVAL_TOOLS, settings), [settings]);
   const activeTool = useMemo(() => {
-    if (!toolId) return SURVIVAL_TOOLS[0];
-    const match = SURVIVAL_TOOLS.find((t) => t.id === toolId.toLowerCase());
-    return match || SURVIVAL_TOOLS[0];
-  }, [toolId]);
+    if (!toolId) return tools[0];
+    const match = tools.find((t) => t.id === toolId.toLowerCase());
+    return match || tools[0];
+  }, [toolId, tools]);
 
   // Synchronize URL if invalid toolId was provided
   useEffect(() => {
-    if (toolId && !SURVIVAL_TOOLS.some((t) => t.id === toolId.toLowerCase())) {
-      navigate('/college-survival-kit/attendance', { replace: true });
+    if (toolId && !tools.some((t) => t.id === toolId.toLowerCase())) {
+      navigate(`/college-survival-kit/${tools[0].id}`, { replace: true });
     }
-  }, [toolId, navigate]);
+  }, [toolId, navigate, tools]);
 
   const handleSelectTool = (id) => {
     navigate(`/college-survival-kit/${id}`);
@@ -143,7 +147,7 @@ export default function CollegeSurvivalKitPage() {
           {/* Tool Switcher Tabs Bar */}
           <div className="mt-8 pt-6 border-t border-slate-100">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-              {SURVIVAL_TOOLS.map((tool) => {
+              {tools.map((tool) => {
                 const IconComponent = tool.icon;
                 const isSelected = tool.id === activeTool.id;
 

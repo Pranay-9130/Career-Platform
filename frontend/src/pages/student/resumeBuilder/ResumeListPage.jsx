@@ -4,6 +4,8 @@ import { Copy, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Input, Modal, Skeleton } from '@/components/common';
 import { apiErrorMessage, resumeBuilderService } from '@/services/resumeBuilderService';
 import { DEFAULT_TEMPLATE, LIMITS, TEMPLATES, resolveTemplate, templateSectionOrder } from '@/utils/resumeDocument';
+import usePlatformSettings from '@/hooks/usePlatformSettings';
+import { enabledFormats, pickFormat } from '@/utils/platformSettings';
 
 function formatDate(value) {
   if (!value) return '';
@@ -72,6 +74,7 @@ export default function ResumeListPage() {
   const [deleting, setDeleting] = useState(null);
   const [choosing, setChoosing] = useState(false);
   const [format, setFormat] = useState(DEFAULT_TEMPLATE);
+  const formats = enabledFormats(usePlatformSettings());
 
   const load = async () => {
     setError('');
@@ -101,7 +104,7 @@ export default function ResumeListPage() {
   };
 
   const startCreate = () => {
-    setFormat(DEFAULT_TEMPLATE);
+    setFormat(pickFormat(DEFAULT_TEMPLATE, formats));
     setChoosing(true);
   };
 
@@ -261,7 +264,7 @@ export default function ResumeListPage() {
         }
       >
         <div role="radiogroup" aria-label="Resume format" className="grid gap-2">
-          {Object.entries(TEMPLATES).map(([id, t]) => {
+          {Object.entries(TEMPLATES).filter(([id]) => formats.includes(id)).map(([id, t]) => {
             const active = format === id;
             return (
               <button

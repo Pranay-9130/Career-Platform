@@ -1,0 +1,123 @@
+import React, { useEffect, useState } from 'react';
+import { Button } from '@/components/common';
+import api from '@/services/api';
+import { clearPlatformSettingsCache } from '@/hooks/usePlatformSettings';
+import { DEFAULT_SETTINGS, RESUME_FORMAT_IDS, SURVIVAL_TOOL_IDS } from '@/utils/platformSettings';
+
+const TOOL_LABELS = {
+  attendance: 'Attendance calculator',
+  cgpa: 'CGPA / SGPA calculator',
+  'placement-eligibility': 'Placement eligibility checker',
+  salary: 'CTC to in-hand salary',
+  marks: 'Marks and percentage calculator',
+};
+const FORMAT_LABELS = { classic: 'Classic ATS', modern: 'Modern Professional', technical: 'Technical' };
+
+function errorText(err) {
+  const detail = err?.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail) && detail[0]?.msg) return detail[0].msg.replace(/^Value error, /, '');
+  return 'Could not save settings.';
+}
+
+export default function AdminSettingsPage() {
+  const [form, setForm] = useState(DEFAULT_SETTINGS);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api.get('/admin/settings')
+      .then((response) => setForm(response.data))
+      .catch(() => setError('Could not load settings.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const toggleTool = (id) => setForm((prev) => ({
+    ...prev, survival_tools: { ...prev.survival_tools, [id]: !prev.survival_tools[id] },
+  }));
+  const toggleFormat = (id) => setForm((prev) => ({
+    ...prev,
+    resume_formats: prev.resume_formats.includes(id)
+      ? prev.resume_formats.filter((f) => f !== id)
+      : [...prev.resume_formats, id],
+  }));
+  const setLimit = (key, value) => setForm((prev) => ({
+    ...prev, upload_limits: { ...prev.upload_limits, [key]: value === '' ? '' : Number(value) },
+  }));
+
+  const save = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setNotice('');
+    setError('');
+    try {
+      const response = await api.put('/admin/settings', form);
+      setForm(response.data);
+      clearPlatformSettingsCache();
+      setNotice('Saved. Students see the change on their next page load.');
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const box = 'bg-white rounded-2xl border border-slate-200 p-5 space-y-3';
+
+  return (
+    <form onSubmit={save} className="max-w-3xl mx-auto space-y-6 pb-12">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Platform settings</h1>
+        <p className="text-sm text-slate-600 mt-1">Turn tools on or off and set upload limits.</p>
+      </div>
+      {loading ? <p className="text-sm text-slate-500">Loading settings...</p> : null}
+
+      <fieldset className={box} disabled={loading}>
+        <legend className="text-sm font-semibold text-slate-800 px-1">College survival kit tools</legend>
+        {SURVIVAL_TOOL_IDS.map((id) => (
+          <label key={id} className="flex items-center gap-3 text-sm text-slate-700">
+            <input type="checkbox" checked={form.survival_tools[id] !== false} onChange={() => toggleTool(id)} />
+            {TOOL_LABELS[id]}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className={box} disabled={loading}>
+        <legend className="text-sm font-semibold text-slate-800 px-1">Resume builder formats</legend>
+        <p className="text-xs text-slate-500">Turning a format off hides it for new resumes. Existing resumes keep working.</p>
+        {RESUME_FORMAT_IDS.map((id) => (
+          <label key={id} className="flex items-center gap-3 text-sm text-slate-700">
+            <input type="checkbox" checked={form.resume_formats.includes(id)} onChange={() => toggleFormat(id)} />
+            {FORMAT_LABELS[id]}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className={box} disabled={loading}>
+        <legend className="text-sm font-semibold text-slate-800 px-1">Upload limits</legend>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <label className="text-sm text-slate-700 space-y-1">
+            <span className="block">Project ZIP (MB, up to 50)</span>
+            <input type="number" min={1} max={50} required value={form.upload_limits.project_zip_mb}
+              onChange={(e) => setLimit('project_zip_mb', e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </label>
+          <label className="text-sm text-slate-700 space-y-1">
+            <span className="block">Project image (MB, up to 5)</span>
+            <input type="number" min={1} max={5} required value={form.upload_limits.project_image_mb}
+              onChange={(e) => setLimit('project_image_mb', e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </label>
+        </div>
+      </fieldset>
+
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
+      <div className="flex justify-end">
+        <Button type="submit" isLoading={saving} disabled={loading}>Save settings</Button>
+      </div>
+    </form>
+  );
+}
