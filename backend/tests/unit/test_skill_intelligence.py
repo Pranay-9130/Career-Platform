@@ -389,6 +389,18 @@ async def test_recommendations_scoring_and_explanations(db_session):
 
 
 @pytest.mark.asyncio
+async def test_recommendations_do_not_call_profile_skills_missing(db_session):
+    """A skill already on the profile is not described as missing, even before any progress."""
+    db_session.add(StudentSkill(user_id=student_1.id, skill_name="JavaScript", normalized_name="javascript", is_confirmed=True))
+    await db_session.commit()
+
+    recs = await generate_skill_recommendations(db_session, student_1.id, "Frontend Developer")
+    by_name = {item["skill_name"]: item for item in recs["items"]}
+    assert not by_name["JavaScript"]["reason"].startswith("Missing")
+    assert by_name["TypeScript"]["reason"].startswith("Not on your profile yet")
+
+
+@pytest.mark.asyncio
 async def test_roadmap_ordering_respects_prerequisites(db_session):
     """8. Roadmap ordering arranges prerequisites before advanced skills."""
     roadmap = await generate_learning_roadmap(db_session, student_1.id, "Frontend Developer")

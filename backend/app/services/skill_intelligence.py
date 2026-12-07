@@ -1750,8 +1750,8 @@ async def generate_skill_recommendations(
 
         relevance_str = "Essential Core Requirement" if is_essential else "High-Value Industry Complement"
         reason = skill.get("why_it_matters", f"Key skill for professional {target_role} positions.")
-        if status == SkillStatus.NOT_STARTED.value:
-            reason = f"Missing skill gap: {reason}"
+        if user_record is None:
+            reason = f"Not on your profile yet. {reason}"
         elif status == SkillStatus.LEARNING.value:
             reason = f"In progress: Continue advancing from practice exercises to flagship projects."
         elif status == SkillStatus.PRACTICED.value:
