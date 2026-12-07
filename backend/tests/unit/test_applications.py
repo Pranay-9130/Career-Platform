@@ -207,3 +207,37 @@ async def test_cross_user_isolation(client, db_session):
     # Attempt to delete student 1's application
     resp_del = await client.delete(f"/api/applications/{app_student1.id}")
     assert resp_del.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_list_applications_filters_by_job_id(client, db_session):
+    """The job page finds the student's application by job id, even after a rename."""
+    app.dependency_overrides[get_current_active_user] = lambda: student_1
+
+    db_session.add(student_1)
+    tracked_job = Job(title="Data Intern", company_name="Acme", location="Remote")
+    other_job = Job(title="Data Intern", company_name="Globex", location="Remote")
+    db_session.add_all([tracked_job, other_job])
+    await db_session.commit()
+
+    created = await client.post(
+        "/api/applications",
+        json={
+            "job_id": str(tracked_job.id),
+            "company_name": "Acme",
+            "position_title": "Renamed by student",
+            "status": "Applied",
+        },
+    )
+    assert created.status_code == 201
+
+    match = await client.get("/api/applications", params={"job_id": str(tracked_job.id)})
+    assert match.status_code == 200
+    assert [a["job_id"] for a in match.json()] == [str(tracked_job.id)]
+
+    none = await client.get("/api/applications", params={"job_id": str(other_job.id)})
+    assert none.status_code == 200
+    assert none.json() == []
+
+    bad = await client.get("/api/applications", params={"job_id": "not-a-uuid"})
+    assert bad.status_code == 422

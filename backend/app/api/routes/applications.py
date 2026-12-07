@@ -68,6 +68,7 @@ async def get_application_stats(
 async def list_applications(
     status_filter: Optional[str] = Query(None, description="Status filter: Saved, Applied, Interviewing, Offer, Rejected"),
     search: Optional[str] = Query(None, description="Keyword search in company or role title"),
+    job_id: Optional[uuid.UUID] = Query(None, description="Only applications linked to this platform job"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
@@ -84,6 +85,9 @@ async def list_applications(
         conditions.append(
             (JobApplication.company_name.ilike(term)) | (JobApplication.position_title.ilike(term))
         )
+
+    if job_id is not None:
+        conditions.append(JobApplication.job_id == job_id)
 
     stmt = (
         select(JobApplication)
