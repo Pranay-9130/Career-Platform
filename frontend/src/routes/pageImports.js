@@ -43,6 +43,10 @@ export const studentPageImports = {
   CareerDiscoveryPage: () => import('../pages/student/CareerDiscoveryPage'),
   PlacementPrepLandingPage: () => import('../pages/student/PlacementPrepLandingPage'),
   PlacementPrepRolePage: () => import('../pages/student/PlacementPrepRolePage'),
+  MarketplacePage: () => import('../pages/student/MarketplacePage'),
+  MarketplaceDetailPage: () => import('../pages/student/MarketplaceDetailPage'),
+  MyListingsPage: () => import('../pages/student/MyListingsPage'),
+  LibraryPage: () => import('../pages/student/LibraryPage'),
 };
 
 // Admin pages
@@ -61,4 +65,5 @@ export const adminPageImports = {
   AdminMonitoringPage: () => import('../pages/admin/AdminMonitoringPage'),
   AdminJobApplicantsPage: () => import('../pages/admin/AdminJobApplicantsPage'),
   AdminCareerRolesPage: () => import('../pages/admin/AdminCareerRolesPage'),
+  AdminMarketplacePage: () => import('../pages/admin/AdminMarketplacePage'),
 };

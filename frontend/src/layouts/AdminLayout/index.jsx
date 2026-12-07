@@ -24,6 +24,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Route,
+  Store,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -84,6 +85,7 @@ export default function AdminLayout() {
         { name: 'Action Log', path: '/admin/audit-log', icon: History },
         { name: 'Settings', path: '/admin/settings', icon: Settings },
         { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
+        { name: 'Marketplace', path: '/admin/marketplace', icon: Store },
       ],
     },
     {

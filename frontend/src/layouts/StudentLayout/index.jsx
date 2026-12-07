@@ -17,6 +17,8 @@ import {
   BookOpen,
   GraduationCap,
   ScanSearch,
+  Store,
+  Library,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { StudentNavbar } from '@/components/navbar';
@@ -168,6 +170,11 @@ export default function StudentLayout() {
           path: '/projects',
           icon: FolderGit2,
         },
+        {
+          name: 'Marketplace',
+          path: '/marketplace',
+          icon: Store,
+        },
       ],
     },
     {
@@ -184,6 +191,11 @@ export default function StudentLayout() {
           path: '/saved',
           icon: Bookmark,
           badge: counts.saved ? String(counts.saved) : null,
+        },
+        {
+          name: 'My library',
+          path: '/library',
+          icon: Library,
         },
         {
           name: 'Profile',
