@@ -507,7 +507,7 @@ class EmailService:
         )
         if cls._development_dispatch():
             print(
-                f"\n[EMAIL SERVICE DEV DISPATCH] Moderation Notification -> Recipient: {normalized_email} | Action: {action.upper()} | Project: '{project_title}' | Comments: '{reviewer_notes}'\n"
+                f"\n[EMAIL SERVICE DEV DISPATCH] Moderation Notification -> Recipient: {normalized_email} | Action: {action.upper()} | Subject: '{subject}' | Project: '{project_title}' | Comments: '{reviewer_notes}'\n"
             )
 
         # Provider dispatch
