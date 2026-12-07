@@ -20,6 +20,7 @@ import {
   Sparkles,
   Settings,
   Activity,
+  Compass,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -56,6 +57,7 @@ export default function AdminLayout() {
       items: [
         { name: 'Admin Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
         { name: 'Platform Metrics', path: '/admin/metrics', icon: BarChart3 },
+        { name: 'Career Insights', path: '/admin/insights', icon: Compass },
         { name: 'Moderate Projects', path: '/admin/projects', icon: CheckSquare },
         { name: 'Live Projects', path: '/admin/project-catalog', icon: Sparkles },
         { name: 'Project Reports', path: '/admin/project-reports', icon: Flag },
