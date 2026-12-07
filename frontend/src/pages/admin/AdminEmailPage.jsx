@@ -3,6 +3,7 @@ import { Mail, Send, RefreshCw, Users, AlertCircle } from 'lucide-react';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import Modal from '@/components/common/Modal';
+import EmailTemplatesPanel from '@/components/admin/EmailTemplatesPanel';
 import { adminToolsService } from '@/services/adminToolsService';
 import {
   MAX_BODY_CHARS,
@@ -189,6 +190,8 @@ export default function AdminEmailPage() {
           <Button type="submit" variant="primary" size="md" leftIcon={Send}>Review and send</Button>
         </div>
       </form>
+
+      <EmailTemplatesPanel />
 
       <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-3" aria-labelledby="sent-emails-heading">
         <div className="flex items-center justify-between">

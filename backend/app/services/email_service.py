@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 import httpx
 
 from app.core.config import settings
+from app.services.email_templates import DEFAULT_INTRO, EmailTemplates, ModerationTemplate, fill
 
 logger = logging.getLogger("career_platform.email")
 
@@ -429,6 +430,7 @@ class EmailService:
         project_title: str,
         action: str,  # "approve", "reject", "request_changes"
         reviewer_notes: str = "",
+        template: Optional[ModerationTemplate] = None,
     ) -> bool:
         """
         Dispatches project moderation decision and feedback comments to the student's email.
@@ -447,10 +449,17 @@ class EmailService:
         # Titles, names and notes are user-written: escape them for HTML and
         # keep line breaks out of the subject header.
         clean_title = " ".join(str(project_title or "").split())
-        subject = f"Project Submission Update: {clean_title} [{label}]"
+        clean_name = " ".join(str(student_name or "Student").split()) or "Student"
+        template = template or EmailTemplates().for_action(action)
+        if template is not None:
+            subject = " ".join(fill(template.subject, clean_name, clean_title).split())
+            intro = fill(template.intro, clean_name, clean_title)
+        else:
+            subject = f"Project Submission Update: {clean_title} [{label}]"
+            intro = fill(DEFAULT_INTRO, clean_name, clean_title)
+        safe_intro = html.escape(intro)
         base_frontend = html.escape(settings.FRONTEND_URL.rstrip("/"), quote=True)
         safe_title = html.escape(clean_title)
-        safe_student = html.escape(student_name or "Student")
         safe_notes = html.escape(reviewer_notes or "No additional feedback notes provided.")
 
         html_body = f"""
@@ -479,7 +488,7 @@ class EmailService:
               <span class="status-pill">{label}</span>
             </div>
             <h1 class="title">{safe_title}</h1>
-            <p class="subtitle">Hello {safe_student}, your project submission has been reviewed by the platform moderation team.</p>
+            <p class="subtitle">{safe_intro}</p>
             
             <div class="notes-box">
               <div class="notes-header">Reviewer Feedback & Comments:</div>

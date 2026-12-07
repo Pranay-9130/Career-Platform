@@ -30,6 +30,7 @@ from app.api.dependencies.auth import require_role, get_current_active_user
 from app.api.routes.projects import _map_project_to_detail_read
 from app.services.admin_audit import audit_admin_writes
 from app.services.email_service import EmailService
+from app.services.email_templates import load_templates
 from app.api.routes.resumes import AVAILABLE_TEMPLATES
 
 logger = logging.getLogger(__name__)
@@ -237,6 +238,7 @@ async def moderate_project(
                 project_title=refreshed.title,
                 action=action,
                 reviewer_notes=refreshed.reviewer_notes or "",
+                template=(await load_templates(db)).for_action(action),
             )
         except Exception:
             logger.warning("Moderation email for project %s failed", refreshed.id, exc_info=True)

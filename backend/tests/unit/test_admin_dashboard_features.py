@@ -201,7 +201,7 @@ async def test_moderation_rejection_email_dispatched(
 
     email_dispatched = {}
 
-    async def mock_send_email(to_email, student_name, project_title, action, reviewer_notes):
+    async def mock_send_email(to_email, student_name, project_title, action, reviewer_notes, **_):
         email_dispatched["to_email"] = to_email
         email_dispatched["student_name"] = student_name
         email_dispatched["project_title"] = project_title
