@@ -47,6 +47,8 @@ function RoleIcon({ name, className = 'w-6 h-6 text-brand-primary' }) {
       return <Database className={className} />;
     case 'cpu':
       return <Cpu className={className} />;
+    case 'layers':
+      return <Layers className={className} />;
     case 'globe':
       return <Globe className={className} />;
     default:
