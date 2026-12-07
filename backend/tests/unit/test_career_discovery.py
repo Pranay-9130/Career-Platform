@@ -202,7 +202,7 @@ async def test_generate_recommendations_json_serializability():
 
 
 @pytest.mark.asyncio
-async def test_get_career_discovery_summary_admin_and_student_roles():
+async def test_get_career_discovery_summary_admin_and_student_roles(monkeypatch):
     import uuid
     from unittest.mock import AsyncMock, MagicMock
     from app.api.routes.career_discovery import get_career_discovery_summary
@@ -224,7 +224,9 @@ async def test_get_career_discovery_summary_admin_and_student_roles():
         status="questionnaire_in_progress",
         current_step=3,
     )
-    CareerDiscoveryService.get_or_create_discovery = AsyncMock(return_value=incomplete_disc)
+    monkeypatch.setattr(
+        CareerDiscoveryService, "get_or_create_discovery", AsyncMock(return_value=incomplete_disc)
+    )
 
     student_summary = await get_career_discovery_summary(db=mock_db, current_user=student_user)
     assert student_summary["show_card"] is True
@@ -257,7 +259,9 @@ async def test_get_career_discovery_summary_admin_and_student_roles():
             {"stage_id": 2, "title": "Practical Showcase Projects", "status": "in_progress"},
         ],
     )
-    CareerDiscoveryService.get_or_create_discovery = AsyncMock(return_value=completed_disc)
+    monkeypatch.setattr(
+        CareerDiscoveryService, "get_or_create_discovery", AsyncMock(return_value=completed_disc)
+    )
 
     completed_summary = await get_career_discovery_summary(db=mock_db, current_user=student_user)
     assert completed_summary["show_card"] is True
