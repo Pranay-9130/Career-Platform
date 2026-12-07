@@ -8,6 +8,7 @@ import {
   blocksToText,
   buildBlocks,
   displayLink,
+  hasPdfUnsupportedText,
   emptyResume,
   LIMITS,
   mergeImport,
@@ -251,4 +252,11 @@ test('mergeImport with nothing chosen changes nothing', () => {
   const r = mergeImport(base, { summary: 'x', personal_info: { full_name: 'y' } }, {});
   assert.equal(r.summary, '');
   assert.equal(r.personal_info.full_name, '');
+});
+
+test('text the PDF fonts cannot draw is spotted, Western text is not', () => {
+  const base = emptyResume();
+  assert.equal(hasPdfUnsupportedText({ ...base, summary: 'Café • R&D “ok” ₹500 ā' }), false);
+  assert.equal(hasPdfUnsupportedText({ ...base, summary: 'Shipped it \u{1F680}' }), true);
+  assert.equal(hasPdfUnsupportedText({ ...base, personal_info: { ...base.personal_info, full_name: 'अन Sharma' } }), true);
 });

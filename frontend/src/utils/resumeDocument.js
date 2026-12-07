@@ -538,6 +538,21 @@ export function blocksToText(blocks) {
 }
 
 /** Rough completeness hints shown under the editor. */
+// The PDF fonts only cover Western European characters (Windows-1252), the
+// same check as pdf_safe_text in backend/app/services/resume_render.py.
+const PDF_EXTRA_CHARS = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ'
+  + '‘’“”•–—˜™š›œžŸ₹';
+
+function pdfCanDraw(ch) {
+  if (ch.codePointAt(0) <= 0xff || PDF_EXTRA_CHARS.includes(ch)) return true;
+  const base = ch.normalize('NFKD').replace(/[̀-ͯ]/g, '');
+  return base.length > 0 && [...base].every((c) => c.codePointAt(0) <= 0xff || PDF_EXTRA_CHARS.includes(c));
+}
+
+export function hasPdfUnsupportedText(resume) {
+  return ![...JSON.stringify(resume || {})].every(pdfCanDraw);
+}
+
 export function resumeHints(resume) {
   const hints = [];
   const p = resume.personal_info || {};
@@ -548,5 +563,8 @@ export function resumeHints(resume) {
     hints.push('Add an internship, job or project.');
   }
   if ((resume.skills || []).length < 5) hints.push('List at least 5 skills.');
+  if (hasPdfUnsupportedText(resume)) {
+    hints.push('Emoji and non-English letters, like Hindi, are left out of the PDF. The Word file keeps them.');
+  }
   return hints;
 }
