@@ -34,11 +34,13 @@ import {
   Shield,
   Smartphone,
   ArrowUpRight,
+  Flag,
 } from 'lucide-react';
 import { Button, Badge, Card, Skeleton, Breadcrumbs } from '@/components/common';
 import ProjectCard from '@/components/cards/ProjectCard';
 import { projectService } from '@/services/projectService';
 import { useAuth } from '@/context/AuthContext';
+import ReportProjectModal from '@/components/projects/ReportProjectModal';
 import { readSavedProjects, writeSavedProjects } from '@/utils/userScopedStorage';
 import { createSingleFlight, isGuestBookmarked } from '@/utils/singleFlight';
 import SEO from '@/components/common/SEO';
@@ -255,6 +257,7 @@ export default function ProjectDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const [isReportOpen, setIsReportOpen] = useState(false);
 
   const [project, setProject] = useState(null);
   const [relatedProjects, setRelatedProjects] = useState([]);
@@ -745,6 +748,17 @@ export default function ProjectDetailPage() {
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => (isAuthenticated ? setIsReportOpen(true) : goToLogin())}
+                  className="w-10 h-10 rounded-xl border border-brand-border bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 flex items-center justify-center transition-colors shrink-0 shadow-xs"
+                  title="Report this project"
+                  aria-label="Report project"
+                >
+                  <Flag className="w-4 h-4" />
+                </button>
+                <ReportProjectModal isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} slug={project.slug} />
               </div>
             </div>
           </div>

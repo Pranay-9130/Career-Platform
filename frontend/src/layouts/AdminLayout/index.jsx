@@ -14,6 +14,7 @@ import {
   Megaphone,
   Mail,
   History,
+  Flag,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -50,6 +51,7 @@ export default function AdminLayout() {
       items: [
         { name: 'Admin Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
         { name: 'Moderate Projects', path: '/admin/projects', icon: CheckSquare },
+        { name: 'Project Reports', path: '/admin/project-reports', icon: Flag },
         { name: 'Manage Jobs', path: '/admin/jobs', icon: Briefcase },
         { name: 'Students Directory', path: '/admin/students', icon: Users },
         { name: 'Resume Templates', path: '/admin/templates', icon: FileText },
