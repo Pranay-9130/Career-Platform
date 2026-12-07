@@ -58,10 +58,15 @@ export default function StudentNavbar({ onToggleSidebar }) {
     '/applications': { label: 'My applications', icon: Send },
     '/saved': { label: 'Saved', icon: Bookmark },
     '/profile': { label: 'Profile', icon: User },
+    '/marketplace': { label: 'Marketplace', icon: null },
+    '/marketplace/my-listings': { label: 'My listings', icon: null },
+    '/library': { label: 'My library', icon: null },
   };
 
   const currentMeta = pageMeta[location.pathname] || (location.pathname.startsWith('/resume-builder')
     ? { label: 'Resume Builder', icon: null }
+    : location.pathname.startsWith('/marketplace/')
+    ? { label: 'Marketplace', icon: null }
     : { label: location.pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard' });
 
   const handleSearch = (event) => {

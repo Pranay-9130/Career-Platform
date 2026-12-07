@@ -128,3 +128,9 @@ test('marketplace pages are routed and linked', () => {
   assert.match(read('layouts', 'StudentLayout', 'index.jsx'), /path: '\/library'/);
   assert.match(read('layouts', 'AdminLayout', 'index.jsx'), /'\/admin\/marketplace'/);
 });
+
+test('navbar names marketplace pages instead of showing the project id', () => {
+  const navbar = read('components', 'navbar', 'StudentNavbar.jsx');
+  assert.match(navbar, /'\/marketplace\/my-listings': \{ label: 'My listings'/);
+  assert.match(navbar, /startsWith\('\/marketplace\/'\)/);
+});
