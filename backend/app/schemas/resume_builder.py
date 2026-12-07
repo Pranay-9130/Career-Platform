@@ -14,7 +14,16 @@ from typing_extensions import Annotated
 
 MAX_RESUMES_PER_USER = 20
 
-SectionKey = Literal["summary", "education", "experience", "projects", "skills", "certifications"]
+SectionKey = Literal[
+    "summary",
+    "education",
+    "experience",
+    "internships",
+    "projects",
+    "skills",
+    "certifications",
+    "achievements",
+]
 
 
 def _none_to_empty(value: Any) -> Any:
@@ -71,6 +80,13 @@ class ExperienceIn(_Model):
     bullets: List[Bullet] = Field(default_factory=list, max_length=12)
 
 
+class AchievementIn(_Model):
+    id: _text(64) = ""
+    title: Short = ""
+    date: _text(40) = ""
+    details: _text(1000) = ""
+
+
 class ProjectIn(_Model):
     id: _text(64) = ""
     name: Short = ""
@@ -100,10 +116,12 @@ class ResumeBuilderUpdate(_Model):
     summary: Optional[_text(3000)] = None
     education: Optional[List[EducationIn]] = Field(None, max_length=10)
     experience: Optional[List[ExperienceIn]] = Field(None, max_length=20)
+    internships: Optional[List[ExperienceIn]] = Field(None, max_length=20)
     projects: Optional[List[ProjectIn]] = Field(None, max_length=20)
     skills: Optional[List[_text(60)]] = Field(None, max_length=100)
     certifications: Optional[List[CertificationIn]] = Field(None, max_length=30)
-    section_order: Optional[List[SectionKey]] = Field(None, max_length=6)
+    achievements: Optional[List[AchievementIn]] = Field(None, max_length=30)
+    section_order: Optional[List[SectionKey]] = Field(None, max_length=8)
 
     @field_validator("skills")
     @classmethod
@@ -126,9 +144,11 @@ class ResumeBuilderRead(BaseModel):
     summary: str
     education: List[dict]
     experience: List[dict]
+    internships: List[dict]
     projects: List[dict]
     skills: List[str]
     certifications: List[dict]
+    achievements: List[dict]
     section_order: List[str]
     is_primary: bool
     latest_ats_score: Optional[int] = None

@@ -4,7 +4,7 @@ import { AlertCircle, ArrowLeft, Check, Download, FileSearch, FileText, Loader2,
 import { Alert, Button, Skeleton } from '@/components/common';
 import { apiErrorMessage, resumeBuilderService } from '@/services/resumeBuilderService';
 import { createAutosave, saveStatusLabel } from '@/utils/autosave';
-import { LIMITS, TEMPLATES, normalizeResume, resumeHints, toPayload } from '@/utils/resumeDocument';
+import { LIMITS, TEMPLATES, normalizeResume, resumeHints, switchTemplate, toPayload } from '@/utils/resumeDocument';
 import ResumePreview from './ResumePreview';
 import ImportModal from './ImportModal';
 import { ContactEditor, SectionEditor } from './SectionEditors';
@@ -277,7 +277,7 @@ export default function ResumeEditorPage() {
               All three are single column with plain text, so applicant tracking systems can read them.
             </p>
             <div className="mt-3">
-              <TemplatePicker value={resume.template_id} onChange={(template_id) => change({ ...resume, template_id })} />
+              <TemplatePicker value={resume.template_id} onChange={(template_id) => change(switchTemplate(resume, template_id))} />
             </div>
           </section>
 

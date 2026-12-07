@@ -19,14 +19,25 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from app.services.skill_categorizer import categorize_skills
 
-SECTION_KEYS = ["summary", "education", "experience", "projects", "skills", "certifications"]
+SECTION_KEYS = [
+    "summary",
+    "education",
+    "experience",
+    "internships",
+    "projects",
+    "skills",
+    "certifications",
+    "achievements",
+]
 SECTION_TITLES = {
     "summary": "Summary",
     "education": "Education",
     "experience": "Experience",
+    "internships": "Internships",
     "projects": "Projects",
     "skills": "Skills",
     "certifications": "Certifications",
+    "achievements": "Achievements",
 }
 
 PERSONAL_FIELDS = [
@@ -54,7 +65,7 @@ DEFAULT_TEMPLATE = "classic"
 # Layout settings shared with the preview. Sizes are in points.
 TEMPLATES: Dict[str, Dict[str, Any]] = {
     "classic": {
-        "name": "Classic",
+        "name": "Classic ATS",
         "serif": True,
         "align": "center",
         "margin": 0.6,
@@ -70,7 +81,7 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
         "entry_gap": 6,
     },
     "modern": {
-        "name": "Modern",
+        "name": "Modern Professional",
         "serif": False,
         "align": "left",
         "margin": 0.6,
@@ -85,8 +96,8 @@ TEMPLATES: Dict[str, Dict[str, Any]] = {
         "section_gap": 11,
         "entry_gap": 6,
     },
-    "compact": {
-        "name": "Compact",
+    "technical": {
+        "name": "Technical",
         "serif": False,
         "align": "left",
         "margin": 0.5,
@@ -110,8 +121,9 @@ TEMPLATE_ALIASES = {
     "template-3": "classic",
     "modern-minimal": "modern",
     "template-2": "modern",
-    "compact-dense": "compact",
-    "template-4": "compact",
+    "compact": "technical",
+    "compact-dense": "technical",
+    "template-4": "technical",
 }
 
 
@@ -181,10 +193,13 @@ def _skills(value: Any) -> List[str]:
 _ENTRY_FIELDS = {
     "education": ["institution", "degree", "location", "start_date", "end_date", "gpa", "highlights"],
     "experience": ["role", "company", "location", "start_date", "end_date"],
+    "internships": ["role", "company", "location", "start_date", "end_date"],
     "projects": ["name", "tech_stack", "link"],
     "certifications": ["name", "issuer", "date", "link"],
+    "achievements": ["title", "date", "details"],
 }
-_HAS_BULLETS = {"experience", "projects"}
+_HAS_BULLETS = {"experience", "internships", "projects"}
+_HAS_CURRENT = {"experience", "internships"}
 
 
 def _entries(section: str, value: Any) -> List[Dict[str, Any]]:
@@ -197,7 +212,7 @@ def _entries(section: str, value: Any) -> List[Dict[str, Any]]:
         item: Dict[str, Any] = {"id": _text(raw.get("id"))[:64]}
         for field in _ENTRY_FIELDS[section]:
             item[field] = _text(raw.get(field))
-        if section == "experience":
+        if section in _HAS_CURRENT:
             item["current"] = bool(raw.get("current"))
         if section in _HAS_BULLETS:
             item["bullets"] = _bullets(raw.get("bullets"))
@@ -216,9 +231,11 @@ def coerce_document(data: Dict[str, Any]) -> Dict[str, Any]:
         "summary": _text(data.get("summary")),
         "education": _entries("education", data.get("education")),
         "experience": _entries("experience", data.get("experience")),
+        "internships": _entries("internships", data.get("internships")),
         "projects": _entries("projects", data.get("projects")),
         "skills": _skills(data.get("skills")),
         "certifications": _entries("certifications", data.get("certifications")),
+        "achievements": _entries("achievements", data.get("achievements")),
         "section_order": normalize_section_order(data.get("section_order")),
         "template_id": resolve_template(data.get("template_id")),
     }
@@ -285,8 +302,8 @@ def _section_blocks(key: str, doc: Dict[str, Any]) -> List[Dict[str, str]]:
                 blocks.extend(entry)
                 if highlights:
                     blocks.append({"kind": "paragraph", "text": highlights})
-    elif key == "experience":
-        for e in doc["experience"]:
+    elif key in ("experience", "internships"):
+        for e in doc[key]:
             meta = join_parts([
                 clean(e.get("location")),
                 date_range(e.get("start_date"), e.get("end_date"), bool(e.get("current"))),
@@ -313,6 +330,12 @@ def _section_blocks(key: str, doc: Dict[str, Any]) -> List[Dict[str, str]]:
         for c in doc["certifications"]:
             meta = join_parts([clean(c.get("date")), display_link(c.get("link"))])
             blocks.extend(_entry_blocks(clean(c.get("name")), clean(c.get("issuer")), meta))
+    elif key == "achievements":
+        for a in doc["achievements"]:
+            details = clean(a.get("details"))
+            blocks.extend(_entry_blocks(clean(a.get("title")), "", clean(a.get("date"))))
+            if details:
+                blocks.append({"kind": "paragraph", "text": details})
     return blocks
 
 

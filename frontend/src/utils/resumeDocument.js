@@ -8,15 +8,26 @@
  */
 import { categorizeSkills } from './skillCategorizer.js';
 
-export const SECTION_KEYS = ['summary', 'education', 'experience', 'projects', 'skills', 'certifications'];
+export const SECTION_KEYS = [
+  'summary',
+  'education',
+  'experience',
+  'internships',
+  'projects',
+  'skills',
+  'certifications',
+  'achievements',
+];
 
 export const SECTION_TITLES = {
   summary: 'Summary',
   education: 'Education',
   experience: 'Experience',
+  internships: 'Internships',
   projects: 'Projects',
   skills: 'Skills',
   certifications: 'Certifications',
+  achievements: 'Achievements',
 };
 
 export const PERSONAL_FIELDS = ['full_name', 'headline', 'email', 'phone', 'location', 'linkedin', 'github', 'portfolio'];
@@ -26,8 +37,8 @@ export const DEFAULT_TEMPLATE = 'classic';
 // Sizes in points, shared with the server renderer.
 export const TEMPLATES = {
   classic: {
-    name: 'Classic',
-    description: 'Serif type, centred header. Suits most roles.',
+    name: 'Classic ATS',
+    description: 'Single column, serif type, no graphics. Reads cleanly in any ATS.',
     serif: true,
     align: 'center',
     margin: 0.6,
@@ -42,8 +53,8 @@ export const TEMPLATES = {
     entryGap: 6,
   },
   modern: {
-    name: 'Modern',
-    description: 'Clean sans serif with blue section headings.',
+    name: 'Modern Professional',
+    description: 'Sans serif with blue section headings and clear structure.',
     serif: false,
     align: 'left',
     margin: 0.6,
@@ -57,9 +68,10 @@ export const TEMPLATES = {
     sectionGap: 11,
     entryGap: 6,
   },
-  compact: {
-    name: 'Compact',
-    description: 'Smaller type to fit more on one page.',
+  technical: {
+    name: 'Technical',
+    description: 'Puts skills, projects, internships and certifications first.',
+    sectionOrder: ['summary', 'skills', 'projects', 'internships', 'experience', 'certifications', 'education', 'achievements'],
     serif: false,
     align: 'left',
     margin: 0.5,
@@ -82,8 +94,9 @@ const TEMPLATE_ALIASES = {
   'template-3': 'classic',
   'modern-minimal': 'modern',
   'template-2': 'modern',
-  'compact-dense': 'compact',
-  'template-4': 'compact',
+  compact: 'technical',
+  'compact-dense': 'technical',
+  'template-4': 'technical',
 };
 
 // Field limits, matching backend/app/schemas/resume_builder.py.
@@ -97,7 +110,9 @@ export const LIMITS = {
   education: 10,
   experience: 20,
   projects: 20,
+  internships: 20,
   certifications: 30,
+  achievements: 30,
 };
 
 const PERSONAL_LIMITS = {
@@ -120,6 +135,8 @@ const ENTRY_LIMITS = {
   highlights: 1000,
   tech_stack: 300,
   link: 300,
+  title: 200,
+  details: 1000,
 };
 
 export function resolveTemplate(id) {
@@ -183,10 +200,13 @@ function skillsOf(value) {
 const ENTRY_FIELDS = {
   education: ['institution', 'degree', 'location', 'start_date', 'end_date', 'gpa', 'highlights'],
   experience: ['role', 'company', 'location', 'start_date', 'end_date'],
+  internships: ['role', 'company', 'location', 'start_date', 'end_date'],
   projects: ['name', 'tech_stack', 'link'],
   certifications: ['name', 'issuer', 'date', 'link'],
+  achievements: ['title', 'date', 'details'],
 };
-const HAS_BULLETS = new Set(['experience', 'projects']);
+const HAS_BULLETS = new Set(['experience', 'internships', 'projects']);
+const HAS_CURRENT = new Set(['experience', 'internships']);
 
 let idCounter = 0;
 export function newId() {
@@ -197,7 +217,7 @@ export function newId() {
 export function emptyItem(section) {
   const item = { id: newId() };
   for (const field of ENTRY_FIELDS[section] || []) item[field] = '';
-  if (section === 'experience') item.current = false;
+  if (HAS_CURRENT.has(section)) item.current = false;
   if (HAS_BULLETS.has(section)) item.bullets = [''];
   return item;
 }
@@ -213,7 +233,7 @@ function entries(section, value) {
         const v = raw[field];
         item[field] = v === null || v === undefined ? '' : Array.isArray(v) ? text(v) : String(v);
       }
-      if (section === 'experience') item.current = Boolean(raw.current);
+      if (HAS_CURRENT.has(section)) item.current = Boolean(raw.current);
       if (HAS_BULLETS.has(section)) item.bullets = bulletsOf(raw.bullets);
       return item;
     });
@@ -239,9 +259,11 @@ export function normalizeResume(data = {}) {
     summary: data.summary === null || data.summary === undefined ? '' : String(data.summary),
     education: entries('education', data.education),
     experience: entries('experience', data.experience),
+    internships: entries('internships', data.internships),
     projects: entries('projects', data.projects),
     skills: skillsOf(data.skills),
     certifications: entries('certifications', data.certifications),
+    achievements: entries('achievements', data.achievements),
     section_order: normalizeSectionOrder(data.section_order),
     is_primary: Boolean(data.is_primary),
     latest_ats_score: data.latest_ats_score ?? null,
@@ -257,7 +279,7 @@ export function toPayload(resume) {
     (resume[section] || []).slice(0, max).map((item) => {
       const out = { id: clip(item.id, 64) };
       for (const field of ENTRY_FIELDS[section]) out[field] = clip(item[field], ENTRY_LIMITS[field] ?? 200);
-      if (section === 'experience') out.current = Boolean(item.current);
+      if (HAS_CURRENT.has(section)) out.current = Boolean(item.current);
       if (HAS_BULLETS.has(section)) {
         out.bullets = (item.bullets || []).slice(0, LIMITS.bullets).map((b) => clip(b, LIMITS.bullet));
       }
@@ -272,12 +294,14 @@ export function toPayload(resume) {
     summary: clip(resume.summary, LIMITS.summary),
     education: entryPayload('education', LIMITS.education),
     experience: entryPayload('experience', LIMITS.experience),
+    internships: entryPayload('internships', LIMITS.internships),
     projects: entryPayload('projects', LIMITS.projects),
     skills: (resume.skills || [])
       .map((s) => clip(String(s).trim(), LIMITS.skill))
       .filter(Boolean)
       .slice(0, LIMITS.skills),
     certifications: entryPayload('certifications', LIMITS.certifications),
+    achievements: entryPayload('achievements', LIMITS.achievements),
     section_order: normalizeSectionOrder(resume.section_order),
   };
 }
@@ -338,6 +362,27 @@ export function moveBullet(resume, section, index, bulletIndex, delta) {
 
 export function updateBullet(resume, section, index, bulletIndex, value) {
   return updateBullets(resume, section, index, (b) => b.map((x, i) => (i === bulletIndex ? value : x)));
+}
+
+/** The section order a template suggests; Classic and Modern keep the default. */
+export function templateSectionOrder(templateId) {
+  return normalizeSectionOrder(TEMPLATES[resolveTemplate(templateId)].sectionOrder);
+}
+
+/**
+ * Switches the format without touching any content. The section order follows
+ * the new format only while it still matches the old format's suggestion, so an
+ * order the student set by hand is kept.
+ */
+export function switchTemplate(resume, templateId) {
+  const next = resolveTemplate(templateId);
+  const current = normalizeSectionOrder(resume.section_order);
+  const untouched = current.join() === templateSectionOrder(resume.template_id).join();
+  return {
+    ...resume,
+    template_id: next,
+    section_order: untouched ? templateSectionOrder(next) : current,
+  };
 }
 
 export function moveSection(resume, key, delta) {
@@ -472,8 +517,8 @@ function sectionBlocks(key, doc) {
       blocks.push(...entry);
       if (highlights) blocks.push({ kind: 'paragraph', text: highlights });
     }
-  } else if (key === 'experience') {
-    for (const e of doc.experience) {
+  } else if (key === 'experience' || key === 'internships') {
+    for (const e of doc[key]) {
       const meta = joinParts([clean(e.location), dateRange(e.start_date, e.end_date, Boolean(e.current))]);
       blocks.push(...entryBlocks(clean(e.role), clean(e.company), meta), ...bulletBlocks(e.bullets));
     }
@@ -491,6 +536,11 @@ function sectionBlocks(key, doc) {
     for (const c of doc.certifications) {
       const meta = joinParts([clean(c.date), displayLink(c.link)]);
       blocks.push(...entryBlocks(clean(c.name), clean(c.issuer), meta));
+    }
+  } else if (key === 'achievements') {
+    for (const a of doc.achievements) {
+      blocks.push(...entryBlocks(clean(a.title), '', clean(a.date)));
+      if (clean(a.details)) blocks.push({ kind: 'paragraph', text: clean(a.details) });
     }
   }
   return blocks;
@@ -559,7 +609,7 @@ export function resumeHints(resume) {
   if (!clean(p.full_name)) hints.push('Add your full name.');
   if (!clean(p.email) && !clean(p.phone)) hints.push('Add an email or phone number so recruiters can reach you.');
   if (!(resume.education || []).length) hints.push('Add your education.');
-  if (!(resume.experience || []).length && !(resume.projects || []).length) {
+  if (!(resume.experience || []).length && !(resume.internships || []).length && !(resume.projects || []).length) {
     hints.push('Add an internship, job or project.');
   }
   if ((resume.skills || []).length < 5) hints.push('List at least 5 skills.');

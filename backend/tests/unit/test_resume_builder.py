@@ -164,20 +164,22 @@ def test_empty_sections_are_left_out_and_order_is_completed():
     text = blocks_to_text(build_blocks({"personal_info": {"full_name": "A"}, "experience": [{"bullets": [""]}]}))
     assert text == "A"
     assert normalize_section_order(["skills", "bogus", "skills"]) == [
-        "skills", "summary", "education", "experience", "projects", "certifications",
+        "skills", "summary", "education", "experience", "internships", "projects",
+        "certifications", "achievements",
     ]
 
 
 def test_legacy_template_ids_and_skill_shapes_are_accepted():
     assert resolve_template("classic-tech") == "classic"
     assert resolve_template("modern-minimal") == "modern"
-    assert resolve_template("compact-dense") == "compact"
+    assert resolve_template("compact-dense") == "technical"
+    assert resolve_template("compact") == "technical"
     assert resolve_template("nope") == "classic"
     text = blocks_to_text(build_blocks({"skills": {"Languages": ["Python", "Go"]}}))
     assert "Python" in text and "Go" in text
 
 
-@pytest.mark.parametrize("template_id", ["classic", "modern", "compact"])
+@pytest.mark.parametrize("template_id", ["classic", "modern", "technical"])
 def test_pdf_export_has_same_text_as_preview(template_id):
     pdf = render_pdf({**SAMPLE, "template_id": template_id})
     assert pdf.startswith(b"%PDF-")
@@ -187,7 +189,7 @@ def test_pdf_export_has_same_text_as_preview(template_id):
         assert " ".join(words.split()) in extracted, line
 
 
-@pytest.mark.parametrize("template_id", ["classic", "modern", "compact"])
+@pytest.mark.parametrize("template_id", ["classic", "modern", "technical"])
 def test_docx_export_has_same_text_and_no_tables(template_id):
     import docx
 
@@ -198,6 +200,34 @@ def test_docx_export_has_same_text_and_no_tables(template_id):
     paragraphs = [p.text for p in document.paragraphs if p.text]
     expected = [line[2:] if line.startswith("- ") else line for line in SAMPLE_TEXT.splitlines()]
     assert [p.upper() if p.isupper() else p for p in paragraphs] == expected
+
+
+def test_internships_and_achievements_render_in_order():
+    data = {
+        "personal_info": {"full_name": "Asha Rao"},
+        "internships": [{
+            "role": "Backend Intern", "company": "Acme", "start_date": "May 2025",
+            "current": True, "bullets": ["Built a queue worker", ""],
+        }],
+        "achievements": [{"title": "Smart India Hackathon finalist", "date": "2025", "details": "Top 5 of 300 teams"}],
+        "section_order": ["achievements", "internships"],
+    }
+    text = blocks_to_text(build_blocks(data))
+    assert text.splitlines() == [
+        "Asha Rao",
+        "ACHIEVEMENTS",
+        "Smart India Hackathon finalist",
+        "2025",
+        "Top 5 of 300 teams",
+        "INTERNSHIPS",
+        "Backend Intern, Acme",
+        "May 2025 - Present",
+        "- Built a queue worker",
+    ]
+    for template_id in ("classic", "modern", "technical"):
+        extracted = " ".join(extract_text_from_pdf(render_pdf({**data, "template_id": template_id})).split())
+        assert "Smart India Hackathon finalist" in extracted
+        assert "Backend Intern" in extracted
 
 
 def test_pdf_leaves_out_characters_its_fonts_cannot_draw():
@@ -347,6 +377,27 @@ async def test_unknown_fields_are_dropped_and_ats_score_survives_autosave(client
 
 
 @pytest.mark.asyncio
+async def test_internships_and_achievements_are_saved_and_returned(client):
+    rid = (await client.post(BASE, json={})).json()["id"]
+    resp = await client.put(f"{BASE}/{rid}", json={
+        "template_id": "technical",
+        "internships": [{"role": "Data Intern", "company": "Acme", "bullets": ["Cleaned 2M rows"]}],
+        "achievements": [{"title": "Dean's list", "date": "2024"}],
+        "section_order": ["skills", "projects", "internships"],
+    })
+    assert resp.status_code == 200, resp.text
+    body = (await client.get(f"{BASE}/{rid}")).json()
+    assert body["template_id"] == "technical"
+    assert body["internships"][0]["role"] == "Data Intern"
+    assert body["internships"][0]["bullets"] == ["Cleaned 2M rows"]
+    assert body["achievements"][0]["title"] == "Dean's list"
+    assert body["section_order"][:3] == ["skills", "projects", "internships"]
+    assert len(body["section_order"]) == 8
+    dup = (await client.post(f"{BASE}/{rid}/duplicate")).json()
+    assert dup["internships"][0]["company"] == "Acme"
+    assert dup["achievements"][0]["date"] == "2024"
+
+
 async def test_resume_count_is_capped(client, db_session):
     for i in range(MAX_RESUMES_PER_USER):
         db_session.add(Resume(user_id=owner.id, title=f"R{i}", template_id="classic", personal_info={},

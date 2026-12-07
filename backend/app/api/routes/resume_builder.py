@@ -43,7 +43,17 @@ from app.services.resume_render import (
 
 router = APIRouter(prefix="/resume-builder", tags=["Resume Builder"])
 
-CONTENT_FIELDS = ("summary", "education", "experience", "projects", "skills", "certifications", "section_order")
+CONTENT_FIELDS = (
+    "summary",
+    "education",
+    "experience",
+    "internships",
+    "projects",
+    "skills",
+    "certifications",
+    "achievements",
+    "section_order",
+)
 
 
 def _ats_score(resume: Resume):
@@ -60,9 +70,11 @@ def _to_read(resume: Resume) -> ResumeBuilderRead:
         "summary": resume.summary,
         "education": resume.education,
         "experience": resume.experience,
+        "internships": resume.internships,
         "projects": resume.projects,
         "skills": resume.skills,
         "certifications": resume.certifications,
+        "achievements": resume.achievements,
         "section_order": resume.section_order,
         "template_id": resume.template_id,
     })
@@ -163,9 +175,11 @@ async def create_builder_resume(
         summary="",
         education=[],
         experience=[],
+        internships=[],
         projects=[],
         skills=[],
         certifications=[],
+        achievements=[],
         section_order=None,
         is_primary=existing == 0,
     )
@@ -305,9 +319,11 @@ async def duplicate_builder_resume(
         summary=source.summary or "",
         education=list(source.education or []),
         experience=list(source.experience or []),
+        internships=list(source.internships or []),
         projects=list(source.projects or []),
         skills=list(source.skills or []) if isinstance(source.skills, list) else [],
         certifications=list(source.certifications or []),
+        achievements=list(source.achievements or []),
         section_order=list(source.section_order) if isinstance(source.section_order, list) else None,
         is_primary=False,
     )

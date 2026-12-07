@@ -118,7 +118,8 @@ test('entries with only a subtitle promote it to the title', () => {
 
 test('legacy template ids and skill shapes are accepted', () => {
   assert.equal(resolveTemplate('modern-minimal'), 'modern');
-  assert.equal(resolveTemplate('template-4'), 'compact');
+  assert.equal(resolveTemplate('template-4'), 'technical');
+  assert.equal(resolveTemplate('compact'), 'technical');
   assert.equal(resolveTemplate('nope'), 'classic');
   const r = normalizeResume({ skills: { Languages: ['Python', 'Go'], Tools: 'Git' } });
   assert.deepEqual(r.skills, ['Python', 'Go', 'Git']);
@@ -141,7 +142,9 @@ test('normalizeResume fills every section and keeps item ids', () => {
   assert.equal(r.experience[0].id, 'x1');
   assert.deepEqual(r.experience[0].bullets, ['a', 'b']);
   assert.equal(r.experience[0].current, false);
-  assert.deepEqual(r.section_order, ['skills', 'summary', 'education', 'experience', 'projects', 'certifications']);
+  assert.deepEqual(r.section_order, [
+    'skills', 'summary', 'education', 'experience', 'internships', 'projects', 'certifications', 'achievements',
+  ]);
   for (const key of SECTION_KEYS.filter((k) => k !== 'summary' && k !== 'skills')) assert.ok(Array.isArray(r[key]));
 });
 
@@ -203,7 +206,7 @@ test('bullet helpers', () => {
 test('moveSection reorders and ignores moves past the ends', () => {
   let r = emptyResume();
   r = moveSection(r, 'projects', -1);
-  assert.deepEqual(r.section_order.slice(2, 4), ['projects', 'experience']);
+  assert.deepEqual(r.section_order.slice(3, 5), ['projects', 'internships']);
   assert.deepEqual(moveSection(r, 'summary', -1).section_order, r.section_order);
 });
 
@@ -259,4 +262,43 @@ test('text the PDF fonts cannot draw is spotted, Western text is not', () => {
   assert.equal(hasPdfUnsupportedText({ ...base, summary: 'Café • R&D “ok” ₹500 ā' }), false);
   assert.equal(hasPdfUnsupportedText({ ...base, summary: 'Shipped it \u{1F680}' }), true);
   assert.equal(hasPdfUnsupportedText({ ...base, personal_info: { ...base.personal_info, full_name: 'अन Sharma' } }), true);
+});
+
+test('internships and achievements render like the server', async () => {
+  const { buildBlocks, blocksToText } = await import('../src/utils/resumeDocument.js');
+  const text = blocksToText(buildBlocks({
+    personal_info: { full_name: 'Asha Rao' },
+    internships: [{ role: 'Backend Intern', company: 'Acme', start_date: 'May 2025', current: true, bullets: ['Built a queue worker', ''] }],
+    achievements: [{ title: 'Smart India Hackathon finalist', date: '2025', details: 'Top 5 of 300 teams' }],
+    section_order: ['achievements', 'internships'],
+  }));
+  // Same lines as test_internships_and_achievements_render_in_order in the backend.
+  assert.deepEqual(text.split(String.fromCharCode(10)), [
+    'Asha Rao',
+    'ACHIEVEMENTS',
+    'Smart India Hackathon finalist',
+    '2025',
+    'Top 5 of 300 teams',
+    'INTERNSHIPS',
+    'Backend Intern, Acme',
+    'May 2025 - Present',
+    '- Built a queue worker',
+  ]);
+});
+
+test('switching format keeps content and only moves an untouched section order', async () => {
+  const { emptyResume, addItem, updateItem, switchTemplate, moveSection, templateSectionOrder, toPayload } = await import('../src/utils/resumeDocument.js');
+  let r = emptyResume({ template_id: 'classic' });
+  r = updateItem(addItem(r, 'internships'), 'internships', 0, { role: 'Intern' });
+  const technical = switchTemplate(r, 'technical');
+  assert.equal(technical.template_id, 'technical');
+  assert.deepEqual(technical.section_order, templateSectionOrder('technical'));
+  assert.equal(technical.section_order[1], 'skills');
+  assert.equal(technical.internships[0].role, 'Intern');
+  const back = switchTemplate(technical, 'modern');
+  assert.deepEqual(back.section_order, templateSectionOrder('modern'));
+  const custom = moveSection(r, 'achievements', -1);
+  assert.deepEqual(switchTemplate(custom, 'technical').section_order, custom.section_order);
+  assert.equal(toPayload(technical).internships[0].role, 'Intern');
+  assert.deepEqual(toPayload(technical).achievements, []);
 });

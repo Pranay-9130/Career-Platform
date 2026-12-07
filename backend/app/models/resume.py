@@ -20,9 +20,11 @@ class Resume(BaseUUIDModel):
     summary = Column(Text, nullable=True, default="")
     education = Column(JSON, default=list, nullable=False)
     experience = Column(JSON, default=list, nullable=False)
+    internships = Column(JSON, default=list, nullable=True)
     projects = Column(JSON, default=list, nullable=False)
     skills = Column(JSON, default=list, nullable=False)
     certifications = Column(JSON, default=list, nullable=False)
+    achievements = Column(JSON, default=list, nullable=True)
     section_order = Column(JSON, nullable=True)
     is_primary = Column(Boolean, default=False, nullable=False, index=True)
 

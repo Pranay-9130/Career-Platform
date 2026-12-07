@@ -56,6 +56,13 @@ const FIELDS = {
     { key: 'start_date', label: 'Start', max: 40, placeholder: 'May 2025' },
     { key: 'end_date', label: 'End', max: 40, placeholder: 'Jul 2025' },
   ],
+  internships: [
+    { key: 'role', label: 'Role', max: 200, placeholder: 'Data Analyst Intern' },
+    { key: 'company', label: 'Company', max: 200 },
+    { key: 'location', label: 'Location', max: 120, placeholder: 'Bengaluru or Remote' },
+    { key: 'start_date', label: 'Start', max: 40, placeholder: 'May 2025' },
+    { key: 'end_date', label: 'End', max: 40, placeholder: 'Jul 2025' },
+  ],
   projects: [
     { key: 'name', label: 'Project name', max: 200 },
     { key: 'tech_stack', label: 'Tech used', max: 300, placeholder: 'React, FastAPI, PostgreSQL' },
@@ -67,29 +74,43 @@ const FIELDS = {
     { key: 'date', label: 'Date', max: 40 },
     { key: 'link', label: 'Link', max: 300 },
   ],
+  achievements: [
+    { key: 'title', label: 'Achievement', max: 200, placeholder: 'Smart India Hackathon finalist' },
+    { key: 'date', label: 'Date', max: 40, placeholder: '2025' },
+    { key: 'details', label: 'Details', max: 1000, wide: true, area: true, placeholder: 'Top 5 of 300 teams.' },
+  ],
 };
+
+const HAS_CURRENT = new Set(['experience', 'internships']);
+const HAS_BULLETS = new Set(['experience', 'internships', 'projects']);
 
 const ITEM_NOUN = {
   education: 'education',
   experience: 'experience',
+  internships: 'internship',
   projects: 'project',
   certifications: 'certificate',
+  achievements: 'achievement',
 };
 
 const ADD_LABEL = {
   education: 'Add education',
   experience: 'Add experience',
+  internships: 'Add internship',
   projects: 'Add project',
   certifications: 'Add certificate',
+  achievements: 'Add achievement',
 };
 
 const SECTION_HELP = {
   summary: 'Two or three lines on who you are and what you are looking for.',
   education: 'Most recent first.',
-  experience: 'Internships, jobs and volunteer roles. Start bullets with a verb and add numbers where you can.',
+  experience: 'Jobs and volunteer roles. Start bullets with a verb and add numbers where you can.',
+  internships: 'Internships and training roles. Say what you worked on and the result.',
   projects: 'Say what you built, the tech you used and the result.',
   skills: 'Type a skill and press Enter. Separate several with commas. They are grouped for you.',
   certifications: 'Courses and certificates with the issuer.',
+  achievements: 'Awards, hackathons, ranks and scholarships.',
 };
 
 function itemTitle(section, item) {
@@ -97,7 +118,10 @@ function itemTitle(section, item) {
     case 'education':
       return item.degree || item.institution;
     case 'experience':
+    case 'internships':
       return [item.role, item.company].filter(Boolean).join(', ');
+    case 'achievements':
+      return item.title;
     default:
       return item.name;
   }
@@ -183,7 +207,7 @@ function ItemCard({ section, item, index, count, resume, onChange }) {
             onChange: (e) => set({ [f.key]: e.target.value }),
             containerClassName: f.wide ? 'sm:col-span-2' : '',
           };
-          if (section === 'experience' && f.key === 'end_date') {
+          if (HAS_CURRENT.has(section) && f.key === 'end_date') {
             return (
               <div key={f.key}>
                 <Input {...common} disabled={item.current} value={item.current ? 'Present' : common.value} />
@@ -194,14 +218,14 @@ function ItemCard({ section, item, index, count, resume, onChange }) {
                     onChange={(e) => set({ current: e.target.checked })}
                     className="h-3.5 w-3.5 rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
                   />
-                  I work here now
+                  {section === 'internships' ? 'Still ongoing' : 'I work here now'}
                 </label>
               </div>
             );
           }
           return f.area ? <Textarea key={f.key} rows={2} {...common} /> : <Input key={f.key} {...common} />;
         })}
-        {section === 'experience' || section === 'projects' ? (
+        {HAS_BULLETS.has(section) ? (
           <Bullets section={section} index={index} item={item} resume={resume} onChange={onChange} />
         ) : null}
       </div>
