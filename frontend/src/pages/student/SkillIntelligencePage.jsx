@@ -14,14 +14,12 @@ import {
   RefreshCw,
   AlertTriangle,
   ChevronRight,
-  Layers,
   Award,
   Sliders,
   ExternalLink,
   Check,
   X,
   Code2,
-  Database,
   Cloud,
   Send,
   RotateCcw,
@@ -29,7 +27,6 @@ import {
   Info,
   Briefcase,
   GraduationCap,
-  ListChecks,
 } from 'lucide-react';
 import SEO from '@/components/common/SEO';
 import PageHeader from '@/components/layout/PageHeader';
@@ -41,6 +38,8 @@ import Modal from '@/components/common/Modal';
 import { skillIntelligenceService } from '@/services/skillIntelligenceService';
 import { resumeService } from '@/services/resumeService';
 import { getFitLevelBadgeClass, formatMatchPercentage } from '@/utils/skillIntelligence';
+import SkillTabBar, { SKILL_PANEL_ID, skillTabId } from '@/components/skillIntelligence/SkillTabBar';
+import { tabFromParam } from '@/utils/skillTabs';
 
 const COMMON_ROLES = [
   'Frontend Developer',
@@ -73,7 +72,7 @@ const SKILL_STATUSES = [
 
 export default function SkillIntelligencePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'fit';
+  const activeTab = tabFromParam(searchParams.get('tab'));
 
   // Core Data States
   const [targetRoleData, setTargetRoleData] = useState(null);
@@ -716,148 +715,13 @@ export default function SkillIntelligencePage() {
         </div>
       )}
 
-      {/* 3. Navigation Tabs Bar */}
-      <div className="space-y-2">
-        <div className="border border-brand-border bg-white rounded-2xl p-1.5 shadow-xs flex items-center gap-1 overflow-x-auto scrollbar-none">
-          <button
-            onClick={() => handleTabChange('fit')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'fit'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <Award className="w-4 h-4" />
-            <span>Career Fit & Analysis</span>
-          </button>
+      <SkillTabBar
+        active={activeTab}
+        onChange={handleTabChange}
+        counts={{ learn: gapData?.missing_skills_count, projects: projectSuggestions.length, skills: confirmedSkills.length }}
+      />
 
-          <button
-            onClick={() => handleTabChange('gaps')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'gaps'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <Target className="w-4 h-4" />
-            <span>Skill Gaps</span>
-            {gapData?.missing_skills_count ? (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'gaps' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700 font-bold'}`}>
-                {gapData.missing_skills_count}
-              </span>
-            ) : null}
-          </button>
-
-          <button
-            onClick={() => handleTabChange('roadmap')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'roadmap'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>Learning Roadmap</span>
-          </button>
-
-          <button
-            onClick={() => handleTabChange('resources')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'resources'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>Learning Resources</span>
-            {allLearningResources.length > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'resources' ? 'bg-white/20 text-white' : 'bg-blue-100 text-brand-primary font-bold'}`}>
-                {allLearningResources.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => handleTabChange('recommendations')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'recommendations'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <ListChecks className="w-4 h-4" />
-            <span>Prioritized Recs</span>
-            {recommendationsData?.high_priority_count ? (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'recommendations' ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700 font-bold'}`}>
-                {recommendationsData.high_priority_count} High
-              </span>
-            ) : null}
-          </button>
-
-          <button
-            onClick={() => handleTabChange('projects')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'projects'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <FolderGit2 className="w-4 h-4" />
-            <span>Platform Projects</span>
-            {projectSuggestions.length > 0 && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${activeTab === 'projects' ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800 font-bold'}`}>
-                {projectSuggestions.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => handleTabChange('mentor')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'mentor'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <BrainCircuit className="w-4 h-4" />
-            <span>Career Mentor</span>
-          </button>
-
-          <button
-            onClick={() => handleTabChange('skills')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'skills'
-                ? 'bg-brand-primary text-white shadow-xs'
-                : 'text-brand-muted hover:text-brand-text hover:bg-slate-50'
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>My Skills ({confirmedSkills.length})</span>
-          </button>
-        </div>
-
-        {/* Section Guide Subtitle */}
-        <div className="px-2 py-1 text-xs text-brand-muted flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Info className="w-3.5 h-3.5 text-brand-primary shrink-0" />
-            <span className="font-medium">
-              {activeTab === 'fit' && 'Understand how your skills match your selected career.'}
-              {activeTab === 'gaps' && 'Discover the skills you still need to develop.'}
-              {activeTab === 'roadmap' && 'Follow your recommended learning journey.'}
-              {activeTab === 'resources' && 'Explore resources to improve your skills.'}
-              {activeTab === 'recommendations' && 'Identify which skills deserve your attention first.'}
-              {activeTab === 'projects' && 'Projects that use the skills your target role needs.'}
-              {activeTab === 'mentor' && 'Ask questions about your skills and next steps.'}
-              {activeTab === 'skills' && 'Add, remove and rate your skills.'}
-            </span>
-          </div>
-          <span className="hidden sm:inline text-[11px] text-slate-400">
-            Selected Track: <strong className="text-brand-text">{activeRoleTitle}</strong>
-          </span>
-        </div>
-      </div>
-
-      {/* 4. Tab Content Panels */}
+      <div role="tabpanel" id={SKILL_PANEL_ID} aria-labelledby={skillTabId(activeTab)}>
       {loading ? (
         <div className="space-y-4">
           <Skeleton className="h-32 rounded-3xl" />
@@ -866,7 +730,7 @@ export default function SkillIntelligencePage() {
       ) : (
         <>
           {/* TAB 0: CAREER FIT & ANALYSIS */}
-          {activeTab === 'fit' && (
+          {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Role Match Overview Banner */}
               <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 lg:p-8 space-y-6">
@@ -1518,7 +1382,7 @@ export default function SkillIntelligencePage() {
           )}
 
           {/* TAB 2: PRIORITIZED RECOMMENDATIONS */}
-          {activeTab === 'recommendations' && (
+          {activeTab === 'learn' && (
             <div className="space-y-6">
               {/* Filter & Explanation */}
               <div className="p-4 bg-white rounded-2xl border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1660,108 +1524,6 @@ export default function SkillIntelligencePage() {
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: SKILL GAP BREAKDOWN */}
-          {activeTab === 'gaps' && (
-            <div className="space-y-6">
-              {/* Data Sources Disclaimer Card */}
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between gap-3 text-xs text-slate-600">
-                <div className="flex items-center gap-2">
-                  <Database className="w-4 h-4 text-brand-primary shrink-0" />
-                  <span>
-                    <strong>Data Sources:</strong> {gapData?.data_sources_used?.join(' • ')}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Missing Skills Section */}
-                <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div>
-                      <h3 className="text-base font-bold font-display text-brand-text flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-rose-500" />
-                        Identified Skill Gaps ({gapData?.missing_skills?.length || 0})
-                      </h3>
-                      <p className="text-xs text-brand-muted">
-                        Competencies required for {activeRoleTitle} not yet confirmed.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="divide-y divide-slate-100 space-y-3">
-                    {gapData?.missing_skills?.map((item, idx) => (
-                      <div key={item.name || idx} className="pt-3 first:pt-0 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-bold text-brand-text">{item.name}</span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-100">
-                            {item.is_essential ? 'Core Requirement' : 'Recommended'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-brand-muted leading-relaxed">{item.why_it_matters}</p>
-                        {item.prerequisites && item.prerequisites.length > 0 && (
-                          <p className="text-[11px] text-slate-400">
-                            Prerequisites: {item.prerequisites.join(', ')}
-                          </p>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleStatusChange(item.name, 'Learning')}
-                          className="mt-1 text-xs"
-                        >
-                          Start Learning
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Matched Confirmed Skills Section */}
-                <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div>
-                      <h3 className="text-base font-bold font-display text-brand-text flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-emerald-500" />
-                        Confirmed Competencies ({gapData?.matched_skills?.length || 0})
-                      </h3>
-                      <p className="text-xs text-brand-muted">
-                        Skills in your profile that match target role criteria.
-                      </p>
-                    </div>
-                  </div>
-
-                  {gapData?.matched_skills?.length === 0 ? (
-                    <div className="text-center py-10 space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-                        <BookOpen className="w-6 h-6" />
-                      </div>
-                      <p className="text-xs text-brand-muted max-w-xs mx-auto">
-                        No skills confirmed for this role yet. Upload your resume or manually confirm skills in the "My Confirmed Skills" tab.
-                      </p>
-                      <Button variant="primary" size="sm" onClick={() => setExtractModalOpen(true)}>
-                        Extract from Resume
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100 space-y-3">
-                      {gapData?.matched_skills?.map((item, idx) => (
-                        <div key={item.name || idx} className="pt-3 first:pt-0 flex items-center justify-between gap-3">
-                          <div>
-                            <span className="text-sm font-bold text-brand-text">{item.name}</span>
-                            <span className="text-xs text-slate-400 block">{item.category}</span>
-                          </div>
-                          <Badge variant="approved" size="sm">
-                            {item.current_status || 'Confirmed'}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
           )}
@@ -1961,7 +1723,7 @@ export default function SkillIntelligencePage() {
           )}
 
           {/* TAB 6: VERIFIED LEARNING RESOURCES */}
-          {activeTab === 'resources' && (
+          {activeTab === 'learn' && (
             <div className="space-y-6">
               <div className="p-4 bg-white rounded-2xl border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
@@ -2074,140 +1836,9 @@ export default function SkillIntelligencePage() {
             </div>
           )}
 
-          {/* TAB 7: EMBEDDED AI CAREER MENTOR */}
-          {activeTab === 'mentor' && (
-            <div className="bg-white rounded-3xl border border-brand-border shadow-card p-6 space-y-4">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-brand-primary text-white flex items-center justify-center">
-                    <BrainCircuit className="w-5 h-5 text-cyan-300" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold font-display text-brand-text">
-                      AI Career Coach & Technical Mentor
-                    </h3>
-                    <p className="text-xs text-brand-muted">
-                      Grounded in your {activeRoleTitle} roadmap, {confirmedSkills.length} confirmed skills, and platform project showcases.
-                    </p>
-                  </div>
-                </div>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleResetChat}
-                  leftIcon={RotateCcw}
-                >
-                  New Conversation
-                </Button>
-              </div>
-
-              {/* Chat Messages */}
-              <div className="h-[480px] overflow-y-auto space-y-3.5 pr-2 border border-slate-100 rounded-2xl p-4 bg-slate-50/50">
-                {chatMessages.length === 0 ? (
-                  <div className="text-center py-16 space-y-3">
-                    <GraduationCap className="w-10 h-10 text-brand-primary mx-auto" />
-                    <h4 className="text-sm font-bold text-brand-text">Ask about your next step</h4>
-                    <p className="text-xs text-brand-muted max-w-sm mx-auto">
-                      Get guidance on which skills to tackle first, how to design portfolio projects, or preparing for technical interviews.
-                    </p>
-                    <Button variant="primary" size="sm" onClick={handleOpenMentorChat}>
-                      Initialize Session
-                    </Button>
-                  </div>
-                ) : (
-                  chatMessages.map((msg, idx) => {
-                    const isUser = msg.role === 'user';
-                    return (
-                      <div key={idx} className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
-                        {!isUser && (
-                          <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 mt-0.5">
-                            <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
-                          </div>
-                        )}
-                        <div
-                          className={`max-w-[82%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 ${
-                            isUser
-                              ? 'bg-brand-primary text-white rounded-br-xs shadow-xs'
-                              : 'bg-white border border-slate-200 text-brand-text rounded-bl-xs shadow-xs'
-                          }`}
-                        >
-                          {!isUser && msg.source && (
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pb-0.5 border-b border-slate-100 flex items-center justify-between">
-                              <span>Career Mentor</span>
-                              <span className="font-normal lowercase text-[10px] text-slate-400">{msg.source}</span>
-                            </div>
-                          )}
-                          <div className="whitespace-pre-line break-words">{msg.content}</div>
-                        </div>
-                        {isUser && (
-                          <div className="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold">
-                            You
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-
-                {chatLoading && (
-                  <div className="flex gap-2.5 justify-start">
-                    <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 animate-pulse">
-                      <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
-                    </div>
-                    <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />
-                      <span>Reviewing your skill gaps...</span>
-                    </div>
-                  </div>
-                )}
-
-                <div ref={chatMessagesEndRef} />
-              </div>
-
-              {/* Follow-up Prompts */}
-              {suggestedFollowups.length > 0 && !chatLoading && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {suggestedFollowups.map((fu, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => handleSendChatMessage(fu)}
-                      className="px-2.5 py-1 rounded-xl text-[11px] font-medium bg-blue-50 hover:bg-blue-100 text-brand-primary border border-blue-200/60 transition-colors"
-                    >
-                      {fu}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Chat Input */}
-              <div className="flex items-end gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-2 focus-within:border-brand-primary focus-within:bg-white transition-all">
-                <textarea
-                  aria-label="Message to the career mentor"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={handleChatKeyDown}
-                  placeholder={`Ask about ${activeRoleTitle} roadmap, prerequisites, or projects...`}
-                  rows={2}
-                  disabled={chatLoading}
-                  className="w-full p-2 bg-transparent text-xs text-brand-text placeholder:text-slate-400 focus:outline-none resize-none font-medium"
-                />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => handleSendChatMessage()}
-                  disabled={!chatInput.trim() || chatLoading}
-                  isLoading={chatLoading}
-                  leftIcon={Send}
-                  className="shrink-0 rounded-xl"
-                >
-                  Send
-                </Button>
-              </div>
-            </div>
-          )}
         </>
       )}
+      </div>
 
       <NextStepCard stepId="build" label="After this" />
 

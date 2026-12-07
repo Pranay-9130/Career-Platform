@@ -18,3 +18,26 @@ test('scrollbar helper classes used by the pages exist', () => {
   assert.match(css, /\.scrollbar-none\s*\{/);
   assert.match(css, /\.scrollbar-thin\s*\{/);
 });
+
+test('old tab links open the matching new tab', async () => {
+  const { tabFromParam, SKILL_TABS } = await import('../src/utils/skillTabs.js');
+  assert.deepEqual(SKILL_TABS.map((t) => t.key), ['overview', 'learn', 'roadmap', 'projects', 'skills']);
+  assert.equal(tabFromParam(null), 'overview');
+  assert.equal(tabFromParam('fit'), 'overview');
+  assert.equal(tabFromParam('gaps'), 'learn');
+  assert.equal(tabFromParam('recommendations'), 'learn');
+  assert.equal(tabFromParam('resources'), 'learn');
+  assert.equal(tabFromParam('mentor'), 'overview');
+  assert.equal(tabFromParam('Roadmap'), 'roadmap');
+  assert.equal(tabFromParam('nonsense'), 'overview');
+});
+
+test('arrow keys, Home and End move between tabs', async () => {
+  const { tabAfterKey } = await import('../src/utils/skillTabs.js');
+  assert.equal(tabAfterKey('overview', 'ArrowRight'), 'learn');
+  assert.equal(tabAfterKey('skills', 'ArrowRight'), 'overview');
+  assert.equal(tabAfterKey('overview', 'ArrowLeft'), 'skills');
+  assert.equal(tabAfterKey('roadmap', 'Home'), 'overview');
+  assert.equal(tabAfterKey('roadmap', 'End'), 'skills');
+  assert.equal(tabAfterKey('roadmap', 'Enter'), null);
+});
