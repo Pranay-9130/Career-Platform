@@ -41,3 +41,10 @@ test('arrow keys, Home and End move between tabs', async () => {
   assert.equal(tabAfterKey('roadmap', 'End'), 'skills');
   assert.equal(tabAfterKey('roadmap', 'Enter'), null);
 });
+
+test('a student without a target role is asked to pick one, not shown a made-up role', () => {
+  const page = read('src', 'pages', 'student', 'SkillIntelligencePage.jsx');
+  assert.doesNotMatch(page, /const activeRoleTitle = .*'Frontend Developer'/);
+  assert.match(page, /Pick the role you are aiming for/);
+  assert.match(page, /\{!needsRole && \(/);
+});

@@ -574,8 +574,9 @@ export default function SkillIntelligencePage() {
     return allLearningResources.filter((r) => r.resource_type === resourceFilter);
   }, [allLearningResources, resourceFilter]);
 
-  const activeRoleTitle = targetRoleData?.target_role || 'Frontend Developer';
+  const activeRoleTitle = targetRoleData?.target_role || 'your target role';
   const activeExpTitle = targetRoleData?.experience_level || 'Student / Entry Level';
+  const needsRole = !loading && !targetRoleData?.target_role;
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 pb-16">
@@ -619,6 +620,22 @@ export default function SkillIntelligencePage() {
       />
 
       {/* Summary: role, match and progress in one card */}
+      {needsRole ? (
+        <section aria-labelledby="pick-role-heading" className="p-6 sm:p-8 bg-white rounded-card border border-slate-200">
+          <h2 id="pick-role-heading" className="text-lg font-semibold text-slate-900">Pick the role you are aiming for</h2>
+          <p className="mt-1 max-w-xl text-sm text-slate-600">
+            Your match, the skills to learn and your roadmap all follow from it. You can change it at any time.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="primary" size="md" onClick={() => setRoleModalOpen(true)}>
+              Pick a role
+            </Button>
+            <Button variant="outline" size="md" leftIcon={UploadCloud} onClick={() => setExtractModalOpen(true)}>
+              Add skills from my resume
+            </Button>
+          </div>
+        </section>
+      ) : (
       <section aria-label="Your skill summary" className="p-5 sm:p-6 bg-white rounded-card border border-slate-200">
         <div className="flex flex-col lg:flex-row lg:items-center gap-6">
           <div className="lg:w-1/3">
@@ -675,6 +692,7 @@ export default function SkillIntelligencePage() {
           <p className="text-xs text-slate-500 sm:ml-auto">The match is worked out from the skills each role needs. It is a guide, not a hiring decision.</p>
         </div>
       </section>
+      )}
 
       {/* Result of "Check my match again" */}
       {reassessmentResult && (
@@ -711,6 +729,8 @@ export default function SkillIntelligencePage() {
         </div>
       )}
 
+      {!needsRole && (
+        <>
       <SkillTabBar
         active={activeTab}
         onChange={handleTabChange}
@@ -1364,6 +1384,8 @@ export default function SkillIntelligencePage() {
         </>
       )}
       </div>
+        </>
+      )}
 
       <NextStepCard stepId="build" label="After this" />
 
