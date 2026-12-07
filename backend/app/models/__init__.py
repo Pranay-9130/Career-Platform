@@ -7,6 +7,7 @@ from app.models.project_star import ProjectStar
 from app.models.project_comment import ProjectComment
 from app.models.project_screenshot import ProjectScreenshot
 from app.models.project_report import ProjectReport
+from app.models.usage_event import UsageEvent
 from app.models.password_reset import PasswordResetToken, PasswordResetOTP
 from app.models.job import Job
 from app.models.job_application import JobApplication
@@ -46,6 +47,7 @@ __all__ = [
     "ProjectComment",
     "ProjectScreenshot",
     "ProjectReport",
+    "UsageEvent",
     "PasswordResetToken",
     "PasswordResetOTP",
     "Job",

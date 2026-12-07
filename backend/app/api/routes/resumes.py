@@ -16,6 +16,7 @@ from app.core.profile_links import clean_social_profile_url
 from app.models.resume import Resume
 from app.models.user import User
 from app.models.profile import Profile
+from app.services.usage_events import record_usage
 from app.models.project import Project
 from app.models.job import Job
 from app.schemas.resume import (
@@ -164,6 +165,9 @@ async def serve_template_file(
 
     is_previewable = ext in {".pdf", ".png", ".jpg", ".jpeg"}
     disposition = "attachment" if download == "1" or not is_previewable else "inline"
+    if download == "1":
+        record_usage(db, "template_download", None, storage_key)
+        await db.commit()
 
     return Response(
         content=content,

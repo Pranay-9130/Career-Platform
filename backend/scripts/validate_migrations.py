@@ -11,7 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-EXPECTED_HEAD = "f7080910a026"
+EXPECTED_HEAD = "a1b2c3d4e027"
 
 
 def migration_script() -> ScriptDirectory:

@@ -31,6 +31,7 @@ from app.models.project import Project
 from app.models.project_bookmark import ProjectBookmark
 from app.models.project_comment import ProjectComment
 from app.models.project_report import ProjectReport
+from app.models.usage_event import UsageEvent
 from app.models.project_screenshot import ProjectScreenshot
 from app.models.project_star import ProjectStar
 from app.models.resume import Resume
@@ -108,6 +109,7 @@ async def anonymize_user(db: AsyncSession, user: User) -> None:
 
     # Reports the student filed stay for moderation, but no longer point at them.
     await db.execute(update(ProjectReport).where(ProjectReport.reporter_id == uid).values(reporter_id=None))
+    await db.execute(update(UsageEvent).where(UsageEvent.user_id == uid).values(user_id=None))
 
     if removed:
         for model in (ProjectBookmark, ProjectStar, ProjectComment, ProjectScreenshot, ProjectReport):

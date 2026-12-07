@@ -23,11 +23,12 @@ from app.schemas.placement_preparation import (
     MaterialRead,
 )
 from app.services.placement_prep_service import format_file_size
+from app.services.usage_events import record_usage
 
 router = APIRouter(prefix="/placement-preparation", tags=["Placement Preparation"])
 
 
-async def _count_download(db: AsyncSession, material_id: uuid.UUID) -> None:
+async def _count_download(db: AsyncSession, material_id: uuid.UUID, user: Optional[User] = None) -> None:
     """Increment in SQL so parallel downloads cannot overwrite each other's count."""
     await db.execute(
         update(PreparationMaterial)
@@ -35,6 +36,7 @@ async def _count_download(db: AsyncSession, material_id: uuid.UUID) -> None:
         .values(download_count=func.coalesce(PreparationMaterial.download_count, 0) + 1)
         .execution_options(synchronize_session=False)
     )
+    record_usage(db, "prep_download", user.id if user else None, str(material_id))
 
 
 async def _get_visible_material(
@@ -389,7 +391,7 @@ async def download_material_pdf(
 
     # 1. Download from durable database storage if available
     if material.file_content:
-        await _count_download(db, material.id)
+        await _count_download(db, material.id, user)
         await db.commit()
         return Response(
             content=material.file_content,
@@ -404,7 +406,7 @@ async def download_material_pdf(
     # 2. Download from local disk if present
     file_path = Path(material.file_path) if material.file_path else None
     if file_path and file_path.exists():
-        await _count_download(db, material.id)
+        await _count_download(db, material.id, user)
         await db.commit()
         return FileResponse(
             path=file_path,
@@ -424,7 +426,7 @@ async def download_material_pdf(
         try:
             material.file_content = seed_bytes
             material.file_size_bytes = len(seed_bytes)
-            await _count_download(db, material.id)
+            await _count_download(db, material.id, user)
             await db.commit()
         except Exception:
             await db.rollback()
@@ -457,7 +459,7 @@ async def download_material_pdf(
     try:
         material.file_content = fallback_bytes
         material.file_size_bytes = len(fallback_bytes)
-        await _count_download(db, material.id)
+        await _count_download(db, material.id, user)
         await db.commit()
     except Exception:
         await db.rollback()
