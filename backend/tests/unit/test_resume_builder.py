@@ -19,6 +19,7 @@ from app.services.resume_render import (
     blocks_to_text,
     build_blocks,
     normalize_section_order,
+    pdf_safe_text,
     render_docx,
     render_pdf,
     resolve_template,
@@ -196,6 +197,25 @@ def test_docx_export_has_same_text_and_no_tables(template_id):
     paragraphs = [p.text for p in document.paragraphs if p.text]
     expected = [line[2:] if line.startswith("- ") else line for line in SAMPLE_TEXT.splitlines()]
     assert [p.upper() if p.isupper() else p for p in paragraphs] == expected
+
+
+def test_pdf_leaves_out_characters_its_fonts_cannot_draw():
+    pdf = render_pdf({
+        "personal_info": {"full_name": "अनन्या Sharma", "headline": "Backend dev 🚀"},
+        "summary": "Stipend ₹20,000. Café “quoted”. Done ✓",
+    })
+    text = extract_text_from_pdf(pdf)
+    assert "■" not in text
+    assert "Sharma" in text and "Backend dev" in text
+    assert "Rs 20,000" in text
+    assert "Café “quoted”" in text
+
+
+def test_pdf_safe_text_keeps_western_text_and_drops_the_rest():
+    assert pdf_safe_text("Café • R&D") == "Café • R&D"
+    assert pdf_safe_text("₹500") == "Rs 500"
+    assert pdf_safe_text("Hi 👋 there") == "Hi there"
+    assert pdf_safe_text("अन Sharma") == "Sharma"
 
 
 def test_render_escapes_markup_in_user_text():

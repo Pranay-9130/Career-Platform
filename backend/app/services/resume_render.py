@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import re
+import unicodedata
 from typing import Any, Dict, Iterable, List, Optional
 
 from app.services.skill_categorizer import categorize_skills
@@ -371,6 +372,27 @@ def safe_filename(name: str, ext: str) -> str:
 # PDF (reportlab)
 # ---------------------------------------------------------------------------
 
+# The PDF uses the standard Type 1 fonts, which only cover Western European
+# characters (WinAnsi). Anything else, such as emoji or Devanagari, would print
+# as black boxes, so it is left out of the PDF. The DOCX keeps every character.
+_PDF_REPLACEMENTS = {"₹": "Rs "}
+
+
+def pdf_safe_text(value: Any) -> str:
+    text = unicodedata.normalize("NFC", str(value or ""))
+    for old, new in _PDF_REPLACEMENTS.items():
+        text = text.replace(old, new)
+    kept = []
+    for ch in text:
+        try:
+            ch.encode("cp1252")
+            kept.append(ch)
+        except UnicodeEncodeError:
+            # Accented letters outside the set fall back to their base letter.
+            kept.append(unicodedata.normalize("NFKD", ch).encode("cp1252", "ignore").decode("cp1252"))
+    return re.sub(r"[ 	]{2,}", " ", "".join(kept)).strip()
+
+
 def render_pdf(data: Dict[str, Any]) -> bytes:
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER, TA_LEFT
@@ -383,7 +405,10 @@ def render_pdf(data: Dict[str, Any]) -> bytes:
 
     template_id = resolve_template(data.get("template_id"))
     t = TEMPLATES[template_id]
-    blocks = build_blocks(data)
+    blocks = [
+        {k: (v if k == "kind" else pdf_safe_text(v)) for k, v in b.items()}
+        for b in build_blocks(data)
+    ]
 
     regular = "Times-Roman" if t["serif"] else "Helvetica"
     bold = "Times-Bold" if t["serif"] else "Helvetica-Bold"
