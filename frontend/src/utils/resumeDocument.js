@@ -540,12 +540,12 @@ export function blocksToText(blocks) {
 /** Rough completeness hints shown under the editor. */
 // The PDF fonts only cover Western European characters (Windows-1252), the
 // same check as pdf_safe_text in backend/app/services/resume_render.py.
-const PDF_EXTRA_CHARS = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ'
-  + '‘’“”•–—˜™š›œžŸ₹';
+const PDF_EXTRA_CHARS = '\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d'
+  + '\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178\u20b9';
 
 function pdfCanDraw(ch) {
   if (ch.codePointAt(0) <= 0xff || PDF_EXTRA_CHARS.includes(ch)) return true;
-  const base = ch.normalize('NFKD').replace(/[̀-ͯ]/g, '');
+  const base = ch.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
   return base.length > 0 && [...base].every((c) => c.codePointAt(0) <= 0xff || PDF_EXTRA_CHARS.includes(c));
 }
 
