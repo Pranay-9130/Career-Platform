@@ -113,3 +113,63 @@ export function planCgpaTarget({ currentCgpa, completedSems, totalSems, targetCg
     maxAchievableCgpa: (current * completed + 10 * remainingSems) / total,
   };
 }
+
+// Reads a typed number such as "3.1" or "2,5". Returns NaN for empty or non-decimal text.
+export function parseDecimal(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  const text = String(value ?? '').trim().replace(',', '.');
+  if (!/^-?\d*\.?\d*$/.test(text) || !/\d/.test(text)) return NaN;
+  return Number(text);
+}
+
+function checkCredits(value, index, errors) {
+  const credits = parseDecimal(value);
+  if (Number.isNaN(credits)) errors.push({ index, field: 'credits', message: 'Enter credits as a number, like 3 or 1.5.' });
+  else if (credits <= 0) errors.push({ index, field: 'credits', message: 'Credits must be more than 0.' });
+  return credits;
+}
+
+function checkPoints(value, index, field, scaleMax, errors) {
+  const points = parseDecimal(value);
+  if (Number.isNaN(points)) errors.push({ index, field, message: 'Enter a number.' });
+  else if (points < 0 || points > scaleMax) errors.push({ index, field, message: `Must be between 0 and ${scaleMax}.` });
+  return points;
+}
+
+// SGPA = sum(credits x grade points) / sum(credits). Values stay unrounded; round only for display.
+export function calculateSgpa(courses, { scaleMax = 10 } = {}) {
+  const errors = [];
+  let totalCredits = 0;
+  let weightedPoints = 0;
+  (courses || []).forEach((course, index) => {
+    const credits = checkCredits(course.credits, index, errors);
+    const points = checkPoints(course.gradePoint, index, 'gradePoint', scaleMax, errors);
+    if (credits > 0 && points >= 0 && points <= scaleMax) {
+      totalCredits += credits;
+      weightedPoints += credits * points;
+    }
+  });
+  if (!errors.length && totalCredits <= 0) {
+    errors.push({ index: -1, field: 'total', message: 'Add at least one course with credits.' });
+  }
+  return { totalCredits, weightedPoints, sgpa: errors.length ? null : weightedPoints / totalCredits, errors };
+}
+
+// CGPA = credit-weighted average of semester SGPAs.
+export function calculateCgpa(semesters, { scaleMax = 10 } = {}) {
+  const errors = [];
+  let totalCredits = 0;
+  let weightedPoints = 0;
+  (semesters || []).forEach((sem, index) => {
+    const credits = checkCredits(sem.credits, index, errors);
+    const sgpa = checkPoints(sem.sgpa, index, 'sgpa', scaleMax, errors);
+    if (credits > 0 && sgpa >= 0 && sgpa <= scaleMax) {
+      totalCredits += credits;
+      weightedPoints += credits * sgpa;
+    }
+  });
+  if (!errors.length && totalCredits <= 0) {
+    errors.push({ index: -1, field: 'total', message: 'Add at least one semester with credits.' });
+  }
+  return { totalCredits, weightedPoints, cgpa: errors.length ? null : weightedPoints / totalCredits, errors };
+}

@@ -83,3 +83,80 @@ test('CGPA planner reports the best reachable CGPA when the target is too high',
   assert.equal(r.isAchievable, false);
   assert.equal(r.maxAchievableCgpa, 7);
 });
+
+import { calculateSgpa, calculateCgpa, parseDecimal } from '../src/utils/survivalKit.js';
+
+test('parseDecimal accepts fractional credits and rejects bad input', () => {
+  assert.equal(parseDecimal('3.1'), 3.1);
+  assert.equal(parseDecimal(' 4.5 '), 4.5);
+  assert.equal(parseDecimal('2,5'), 2.5);
+  assert.equal(Number.isNaN(parseDecimal('')), true);
+  assert.equal(Number.isNaN(parseDecimal('abc')), true);
+  assert.equal(Number.isNaN(parseDecimal('1e3')), true);
+  assert.equal(Number.isNaN(parseDecimal('3.')), false);
+});
+
+test('SGPA weights grade points by fractional credits without early rounding', () => {
+  const r = calculateSgpa([
+    { credits: '3.1', gradePoint: '9' },
+    { credits: '1.5', gradePoint: '8' },
+    { credits: '4.5', gradePoint: '7.5' },
+  ]);
+  assert.deepEqual(r.errors, []);
+  assert.equal(Math.round(r.totalCredits * 1e9) / 1e9, 9.1);
+  assert.equal(Math.round(r.weightedPoints * 1e9) / 1e9, 73.65);
+  assert.equal(r.sgpa.toFixed(2), '8.09');
+});
+
+test('SGPA flags negative, zero, non-numeric and above-scale values', () => {
+  const r = calculateSgpa([
+    { credits: '-1', gradePoint: '9' },
+    { credits: '0', gradePoint: '8' },
+    { credits: 'x', gradePoint: '11' },
+  ]);
+  assert.equal(r.sgpa, null);
+  assert.deepEqual(
+    r.errors.map((e) => `${e.index}:${e.field}`),
+    ['0:credits', '1:credits', '2:credits', '2:gradePoint'],
+  );
+});
+
+test('SGPA reports a zero credit total', () => {
+  const r = calculateSgpa([]);
+  assert.equal(r.sgpa, null);
+  assert.equal(r.errors[0].field, 'total');
+});
+
+test('SGPA respects a custom grading scale', () => {
+  const r = calculateSgpa([{ credits: '3', gradePoint: '3.7' }], { scaleMax: 4 });
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.sgpa.toFixed(2), '3.70');
+  assert.equal(calculateSgpa([{ credits: '3', gradePoint: '4.2' }], { scaleMax: 4 }).errors[0].field, 'gradePoint');
+});
+
+test('CGPA is the credit-weighted average of semester SGPAs', () => {
+  const r = calculateCgpa([
+    { credits: '20', sgpa: '8.5' },
+    { credits: '22.5', sgpa: '7.9' },
+    { credits: '18', sgpa: '9.12' },
+  ]);
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.totalCredits, 60.5);
+  assert.equal(r.cgpa.toFixed(2), '8.46');
+});
+
+test('CGPA rejects SGPA above the scale and empty input', () => {
+  assert.equal(calculateCgpa([{ credits: '20', sgpa: '10.5' }]).errors[0].field, 'sgpa');
+  assert.equal(calculateCgpa([]).cgpa, null);
+});
+
+test('SGPA and CGPA panels use free decimal inputs, not a credit dropdown', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/components/survivalKit/WeightedGradePanel.jsx', import.meta.url), 'utf-8');
+  assert.match(src, /inputMode="decimal"/);
+  assert.doesNotMatch(src, /\[1, 1\.5, 2, 3, 4, 5\]/);
+  assert.match(src, /calculateSgpa/);
+  assert.match(src, /calculateCgpa/);
+  const calc = fs.readFileSync(new URL('../src/components/survivalKit/CgpaCalculator.jsx', import.meta.url), 'utf-8');
+  assert.match(calc, /mode="cgpa"/);
+});

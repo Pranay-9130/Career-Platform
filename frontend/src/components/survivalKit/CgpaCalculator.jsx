@@ -1,45 +1,21 @@
 import React, { useState, useId } from 'react';
-import {
-  GraduationCap,
-  Plus,
-  Trash2,
-  TrendingUp,
-  RotateCcw,
-  Calculator,
-  Target,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle,
-} from 'lucide-react';
-import { Button, Card, Badge } from '@/components/common';
+import { Target, Calculator, Layers, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Card, Badge } from '@/components/common';
 import { planCgpaTarget } from '@/utils/survivalKit';
+import WeightedGradePanel from './WeightedGradePanel';
 
-const GRADE_POINTS = [
-  { grade: 'O (Outstanding)', point: 10 },
-  { grade: 'A+ (Excellent)', point: 9 },
-  { grade: 'A (Very Good)', point: 8 },
-  { grade: 'B+ (Good)', point: 7 },
-  { grade: 'B (Above Average)', point: 6 },
-  { grade: 'C (Average)', point: 5 },
-  { grade: 'P (Pass)', point: 4 },
-  { grade: 'F (Fail)', point: 0 },
+const TABS = [
+  { id: 'sgpa', label: 'Semester SGPA', icon: Calculator },
+  { id: 'cgpa', label: 'CGPA from semesters', icon: Layers },
+  { id: 'cgpa_planner', label: 'Target CGPA planner', icon: Target },
 ];
 
 export default function CgpaCalculator() {
-  const [activeTab, setActiveTab] = useState('sgpa'); // 'sgpa' | 'cgpa_planner'
+  const [activeTab, setActiveTab] = useState('sgpa');
   const currentCgpaInputId = useId();
   const completedSemsInputId = useId();
   const targetCgpaInputId = useId();
   const totalSemsInputId = useId();
-
-  // Mode 1: SGPA Courses State
-  const [courses, setCourses] = useState([
-    { id: 1, name: 'Data Structures & Algorithms', credits: 4, gradePoint: 9 },
-    { id: 2, name: 'Database Management Systems', credits: 4, gradePoint: 8 },
-    { id: 3, name: 'Computer Networks', credits: 3, gradePoint: 8 },
-    { id: 4, name: 'Operating Systems', credits: 3, gradePoint: 9 },
-    { id: 5, name: 'Web Technology Lab', credits: 2, gradePoint: 10 },
-  ]);
 
   // Mode 2: CGPA & Target Planner State
   const [currentCgpa, setCurrentCgpa] = useState(7.8);
@@ -47,14 +23,6 @@ export default function CgpaCalculator() {
   const [targetCgpa, setTargetCgpa] = useState(8.5);
   const [totalSems, setTotalSems] = useState(8);
   const [formulaMode, setFormulaMode] = useState('standard'); // 'standard' (-0.75)*10 | 'cbse' (*9.5) | 'direct' (*10)
-
-  // SGPA Calculation
-  const totalCredits = courses.reduce((sum, c) => sum + (parseFloat(c.credits) || 0), 0);
-  const totalPoints = courses.reduce(
-    (sum, c) => sum + (parseFloat(c.credits) || 0) * (parseFloat(c.gradePoint) || 0),
-    0
-  );
-  const calculatedSgpa = totalCredits > 0 ? totalPoints / totalCredits : 0;
 
   // Percentage equivalents
   const getPercentage = (gpa) => {
@@ -73,194 +41,31 @@ export default function CgpaCalculator() {
     maxAchievableCgpa,
   } = planCgpaTarget({ currentCgpa, completedSems, totalSems, targetCgpa });
 
-  const handleAddCourse = () => {
-    const nextId = courses.length > 0 ? Math.max(...courses.map((c) => c.id)) + 1 : 1;
-    setCourses([...courses, { id: nextId, name: `Course ${nextId}`, credits: 3, gradePoint: 8 }]);
-  };
-
-  const handleRemoveCourse = (id) => {
-    setCourses(courses.filter((c) => c.id !== id));
-  };
-
-  const handleCourseChange = (id, field, value) => {
-    setCourses(
-      courses.map((c) =>
-        c.id === id ? { ...c, [field]: field === 'name' ? value : parseFloat(value) || 0 } : c
-      )
-    );
-  };
-
-  const handleResetCourses = () => {
-    setCourses([
-      { id: 1, name: 'Data Structures & Algorithms', credits: 4, gradePoint: 9 },
-      { id: 2, name: 'Database Management Systems', credits: 4, gradePoint: 8 },
-      { id: 3, name: 'Computer Networks', credits: 3, gradePoint: 8 },
-      { id: 4, name: 'Operating Systems', credits: 3, gradePoint: 9 },
-      { id: 5, name: 'Web Technology Lab', credits: 2, gradePoint: 10 },
-    ]);
-  };
-
   return (
     <div className="space-y-6">
-      {/* Tab Switcher */}
-      <div className="flex border-b border-slate-200">
-        <button
-          type="button"
-          onClick={() => setActiveTab('sgpa')}
-          className={`pb-3 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 ${
-            activeTab === 'sgpa'
-              ? 'border-brand-primary text-brand-primary'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Calculator className="w-4 h-4" />
-          <span>Semester SGPA Calculator</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('cgpa_planner')}
-          className={`pb-3 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 ${
-            activeTab === 'cgpa_planner'
-              ? 'border-brand-primary text-brand-primary'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Target className="w-4 h-4" />
-          <span>Target CGPA & Degree Planner</span>
-        </button>
+      <div role="tablist" aria-label="Grade calculators" className="flex flex-wrap border-b border-slate-200">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`pb-3 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-2 ${
+              activeTab === tab.id
+                ? 'border-brand-primary text-brand-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <tab.icon className="w-4 h-4" />
+            <span>{tab.label}</span>
+          </button>
+        ))}
       </div>
 
-      {activeTab === 'sgpa' ? (
-        /* ================= SGPA CALCULATOR ================= */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 space-y-4">
-            <Card className="p-6 border-slate-200 shadow-card bg-white space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Course-Wise Grades</h4>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={handleResetCourses} leftIcon={RotateCcw}>
-                    Reset
-                  </Button>
-                  <Button variant="primary" size="sm" onClick={handleAddCourse} leftIcon={Plus}>
-                    Add Course
-                  </Button>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                {courses.map((course, idx) => (
-                  <div
-                    key={course.id}
-                    className="p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
-                  >
-                    <div className="sm:col-span-6">
-                      <label className="text-[10px] font-semibold text-slate-500 block mb-1">
-                        Course {idx + 1}
-                      </label>
-                      <input
-                        aria-label="Course"
-                        type="text"
-                        value={course.name}
-                        onChange={(e) => handleCourseChange(course.id, 'name', e.target.value)}
-                        placeholder="Subject / Lab name"
-                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-brand-primary outline-hidden bg-white"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label className="text-[10px] font-semibold text-slate-500 block mb-1">Credits</label>
-                      <select
-                        aria-label="Credits"
-                        value={course.credits}
-                        onChange={(e) => handleCourseChange(course.id, 'credits', e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-brand-primary outline-hidden bg-white"
-                      >
-                        {[1, 1.5, 2, 3, 4, 5].map((cr) => (
-                          <option key={cr} value={cr}>
-                            {cr} Cr
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="sm:col-span-3">
-                      <label className="text-[10px] font-semibold text-slate-500 block mb-1">Grade</label>
-                      <select
-                        aria-label="Grade"
-                        value={course.gradePoint}
-                        onChange={(e) => handleCourseChange(course.id, 'gradePoint', e.target.value)}
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-brand-primary outline-hidden bg-white"
-                      >
-                        {GRADE_POINTS.map((g) => (
-                          <option key={g.grade} value={g.point}>
-                            {g.grade} ({g.point} pts)
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="sm:col-span-1 flex justify-end sm:pt-4">
-                      {courses.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveCourse(course.id)}
-                          className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg transition-colors"
-                          title="Remove course"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </div>
-
-          {/* SGPA Summary Right Column */}
-          <div className="lg:col-span-4 space-y-4">
-            <Card className="p-6 border-blue-200 shadow-card bg-blue-50/70 space-y-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Semester SGPA</span>
-                <Badge variant="primary" size="sm">
-                  10-Point Scale
-                </Badge>
-              </div>
-
-              <div>
-                <span className="text-5xl font-extrabold font-display text-brand-primary">
-                  {calculatedSgpa.toFixed(2)}
-                </span>
-                <span className="text-xs font-medium text-slate-500 block mt-1">
-                  Equivalent to ~{getPercentage(calculatedSgpa)}% marks
-                </span>
-              </div>
-
-              <div className="pt-3 border-t border-slate-200/80 space-y-2 text-xs">
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-600">Total Credits:</span>
-                  <span className="font-bold text-slate-900">{totalCredits}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-600">Total Quality Points:</span>
-                  <span className="font-bold text-slate-900">{totalPoints.toFixed(1)}</span>
-                </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-slate-600">Academic Standing:</span>
-                  <span className="font-bold text-emerald-700">
-                    {calculatedSgpa >= 8.5
-                      ? 'First Class with Distinction'
-                      : calculatedSgpa >= 6.5
-                      ? 'First Class'
-                      : 'Second Class'}
-                  </span>
-                </div>
-              </div>
-            </Card>
-          </div>
-        </div>
-      ) : (
-        /* ================= CGPA TARGET PLANNER ================= */
+      {activeTab === 'sgpa' && <WeightedGradePanel key="sgpa" mode="sgpa" />}
+      {activeTab === 'cgpa' && <WeightedGradePanel key="cgpa" mode="cgpa" />}
+      {activeTab === 'cgpa_planner' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 space-y-4">
             <Card className="p-6 border-slate-200 shadow-card bg-white space-y-5">
@@ -390,6 +195,9 @@ export default function CgpaCalculator() {
                 </span>
                 <span className="text-xs font-medium text-slate-600 block mt-1">
                   Required average SGPA across the remaining <strong>{remainingSems}</strong> semesters
+                </span>
+                <span className="text-xs font-medium text-slate-500 block mt-1">
+                  A {tgtGpa} CGPA is about {getPercentage(tgtGpa)}% marks with the selected formula.
                 </span>
               </div>
 
