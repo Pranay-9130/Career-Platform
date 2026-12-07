@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Copy, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Input, Modal, Skeleton } from '@/components/common';
 import { apiErrorMessage, resumeBuilderService } from '@/services/resumeBuilderService';
-import { LIMITS, TEMPLATES, resolveTemplate } from '@/utils/resumeDocument';
+import { DEFAULT_TEMPLATE, LIMITS, TEMPLATES, resolveTemplate, templateSectionOrder } from '@/utils/resumeDocument';
 
 function formatDate(value) {
   if (!value) return '';
@@ -70,6 +70,8 @@ export default function ResumeListPage() {
   const [renaming, setRenaming] = useState(null);
   const [newTitle, setNewTitle] = useState('');
   const [deleting, setDeleting] = useState(null);
+  const [choosing, setChoosing] = useState(false);
+  const [format, setFormat] = useState(DEFAULT_TEMPLATE);
 
   const load = async () => {
     setError('');
@@ -98,8 +100,16 @@ export default function ResumeListPage() {
     }
   };
 
+  const startCreate = () => {
+    setFormat(DEFAULT_TEMPLATE);
+    setChoosing(true);
+  };
+
   const create = async () => {
-    const created = await run(() => resumeBuilderService.create({}), 'Could not create a resume.');
+    const created = await run(
+      () => resumeBuilderService.create({ template_id: format, section_order: templateSectionOrder(format) }),
+      'Could not create a resume.',
+    );
     if (created) navigate(`/resume-builder/${created.id}`);
   };
 
@@ -149,7 +159,7 @@ export default function ResumeListPage() {
             <span className="text-xs text-slate-500">
               {items.length} of {limit}
             </span>
-            <Button leftIcon={Plus} onClick={create} isLoading={busy && !renaming && !deleting} disabled={busy || atLimit}>
+            <Button leftIcon={Plus} onClick={startCreate} isLoading={busy && !renaming && !deleting && !choosing} disabled={busy || atLimit}>
               New resume
             </Button>
           </div>
@@ -182,7 +192,7 @@ export default function ResumeListPage() {
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">
             Start one now. You can import your profile and projects, then pick a layout.
           </p>
-          <Button className="mt-4" leftIcon={Plus} onClick={create} isLoading={busy}>
+          <Button className="mt-4" leftIcon={Plus} onClick={startCreate}>
             Create your first resume
           </Button>
         </div>
@@ -231,6 +241,47 @@ export default function ResumeListPage() {
             helperText="Only you see this name. Try the role or company it is for."
           />
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={choosing}
+        onClose={() => setChoosing(false)}
+        size="md"
+        title="Choose a format"
+        description="All three read well in applicant tracking systems. You can switch later without losing anything."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setChoosing(false)}>
+              Cancel
+            </Button>
+            <Button onClick={create} isLoading={busy}>
+              Start writing
+            </Button>
+          </>
+        }
+      >
+        <div role="radiogroup" aria-label="Resume format" className="grid gap-2">
+          {Object.entries(TEMPLATES).map(([id, t]) => {
+            const active = format === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setFormat(id)}
+                className={`rounded-lg border px-4 py-3 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-brand-primary/40 ${
+                  active ? 'border-brand-primary bg-brand-veryLight' : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <span className={`block text-sm font-semibold ${active ? 'text-brand-primary' : 'text-slate-900'}`}>
+                  {t.name}
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-600">{t.description}</span>
+              </button>
+            );
+          })}
+        </div>
       </Modal>
 
       <Modal
