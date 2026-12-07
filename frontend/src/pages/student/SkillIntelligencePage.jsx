@@ -740,8 +740,8 @@ export default function SkillIntelligencePage() {
       <div role="tabpanel" id={SKILL_PANEL_ID} aria-labelledby={skillTabId(activeTab)}>
       {loading ? (
         <div className="space-y-4">
-          <Skeleton className="h-32 rounded-3xl" />
-          <Skeleton className="h-64 rounded-3xl" />
+          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-64 rounded-2xl" />
         </div>
       ) : (
         <>
@@ -764,23 +764,23 @@ export default function SkillIntelligencePage() {
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-brand-border">
                 <div>
-                  <h3 className="text-sm font-bold text-brand-text">Ordered Roadmap for {activeRoleTitle}</h3>
+                  <h3 className="text-sm font-bold text-brand-text">Roadmap for {activeRoleTitle}</h3>
                   <p className="text-xs text-brand-muted">
-                    Arranged with prerequisites first. Click the status dropdown on any skill to track your real database progress.
+                    Skills come in the order to learn them. Set each skill's status as you go.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-semibold text-slate-500">Legend:</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">Not Started</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-brand-primary">Learning</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Completed</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Not Started</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-brand-primary">Learning</span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">Completed</span>
                 </div>
               </div>
 
               {roadmapData?.stages?.map((stage) => (
                 <div
                   key={stage.stage_number}
-                  className="bg-white rounded-3xl border border-brand-border shadow-card overflow-hidden"
+                  className="bg-white rounded-2xl border border-brand-border shadow-card overflow-hidden"
                 >
                   {/* Stage Header */}
                   <div className="p-5 bg-slate-50 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -825,7 +825,7 @@ export default function SkillIntelligencePage() {
                                 {skill.skill_name}
                               </h5>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase ${
+                                className={`px-2 py-0.5 rounded-full text-xs font-bold tracking-wide ${
                                   skill.priority === 'High'
                                     ? 'bg-rose-50 text-rose-600 border border-rose-100'
                                     : skill.priority === 'Medium'
@@ -835,8 +835,8 @@ export default function SkillIntelligencePage() {
                               >
                                 {skill.priority} Priority
                               </span>
-                              <span className="text-[11px] text-slate-400">• {skill.category}</span>
-                              <span className="text-[11px] text-slate-400">• ~{skill.estimated_duration}</span>
+                              <span className="text-xs text-slate-400">• {skill.category}</span>
+                              <span className="text-xs text-slate-400">• ~{skill.estimated_duration}</span>
                             </div>
 
                             <p className="text-xs text-brand-muted leading-relaxed">
@@ -845,25 +845,25 @@ export default function SkillIntelligencePage() {
 
                             {/* Prerequisites Pill */}
                             {hasPrereqs && (
-                              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 pt-0.5">
+                              <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-0.5">
                                 <span className="font-semibold text-slate-400">Prerequisites:</span>
                                 {skill.prerequisites.map((p) => (
-                                  <span key={p} className="px-2 py-0.2 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                  <span key={p} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
                                     {p}
                                   </span>
                                 ))}
                               </div>
                             )}
 
-                            {/* Learning Objectives */}
+                            {/* What to learn */}
                             {skill.learning_objectives && skill.learning_objectives.length > 0 && (
                               <div className="flex flex-wrap gap-1.5 pt-1">
                                 {skill.learning_objectives.map((obj, oIdx) => (
                                   <span
                                     key={oIdx}
-                                    className="px-2 py-0.5 rounded-lg bg-blue-50/70 text-blue-900 text-[11px] font-medium"
+                                    className="px-2 py-0.5 rounded-lg bg-blue-50/70 text-blue-900 text-xs font-medium"
                                   >
-                                    ✓ {obj}
+                                    {obj}
                                   </span>
                                 ))}
                               </div>
@@ -871,10 +871,10 @@ export default function SkillIntelligencePage() {
 
                             {/* Practice Exercise */}
                             {skill.practice_exercise && (
-                              <div className="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 mt-2 flex items-start gap-2">
+                              <div className="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 mt-2 flex items-start gap-2">
                                 <Code2 className="w-3.5 h-3.5 text-brand-primary shrink-0 mt-0.5" />
                                 <span>
-                                  <strong>Practice Exercise:</strong> {skill.practice_exercise}
+                                  <strong>Practice:</strong> {skill.practice_exercise}
                                 </span>
                               </div>
                             )}
@@ -932,9 +932,9 @@ export default function SkillIntelligencePage() {
               {/* Filter & Explanation */}
               <div className="p-4 bg-white rounded-2xl border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-bold text-brand-text">Personalized Recommendations</h3>
+                  <h3 className="text-sm font-bold text-brand-text">What to learn first</h3>
                   <p className="text-xs text-brand-muted">
-                    Prioritized combining live platform job requirements (40%), essential role weight (35%), and current gaps (25%).
+                    Sorted by how often jobs ask for the skill, whether the role needs it, and how far along you are.
                   </p>
                 </div>
 
@@ -949,7 +949,7 @@ export default function SkillIntelligencePage() {
                           : 'text-brand-muted hover:text-brand-text'
                       }`}
                     >
-                      {lvl === 'all' ? 'All Priorities' : `${lvl} Priority`}
+                      {lvl === 'all' ? 'All' : lvl}
                     </button>
                   ))}
                 </div>
@@ -960,7 +960,7 @@ export default function SkillIntelligencePage() {
                 {filteredRecommendations.map((rec) => (
                   <div
                     key={rec.skill_name}
-                    className="p-5 bg-white rounded-3xl border border-brand-border shadow-card hover:border-brand-primary/30 transition-all flex flex-col justify-between space-y-4"
+                    className="p-5 bg-white rounded-2xl border border-brand-border shadow-card hover:border-brand-primary/30 transition-all flex flex-col justify-between space-y-4"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
@@ -969,7 +969,7 @@ export default function SkillIntelligencePage() {
                             {rec.skill_name}
                           </h4>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase ${
+                            className={`px-2 py-0.5 rounded-full text-xs font-bold tracking-wide ${
                               rec.priority === 'High'
                                 ? 'bg-rose-50 text-rose-600 border border-rose-100'
                                 : rec.priority === 'Medium'
@@ -980,7 +980,7 @@ export default function SkillIntelligencePage() {
                             {rec.priority} Priority
                           </span>
                         </div>
-                        <span className="text-xs font-extrabold text-brand-primary bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">
+                        <span className="text-xs font-semibold text-brand-primary bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">
                           Score: {rec.priority_score}/100
                         </span>
                       </div>
@@ -989,7 +989,7 @@ export default function SkillIntelligencePage() {
                         {rec.reason}
                       </p>
 
-                      <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
+                      <div className="flex flex-wrap gap-2 text-xs text-slate-500">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100">
                           {rec.category}
                         </span>
@@ -1001,11 +1001,11 @@ export default function SkillIntelligencePage() {
                         </span>
                       </div>
 
-                      {/* Learning Objectives */}
+                      {/* What to learn */}
                       {rec.learning_objectives && rec.learning_objectives.length > 0 && (
                         <div className="pt-1">
-                          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                            Learning Objectives
+                          <p className="text-xs font-bold text-slate-400 mb-1">
+                            What to learn
                           </p>
                           <ul className="space-y-1 text-xs text-slate-600">
                             {rec.learning_objectives.map((obj, i) => (
@@ -1022,7 +1022,7 @@ export default function SkillIntelligencePage() {
                       {rec.related_project && (
                         <div className="p-3 bg-blue-50/50 rounded-2xl border border-blue-100 mt-2 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="text-[10px] font-bold text-brand-primary uppercase tracking-wide">
+                            <span className="text-xs font-bold text-brand-primary">
                               Related Platform Showcase
                             </span>
                             <p className="text-xs font-bold text-brand-text truncate">
@@ -1049,7 +1049,7 @@ export default function SkillIntelligencePage() {
                             rel="noopener noreferrer"
                             className="text-xs text-brand-primary hover:underline font-semibold flex items-center gap-1"
                           >
-                            <span>Official Docs</span>
+                            <span>Docs</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
@@ -1077,10 +1077,10 @@ export default function SkillIntelligencePage() {
           {activeTab === 'skills' && (
             <div className="space-y-6">
               {/* Add Skill Form Card */}
-              <div className="p-6 bg-white rounded-3xl border border-brand-border shadow-card space-y-4">
+              <div className="p-6 bg-white rounded-2xl border border-brand-border shadow-card space-y-4">
                 <h3 className="text-base font-bold font-display text-brand-text flex items-center gap-2">
                   <Plus className="w-4 h-4 text-brand-primary" />
-                  Add or Confirm a Skill
+                  Add a skill
                 </h3>
                 <form onSubmit={handleAddManualSkill} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <input
@@ -1128,10 +1128,10 @@ export default function SkillIntelligencePage() {
               </div>
 
               {/* Skills List Table */}
-              <div className="bg-white rounded-3xl border border-brand-border shadow-card overflow-hidden">
+              <div className="bg-white rounded-2xl border border-brand-border shadow-card overflow-hidden">
                 <div className="p-5 border-b border-brand-border flex items-center justify-between">
                   <h4 className="text-sm font-bold text-brand-text">
-                    All Confirmed Skills ({confirmedSkills.length})
+                    Your skills ({confirmedSkills.length})
                   </h4>
                   <Button variant="outline" size="sm" onClick={() => setExtractModalOpen(true)} leftIcon={UploadCloud}>
                     Bulk Extract from CV
@@ -1142,7 +1142,7 @@ export default function SkillIntelligencePage() {
                   <div className="text-center py-12 space-y-3">
                     <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
                     <p className="text-xs text-brand-muted">
-                      No skills confirmed yet. Extract from your resume or add one above!
+                      No skills yet. Add one above or scan your resume.
                     </p>
                   </div>
                 ) : (
@@ -1155,10 +1155,10 @@ export default function SkillIntelligencePage() {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold text-brand-text">{s.skill_name}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
+                            <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
                               {s.category}
                             </span>
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-xs text-slate-400">
                               Source: {s.source}
                             </span>
                           </div>
@@ -1198,7 +1198,7 @@ export default function SkillIntelligencePage() {
             <div className="space-y-6">
               <div className="p-4 bg-white rounded-2xl border border-brand-border flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-brand-text">Showcase Code for {activeRoleTitle}</h3>
+                  <h3 className="text-sm font-bold text-brand-text">Projects for {activeRoleTitle}</h3>
                   <p className="text-xs text-brand-muted">
                     Student projects on AspirePath that use skills from your roadmap.
                   </p>
@@ -1211,11 +1211,11 @@ export default function SkillIntelligencePage() {
               </div>
 
               {projectSuggestions.length === 0 ? (
-                <div className="p-12 text-center bg-white rounded-3xl border border-brand-border space-y-3">
+                <div className="p-12 text-center bg-white rounded-2xl border border-brand-border space-y-3">
                   <FolderGit2 className="w-10 h-10 text-slate-300 mx-auto" />
-                  <h4 className="text-sm font-bold text-brand-text">No Exact Matching Projects Found</h4>
+                  <h4 className="text-sm font-bold text-brand-text">No matching projects yet</h4>
                   <p className="text-xs text-brand-muted max-w-sm mx-auto">
-                    We currently don't have published platform showcases matching every rare skill for this role, but new peer submissions are added regularly.
+                    No published student project uses these skills yet. New projects are added often.
                   </p>
                   <Link to="/my-projects">
                     <Button variant="primary" size="sm">
@@ -1228,14 +1228,14 @@ export default function SkillIntelligencePage() {
                   {projectSuggestions.map((proj) => (
                     <div
                       key={proj.id}
-                      className="p-5 bg-white rounded-3xl border border-brand-border shadow-card hover:border-brand-primary/30 transition-all flex flex-col justify-between space-y-4"
+                      className="p-5 bg-white rounded-2xl border border-brand-border shadow-card hover:border-brand-primary/30 transition-all flex flex-col justify-between space-y-4"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold text-brand-primary uppercase tracking-wide">
+                          <span className="text-xs font-bold text-brand-primary">
                             {proj.difficulty} Level
                           </span>
-                          <span className="text-[11px] text-slate-400">Teaches: {proj.teaches_skills?.join(', ')}</span>
+                          <span className="text-xs text-slate-400">Teaches: {proj.teaches_skills?.join(', ')}</span>
                         </div>
 
                         <h4 className="text-base font-bold text-brand-text">{proj.title}</h4>
@@ -1245,7 +1245,7 @@ export default function SkillIntelligencePage() {
 
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {proj.tech_stack?.map((t) => (
-                            <span key={t} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium">
+                            <span key={t} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">
                               {t}
                             </span>
                           ))}
@@ -1253,7 +1253,7 @@ export default function SkillIntelligencePage() {
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-xs text-slate-500 font-medium">Interactive Guide</span>
+                        <span className="text-xs text-slate-500 font-medium">Guide</span>
                         <Link to={`/projects/${proj.slug}`}>
                           <Button variant="primary" size="sm" rightIcon={ArrowRight}>
                             View Project
@@ -1272,9 +1272,9 @@ export default function SkillIntelligencePage() {
             <div className="space-y-6">
               <div className="p-4 bg-white rounded-2xl border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-sm font-bold text-brand-text">Free learning resources for {activeRoleTitle}</h3>
+                  <h3 className="text-sm font-bold text-brand-text">Free resources for {activeRoleTitle}</h3>
                   <p className="text-xs text-brand-muted">
-                    Curated official documentation, guides, and practical references. Track your progress with Start and Completed markers.
+                    Official docs and guides for the skills you still need. Mark each one as you go.
                   </p>
                 </div>
 
@@ -1296,7 +1296,7 @@ export default function SkillIntelligencePage() {
               </div>
 
               {filteredResources.length === 0 ? (
-                <div className="p-12 text-center bg-white rounded-3xl border border-brand-border space-y-3">
+                <div className="p-12 text-center bg-white rounded-2xl border border-brand-border space-y-3">
                   <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
                   <p className="text-xs text-brand-muted">No resources match the selected filter.</p>
                 </div>
@@ -1307,21 +1307,21 @@ export default function SkillIntelligencePage() {
                     return (
                       <div
                         key={res.url || idx}
-                        className="p-5 bg-white rounded-3xl border border-brand-border shadow-card hover:border-brand-primary/30 transition-all flex flex-col justify-between space-y-4"
+                        className="p-5 bg-white rounded-2xl border border-brand-border shadow-card hover:border-brand-primary/30 transition-all flex flex-col justify-between space-y-4"
                       >
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-brand-primary">
+                            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-brand-primary">
                               {res.resource_type || 'Documentation'}
                             </span>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                               res.status === 'completed'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : res.status === 'started'
                                 ? 'bg-cyan-100 text-cyan-800'
                                 : 'bg-slate-100 text-slate-600'
                             }`}>
-                              {res.status === 'completed' ? 'Completed ✓' : res.status === 'started' ? 'In Progress ⚡' : 'Not Started'}
+                              {res.status === 'completed' ? 'Completed' : res.status === 'started' ? 'In progress' : 'Not Started'}
                             </span>
                           </div>
 
@@ -1338,7 +1338,7 @@ export default function SkillIntelligencePage() {
                             rel="noopener noreferrer"
                             className="text-xs text-brand-primary hover:underline font-semibold flex items-center gap-1"
                           >
-                            <span>Open Resource</span>
+                            <span>Open</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
 
@@ -1365,7 +1365,7 @@ export default function SkillIntelligencePage() {
                               <button
                                 disabled={isUpdating}
                                 onClick={() => handleResourceProgress(res.url, res.skill_name, 'started')}
-                                className="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-600 text-[11px] font-semibold"
+                                className="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-600 text-xs font-semibold"
                                 title="Reset status"
                               >
                                 Reset
@@ -1548,7 +1548,7 @@ export default function SkillIntelligencePage() {
                   <span className="text-xs font-bold text-brand-text block">
                     {selectedPdfFile ? selectedPdfFile.name : 'Click to upload your .PDF resume'}
                   </span>
-                  <span className="text-[11px] text-slate-400">Standard ATS PDF up to 10MB</span>
+                  <span className="text-xs text-slate-400">Standard ATS PDF up to 10MB</span>
                 </label>
               </div>
             </div>
@@ -1629,7 +1629,7 @@ export default function SkillIntelligencePage() {
                     }`}
                   >
                     <span>{s.skill_name}</span>
-                    <span className="text-[10px] text-slate-400">({s.category})</span>
+                    <span className="text-xs text-slate-400">({s.category})</span>
                     {s.already_confirmed && <Check className="w-3 h-3 text-emerald-600" />}
                   </span>
                 ))}
@@ -1643,11 +1643,11 @@ export default function SkillIntelligencePage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Briefcase className="w-4 h-4 text-brand-primary" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-brand-text">
+                  <span className="text-xs font-bold text-brand-text">
                     Roles You Fit According to Extracted Skills
                   </span>
                 </div>
-                <span className="text-[11px] text-brand-muted">
+                <span className="text-xs text-brand-muted">
                   Ranked by resume match percentage
                 </span>
               </div>
@@ -1672,12 +1672,12 @@ export default function SkillIntelligencePage() {
                                 {role.role_title}
                               </h5>
                               {role.is_recommended && (
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
                                   Top Recommendation
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-slate-400">{role.domain}</span>
+                            <span className="text-xs text-slate-400">{role.domain}</span>
                           </div>
 
                           <span
@@ -1698,7 +1698,7 @@ export default function SkillIntelligencePage() {
                         </div>
 
                         {/* Matched & Missing Skills summary */}
-                        <div className="text-[11px] space-y-1 pt-1 text-slate-600">
+                        <div className="text-xs space-y-1 pt-1 text-slate-600">
                           {role.matched_skills?.length > 0 ? (
                             <p className="line-clamp-1">
                               <strong className="text-emerald-700">Matched ({role.matched_skills_count}):</strong>{' '}
@@ -1717,7 +1717,7 @@ export default function SkillIntelligencePage() {
                       </div>
 
                       <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-xs text-slate-400">
                           {role.matched_skills_count} / {role.total_role_skills} skills
                         </span>
 
@@ -1764,7 +1764,7 @@ export default function SkillIntelligencePage() {
                 <p className="text-xs font-bold text-white leading-tight">
                   {activeRoleTitle} Track
                 </p>
-                <p className="text-[11px] text-blue-200">
+                <p className="text-xs text-blue-200">
                   {gapData?.coverage_percentage ?? 0}% coverage • {confirmedSkills.length} confirmed skills
                 </p>
               </div>
@@ -1772,7 +1772,7 @@ export default function SkillIntelligencePage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleResetChat}
-                className="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-blue-100 flex items-center gap-1 transition-colors"
+                className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-blue-100 flex items-center gap-1 transition-colors"
                 title="Start a new conversation"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -1804,9 +1804,9 @@ export default function SkillIntelligencePage() {
                     }`}
                   >
                     {!isUser && msg.source && (
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider pb-0.5 border-b border-slate-100 flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-400 pb-0.5 border-b border-slate-100 flex items-center justify-between">
                         <span>Career Mentor</span>
-                        <span className="font-normal lowercase text-[10px] text-slate-400">
+                        <span className="font-normal lowercase text-xs text-slate-400">
                           {msg.source}
                         </span>
                       </div>
@@ -1848,7 +1848,7 @@ export default function SkillIntelligencePage() {
                     const lastUser = [...chatMessages].reverse().find((m) => m.role === 'user');
                     if (lastUser) handleSendChatMessage(lastUser.content);
                   }}
-                  className="px-2.5 py-1 bg-red-100 hover:bg-red-200 rounded-lg font-bold text-red-800 text-[11px] shrink-0"
+                  className="px-2.5 py-1 bg-red-100 hover:bg-red-200 rounded-lg font-bold text-red-800 text-xs shrink-0"
                 >
                   Retry
                 </button>
@@ -1861,14 +1861,14 @@ export default function SkillIntelligencePage() {
           {/* Follow-up Suggestions Chips */}
           {suggestedFollowups.length > 0 && !chatLoading && (
             <div className="pt-2 pb-2 flex flex-wrap gap-1.5 shrink-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider py-1 block w-full">
+              <span className="text-xs font-bold text-slate-400 py-1 block w-full">
                 Suggested Questions:
               </span>
               {suggestedFollowups.map((fu, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSendChatMessage(fu)}
-                  className="px-2.5 py-1 rounded-xl text-[11px] font-medium bg-blue-50/80 hover:bg-blue-100 text-brand-primary border border-blue-200/60 transition-colors text-left"
+                  className="px-2.5 py-1 rounded-xl text-xs font-medium bg-blue-50/80 hover:bg-blue-100 text-brand-primary border border-blue-200/60 transition-colors text-left"
                 >
                   {fu}
                 </button>
@@ -1901,7 +1901,7 @@ export default function SkillIntelligencePage() {
                 Send
               </Button>
             </div>
-            <div className="flex items-center justify-between text-[10px] text-slate-400 px-1">
+            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
               <span>Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for new line</span>
               <span>Answers use your AspirePath data</span>
             </div>
