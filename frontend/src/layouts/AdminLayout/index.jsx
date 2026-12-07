@@ -19,6 +19,7 @@ import {
   UserCog,
   Sparkles,
   Settings,
+  Activity,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -67,6 +68,7 @@ export default function AdminLayout() {
         { name: 'Email Students', path: '/admin/emails', icon: Mail },
         { name: 'Action Log', path: '/admin/audit-log', icon: History },
         { name: 'Settings', path: '/admin/settings', icon: Settings },
+        { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
       ],
     },
     {

@@ -94,6 +94,7 @@ const AdminMetricsPage = lazyWithRetry(() => import('./pages/admin/AdminMetricsP
 const AdminUsersPage = lazyWithRetry(() => import('./pages/admin/AdminUsersPage'));
 const AdminProjectCatalogPage = lazyWithRetry(() => import('./pages/admin/AdminProjectCatalogPage'));
 const AdminSettingsPage = lazyWithRetry(() => import('./pages/admin/AdminSettingsPage'));
+const AdminMonitoringPage = lazyWithRetry(() => import('./pages/admin/AdminMonitoringPage'));
 
 export default function App() {
   return (
@@ -218,6 +219,7 @@ export default function App() {
                   <Route path="emails" element={<AdminEmailPage />} />
                   <Route path="audit-log" element={<AdminAuditLogPage />} />
                   <Route path="settings" element={<AdminSettingsPage />} />
+                  <Route path="monitoring" element={<AdminMonitoringPage />} />
                   <Route path="project-reports" element={<AdminProjectReportsPage />} />
                   <Route path="project-catalog" element={<AdminProjectCatalogPage />} />
                 </Route>
