@@ -84,6 +84,7 @@ class PreparationMaterial(BaseUUIDModel):
     page_count = Column(Integer, nullable=False, default=1, server_default="1")
     is_published = Column(Boolean, default=True, server_default="true", nullable=False, index=True)
     download_count = Column(Integer, default=0, server_default="0", nullable=False)
+    difficulty = Column(String(20), nullable=True)
     uploaded_by_id = Column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),

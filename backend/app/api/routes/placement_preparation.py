@@ -272,6 +272,7 @@ async def list_role_materials(
             page_count=m.page_count,
             is_published=m.is_published,
             download_count=m.download_count,
+            difficulty=m.difficulty,
             created_at=m.created_at,
             updated_at=m.updated_at,
         )

@@ -274,3 +274,73 @@ async def test_admin_changes_clear_the_student_roles_cache(client, db_session):
     await _upload(client, headers, role["id"])
     assert student_routes._ROLES_CACHE["data"] is None
     student_routes.invalidate_placement_roles_cache()
+
+
+@pytest.mark.asyncio
+async def test_material_difficulty_is_set_changed_and_cleared(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    resp = await client.post(
+        f"{BASE}/materials/upload",
+        data={"role_id": role["id"], "title": "Joins", "difficulty": "Beginner"},
+        files={"file": ("joins.pdf", PDF, "application/pdf")},
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    material = resp.json()
+    assert material["difficulty"] == "Beginner"
+
+    bad = await client.post(
+        f"{BASE}/materials/upload",
+        data={"role_id": role["id"], "title": "X", "difficulty": "Expert"},
+        files={"file": ("x.pdf", PDF, "application/pdf")},
+        headers=headers,
+    )
+    assert bad.status_code == 422
+
+    changed = await client.put(f"{BASE}/materials/{material['id']}", json={"difficulty": "Advanced"}, headers=headers)
+    assert changed.json()["difficulty"] == "Advanced"
+    cleared = await client.put(f"{BASE}/materials/{material['id']}", json={"difficulty": ""}, headers=headers)
+    assert cleared.json()["difficulty"] is None
+
+
+@pytest.mark.asyncio
+async def test_reorder_roles_and_topics(client, db_session):
+    headers = await _headers(db_session)
+    first = await _role(client, headers, name="First Role")
+    second = await _role(client, headers, name="Second Role")
+    resp = await client.post(f"{BASE}/roles/reorder", json={"ids": [second["id"], first["id"]]}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    roles = {r["id"]: r["display_order"] for r in (await client.get(f"{BASE}/roles", headers=headers)).json()}
+    assert roles[second["id"]] == 0 and roles[first["id"]] == 1
+    partial = await client.post(f"{BASE}/roles/reorder", json={"ids": [first["id"]]}, headers=headers)
+    assert partial.status_code == 400
+
+    a = (await client.post(f"{BASE}/roles/{first['id']}/topics", json={"name": "Alpha"}, headers=headers)).json()
+    b = (await client.post(f"{BASE}/roles/{first['id']}/topics", json={"name": "Beta"}, headers=headers)).json()
+    resp = await client.post(f"{BASE}/roles/{first['id']}/topics/reorder", json={"ids": [b["id"], a["id"]]}, headers=headers)
+    assert resp.status_code == 200
+    topics = (await db_session.execute(select(PreparationTopic).order_by(PreparationTopic.display_order))).scalars().all()
+    assert [t.name for t in topics] == ["Beta", "Alpha"]
+
+
+@pytest.mark.asyncio
+async def test_usage_counts_downloads_in_the_period(client, db_session):
+    from datetime import datetime, timedelta, timezone
+    from app.models.usage_event import UsageEvent
+
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    popular = (await _upload(client, headers, role["id"], title="Popular")).json()
+    quiet = (await _upload(client, headers, role["id"], title="Quiet")).json()
+    for _ in range(2):
+        assert (await client.get(f"/api/placement-preparation/materials/{popular['id']}/download")).status_code == 200
+    db_session.add(UsageEvent(kind="prep_download", subject=quiet["id"],
+                              created_at=datetime.now(timezone.utc) - timedelta(days=40)))
+    await db_session.commit()
+
+    usage = (await client.get(f"{BASE}/usage?window=30d", headers=headers)).json()
+    assert usage[0]["title"] == "Popular" and usage[0]["downloads"] == 2 and usage[0]["download_count"] == 2
+    assert next(u for u in usage if u["title"] == "Quiet")["downloads"] == 0
+    everything = (await client.get(f"{BASE}/usage?window=all", headers=headers)).json()
+    assert next(u for u in everything if u["title"] == "Quiet")["downloads"] == 1

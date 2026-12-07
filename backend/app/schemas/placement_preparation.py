@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Literal, Optional, List
 from uuid import UUID
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
@@ -66,10 +66,14 @@ class RoleRead(RoleBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+Difficulty = Literal["Beginner", "Intermediate", "Advanced"]
+
+
 class MaterialBase(BaseModel):
     title: str = Field(..., max_length=255)
     description: Optional[str] = None
     is_published: bool = True
+    difficulty: Optional[Difficulty] = None
 
 
 class MaterialCreate(MaterialBase):
@@ -82,6 +86,8 @@ class MaterialUpdate(BaseModel):
     description: Optional[str] = None
     topic_id: Optional[UUID] = None
     is_published: Optional[bool] = None
+    # An empty string clears the difficulty.
+    difficulty: Optional[Literal["Beginner", "Intermediate", "Advanced", ""]] = None
 
 
 class MaterialRead(MaterialBase):

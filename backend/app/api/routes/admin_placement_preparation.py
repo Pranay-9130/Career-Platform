@@ -1,6 +1,6 @@
 import uuid
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Literal, Optional
 from fastapi import (
     APIRouter,
     Depends,
@@ -11,11 +11,14 @@ from fastapi import (
     Form,
     status,
 )
-from sqlalchemy import select, func, and_
+from pydantic import BaseModel, Field
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.api.routes.admin_metrics import window_start
+from app.models.usage_event import UsageEvent
 from app.api.routes.placement_preparation import invalidate_placement_roles_cache
 from app.api.dependencies.auth import require_role, get_current_active_user
 from app.services.admin_audit import audit_admin_writes
@@ -462,6 +465,7 @@ async def admin_list_materials(
             page_count=m.page_count,
             is_published=m.is_published,
             download_count=m.download_count,
+            difficulty=m.difficulty,
             created_at=m.created_at,
             updated_at=m.updated_at,
         )
@@ -476,6 +480,7 @@ async def admin_upload_material(
     title: str = Form(...),
     description: Optional[str] = Form(None),
     is_published: bool = Form(True),
+    difficulty: Optional[str] = Form(None),
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
@@ -484,6 +489,9 @@ async def admin_upload_material(
     Uploads and validates a new preparation PDF document.
     Enforces PDF magic byte validation and max 25MB file size limit.
     """
+    if difficulty and difficulty not in DIFFICULTIES:
+        raise HTTPException(status_code=422, detail="Difficulty must be Beginner, Intermediate or Advanced.")
+
     # Verify role exists
     role = (await db.execute(select(PreparationRole).where(PreparationRole.id == role_id))).scalars().first()
     if not role:
@@ -534,6 +542,7 @@ async def admin_upload_material(
         page_count=page_count,
         is_published=is_published,
         download_count=0,
+        difficulty=difficulty or None,
         uploaded_by_id=current_user.id,
     )
     db.add(material)
@@ -556,6 +565,7 @@ async def admin_upload_material(
         page_count=material.page_count,
         is_published=material.is_published,
         download_count=material.download_count,
+        difficulty=material.difficulty,
         created_at=material.created_at,
         updated_at=material.updated_at,
     )
@@ -597,6 +607,8 @@ async def admin_update_material(
         material.topic_id = payload.topic_id
     if payload.is_published is not None:
         material.is_published = payload.is_published
+    if payload.difficulty is not None:
+        material.difficulty = payload.difficulty or None
 
     await db.commit()
     invalidate_placement_roles_cache()
@@ -626,6 +638,7 @@ async def admin_update_material(
         page_count=material.page_count,
         is_published=material.is_published,
         download_count=material.download_count,
+        difficulty=material.difficulty,
         created_at=material.created_at,
         updated_at=material.updated_at,
     )
@@ -705,6 +718,7 @@ async def admin_replace_material_pdf(
         page_count=material.page_count,
         is_published=material.is_published,
         download_count=material.download_count,
+        difficulty=material.difficulty,
         created_at=material.created_at,
         updated_at=material.updated_at,
     )
@@ -735,3 +749,81 @@ async def admin_delete_material(
     invalidate_placement_roles_cache()
     return {"message": f"Document '{material.title}' deleted successfully."}
 
+
+DIFFICULTIES = ("Beginner", "Intermediate", "Advanced")
+
+
+class ReorderIn(BaseModel):
+    ids: List[uuid.UUID] = Field(..., min_length=1, max_length=200)
+
+
+def _check_same_set(current_ids, wanted_ids) -> None:
+    if len(set(wanted_ids)) != len(wanted_ids) or set(wanted_ids) != set(current_ids):
+        raise HTTPException(status_code=400, detail="Send every item exactly once in the new order.")
+
+
+@router.post("/roles/reorder", status_code=status.HTTP_200_OK)
+async def admin_reorder_roles(payload: ReorderIn, db: AsyncSession = Depends(get_db)):
+    """Set role display order to the order of the ids sent."""
+    roles = (await db.execute(select(PreparationRole))).scalars().all()
+    _check_same_set([r.id for r in roles], payload.ids)
+    position = {role_id: index for index, role_id in enumerate(payload.ids)}
+    for role in roles:
+        role.display_order = position[role.id]
+    await db.commit()
+    invalidate_placement_roles_cache()
+    return {"ids": [str(i) for i in payload.ids]}
+
+
+@router.post("/roles/{role_id}/topics/reorder", status_code=status.HTTP_200_OK)
+async def admin_reorder_topics(role_id: uuid.UUID, payload: ReorderIn, db: AsyncSession = Depends(get_db)):
+    """Set topic display order within one role to the order of the ids sent."""
+    topics = (await db.execute(select(PreparationTopic).where(PreparationTopic.role_id == role_id))).scalars().all()
+    if not topics:
+        raise HTTPException(status_code=404, detail="This role has no topics.")
+    _check_same_set([t.id for t in topics], payload.ids)
+    position = {topic_id: index for index, topic_id in enumerate(payload.ids)}
+    for topic in topics:
+        topic.display_order = position[topic.id]
+    await db.commit()
+    invalidate_placement_roles_cache()
+    return {"ids": [str(i) for i in payload.ids]}
+
+
+class MaterialUsage(BaseModel):
+    id: uuid.UUID
+    title: str
+    role_name: Optional[str] = None
+    is_published: bool
+    downloads: int
+    download_count: int
+
+
+@router.get("/usage", response_model=List[MaterialUsage])
+async def admin_material_usage(
+    window: Literal["7d", "30d", "90d", "all"] = Query("30d"),
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    """Downloads per guide in the period (tracked from 7 Dec 2026) next to the all-time counter."""
+    since = window_start(window)
+    conditions = [UsageEvent.kind == "prep_download"]
+    if since is not None:
+        conditions.append(UsageEvent.created_at >= since)
+    counts = dict((await db.execute(
+        select(UsageEvent.subject, func.count(UsageEvent.id)).where(*conditions).group_by(UsageEvent.subject)
+    )).all())
+    rows = (await db.execute(
+        select(PreparationMaterial.id, PreparationMaterial.title, PreparationMaterial.is_published,
+               PreparationMaterial.download_count, PreparationRole.name)
+        .outerjoin(PreparationRole, PreparationRole.id == PreparationMaterial.role_id)
+    )).all()
+    usage = [
+        MaterialUsage(
+            id=mid, title=title, role_name=role_name, is_published=published,
+            downloads=counts.get(str(mid), 0), download_count=total or 0,
+        )
+        for mid, title, published, total, role_name in rows
+    ]
+    usage.sort(key=lambda u: (-u.downloads, -u.download_count, u.title))
+    return usage[:limit]
