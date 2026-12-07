@@ -73,7 +73,7 @@ export default function AdminMetricsPage() {
           <section aria-labelledby="activity-heading" className="space-y-3">
             <h2 id="activity-heading" className="text-sm font-semibold text-slate-700">Activity in this period</h2>
             <div className={`grid grid-cols-2 md:grid-cols-5 gap-3 ${loading ? 'opacity-60' : ''}`}>
-              {activityTiles(metrics).map((tile) => <Stat key={tile.key} {...tile} />)}
+              {activityTiles(metrics).map(({ key, ...tile }) => <Stat key={key} {...tile} />)}
             </div>
           </section>
 
