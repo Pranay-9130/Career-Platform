@@ -11,6 +11,7 @@ description: SQL, Excel, Python, statistics and visualisation for data analyst i
 
 ## SQL Fundamentals
 difficulty: Beginner
+matches: SQL
 Selecting, filtering, sorting and aggregating data with SQL.
 
 ### Learning objectives
@@ -123,6 +124,7 @@ A: Aggregate by month, then use `LAG(total) OVER (ORDER BY month)` and compute `
 
 ## Excel and Spreadsheets
 difficulty: Beginner
+matches: Excel
 Formulas, lookups, pivot tables and cleaning data in Excel.
 
 ### Learning objectives
@@ -169,6 +171,7 @@ A: Use conditional formatting for duplicates, `COUNTIF(range, cell) > 1`, or Rem
 
 ## Python for Data Analysis
 difficulty: Intermediate
+matches: Python, Pandas
 Cleaning, transforming and summarising data with pandas and NumPy.
 
 ### Learning objectives
@@ -226,6 +229,7 @@ A: `df.drop_duplicates(subset=["email"], keep="first")`.
 
 ## Statistics for Analysts
 difficulty: Intermediate
+matches: Statistics
 Descriptive statistics, distributions, hypothesis testing and correlation.
 
 ### Learning objectives
@@ -274,6 +278,7 @@ A: Define conversion as the metric, calculate sample size, randomly split traffi
 
 ## Data Visualisation and Storytelling
 difficulty: Beginner
+matches: Power BI
 Choosing charts, building dashboards and presenting insights.
 
 ### Learning objectives
@@ -327,6 +332,7 @@ A: Lead with the conclusion and recommendation, use one clear chart per point, a
 
 ## Analytics Case Studies
 difficulty: Advanced
+matches: Data Analysis Questions
 Structuring business problems, metrics and guesstimates in interviews.
 
 ### Learning objectives

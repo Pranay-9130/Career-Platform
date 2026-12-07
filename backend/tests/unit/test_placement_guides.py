@@ -14,6 +14,7 @@ from app.services.placement_guides import (
     SECTION_NAMES,
     load_guides,
     parse_guide,
+    plain_text,
     render_guide_pdf,
     render_topic_pdf,
     seed_placement_guides,
@@ -101,6 +102,8 @@ async def test_seed_creates_materials_once_and_keeps_existing_roles(db_session):
     existing = PreparationRole(name="Python Dev (renamed)", slug="python-developer", icon_name="Terminal",
                                display_order=1, is_active=True)
     db_session.add(existing)
+    await db_session.flush()
+    db_session.add(PreparationTopic(role_id=existing.id, name="OOP", slug="oop", display_order=1))
     await db_session.commit()
 
     guides = [g for g in load_guides() if g.slug in {"python-developer", "web-developer"}]
@@ -126,4 +129,23 @@ async def test_seed_creates_materials_once_and_keeps_existing_roles(db_session):
         select(PreparationTopic).where(PreparationTopic.role_id == python.id).order_by(PreparationTopic.display_order)
     )).scalars().all()
     python_guide = next(g for g in guides if g.slug == "python-developer")
-    assert [t.name for t in topics] == [t.name for t in python_guide.topics]
+    names = [t.name for t in topics]
+    # The guide's OOP chapter lands on the existing "OOP" topic instead of a near duplicate.
+    assert names[0] == "OOP" and "Object-Oriented Programming" not in names
+    assert len(names) == len(python_guide.topics)
+    oop_material = (await db_session.execute(
+        select(PreparationMaterial).where(PreparationMaterial.topic_id == topics[0].id)
+    )).scalars().one()
+    assert oop_material.title.startswith("Object-Oriented Programming")
+
+
+def test_plain_text_drops_markdown_markers():
+    assert plain_text("the `collections` module and **dicts**") == "the collections module and dicts"
+
+
+def test_matches_line_is_optional_and_parsed():
+    guide = next(g for g in load_guides() if g.slug == "data-analyst")
+    by_name = {t.name: t for t in guide.topics}
+    assert by_name["Python for Data Analysis"].matches == ["Python", "Pandas"]
+    assert by_name["Advanced SQL"].matches == []
+    assert by_name["SQL Fundamentals"].summary.startswith("Selecting")

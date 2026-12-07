@@ -64,6 +64,7 @@ A: Both, in a sense. CPython compiles source to bytecode (cached in `.pyc` files
 
 ## Object-Oriented Programming
 difficulty: Intermediate
+matches: OOP
 Classes, objects, inheritance and the four pillars of OOP as Python implements them.
 
 ### Learning objectives
@@ -126,6 +127,7 @@ A: A method exposed like an attribute using `@property`. It lets you add validat
 
 ## Exceptions and Error Handling
 difficulty: Beginner
+matches: Exception Handling
 How Python signals errors and how to handle, raise and define exceptions cleanly.
 
 ### Learning objectives
@@ -182,6 +184,7 @@ A: Define a class that inherits from `Exception` (or a more specific built-in), 
 
 ## Collections and Built-in Data Structures
 difficulty: Intermediate
+matches: Data Structures
 Lists, dictionaries, sets, tuples and the `collections` module, with their time complexity.
 
 ### Learning objectives
@@ -231,6 +234,7 @@ A: No. Lists are mutable and unhashable. Use a tuple of hashable items instead.
 
 ## SQL for Python Developers
 difficulty: Intermediate
+matches: SQL
 Relational database basics and how Python code talks to SQL databases safely.
 
 ### Learning objectives

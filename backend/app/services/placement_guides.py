@@ -57,6 +57,7 @@ class GuideTopic:
     difficulty: str
     summary: str
     sections: Dict[str, str] = field(default_factory=dict)
+    matches: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -114,6 +115,9 @@ def parse_guide(text: str) -> Guide:
         difficulty = lines[0].split(":", 1)[1].strip()
         if difficulty not in DIFFICULTIES:
             raise ValueError(f"Topic '{name}' has unknown difficulty '{difficulty}'.")
+        matches: List[str] = []
+        if len(lines) > 1 and lines[1].startswith("matches:"):
+            matches = [m.strip() for m in lines.pop(1).split(":", 1)[1].split(",") if m.strip()]
         summary = lines[1].strip() if len(lines) > 1 else ""
         rest = "\n".join(lines[2:])
         sections: Dict[str, str] = {}
@@ -124,7 +128,8 @@ def parse_guide(text: str) -> Guide:
         if missing:
             raise ValueError(f"Topic '{name}' is missing: {', '.join(missing)}.")
         guide.topics.append(
-            GuideTopic(name=name, slug=slugify(name), difficulty=difficulty, summary=summary, sections=sections)
+            GuideTopic(name=name, slug=slugify(name), difficulty=difficulty, summary=summary,
+                       sections=sections, matches=matches)
         )
     if not guide.topics:
         raise ValueError("Guide has no topics.")
@@ -133,6 +138,11 @@ def parse_guide(text: str) -> Guide:
 
 def load_guides(directory: Path = GUIDES_DIR) -> List[Guide]:
     return [parse_guide(p.read_text(encoding="utf-8")) for p in sorted(directory.glob("*.md"))]
+
+
+def plain_text(text: str) -> str:
+    """Drop the **bold** and `code` markers for places that show plain text."""
+    return re.sub(r"\*\*(.+?)\*\*|`([^`]+)`", lambda m: m.group(1) or m.group(2), text)
 
 
 def material_file_name(guide: Guide, topic: GuideTopic) -> str:
@@ -384,14 +394,19 @@ async def seed_placement_guides(session, guides: Optional[List[Guide]] = None) -
         )).scalars().all())
 
         for topic_data in guide.topics:
-            topic = by_slug.get(topic_data.slug)
+            # Reuse a topic with the same name, or an older catalog topic the guide
+            # says it covers (for example "OOP"), instead of adding a near duplicate.
+            topic = next(
+                (by_slug[s] for s in [topic_data.slug, *map(slugify, topic_data.matches)] if s in by_slug),
+                None,
+            )
             if topic is None:
                 next_topic_order += 1
                 topic = PreparationTopic(
                     role_id=role.id,
                     name=topic_data.name,
                     slug=topic_data.slug,
-                    description=topic_data.summary,
+                    description=plain_text(topic_data.summary),
                     display_order=next_topic_order,
                 )
                 session.add(topic)
@@ -407,7 +422,7 @@ async def seed_placement_guides(session, guides: Optional[List[Guide]] = None) -
                 role_id=role.id,
                 topic_id=topic.id,
                 title=f"{topic_data.name}: {guide.role} Guide",
-                description=topic_data.summary,
+                description=plain_text(topic_data.summary),
                 file_path=f"seed/{file_name}",
                 file_name=file_name,
                 file_content=pdf,

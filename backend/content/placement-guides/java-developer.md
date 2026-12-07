@@ -68,6 +68,7 @@ A: A final variable cannot be reassigned, a final method cannot be overridden, a
 
 ## Object-Oriented Programming in Java
 difficulty: Intermediate
+matches: OOP
 Classes, inheritance, interfaces, abstract classes and polymorphism in Java.
 
 ### Learning objectives
@@ -122,6 +123,7 @@ A: Private members are visible only inside the class. Protected members are visi
 
 ## Collections Framework
 difficulty: Intermediate
+matches: Collections
 List, Set, Map and Queue implementations and how to choose between them.
 
 ### Learning objectives
@@ -224,6 +226,7 @@ A: Errors are serious system problems that applications should not handle. Excep
 
 ## Multithreading Basics
 difficulty: Advanced
+matches: Multithreading
 Threads, synchronisation and the executor framework.
 
 ### Learning objectives
@@ -275,6 +278,7 @@ A: Acquire locks in a consistent order, hold them briefly, and use timeouts such
 
 ## JDBC
 difficulty: Intermediate
+matches: SQL
 Connecting Java programs to relational databases.
 
 ### Learning objectives
