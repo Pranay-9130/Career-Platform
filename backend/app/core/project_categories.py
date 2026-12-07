@@ -14,4 +14,7 @@ PROJECT_CATEGORIES = (
     "Ethical Hacking Project",
     "Data Engineering",
     "Blockchain & Web3",
+    "IoT & Embedded Systems",
+    "Software Systems (C / C++ / Go)",
+    "Game Development",
 )
