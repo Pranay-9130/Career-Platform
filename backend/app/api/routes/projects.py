@@ -25,6 +25,7 @@ from app.models.profile import Profile
 from app.models.user import User, UserRole
 from app.models.stored_archive import StoredArchive
 from app.models.stored_image import StoredImage
+from app.services import marketplace as market
 from app.services.image_service import MAX_PROJECT_IMAGE_SIZE, persist_project_image
 from app.services.zip_service import (
     prepare_zip_archive,
@@ -822,6 +823,31 @@ async def delete_project_comment(
     return {"message": "Comment deleted."}
 
 
+async def stream_archive(db: AsyncSession, storage_key: str, filename: str):
+    """Send a stored project archive as a download."""
+    archive = (await db.execute(select(StoredArchive).where(
+        StoredArchive.storage_key == storage_key
+    ))).scalar_one_or_none()
+    if archive:
+        return Response(
+            content=archive.content,
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "private, no-store",
+            },
+        )
+
+    # Compatibility for archives uploaded before database storage was introduced.
+    file_path = get_zip_file_path(storage_key)
+    if not file_path or not file_path.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The requested archive file is missing or has been relocated.",
+        )
+    return FileResponse(path=str(file_path), filename=filename, media_type="application/zip")
+
+
 @router.get("/{slug}/download")
 async def download_project_zip(
     slug: str,
@@ -857,33 +883,14 @@ async def download_project_zip(
             detail="No source ZIP archive has been uploaded for this project.",
         )
 
-    archive = (await db.execute(select(StoredArchive).where(
-        StoredArchive.storage_key == project.zip_storage_key
-    ))).scalar_one_or_none()
-    if archive:
-        return Response(
-            content=archive.content,
-            media_type="application/zip",
-            headers={
-                "Content-Disposition": f'attachment; filename="{project.slug}-source.zip"',
-                "Cache-Control": "private, no-store",
-            },
-        )
-
-    # Compatibility for archives uploaded before database storage was introduced.
-    file_path = get_zip_file_path(project.zip_storage_key)
-    if not file_path or not file_path.exists():
+    listing = await market.private_listing(db, project.id)
+    if listing and not await market.has_access(db, current_user, listing):
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="The requested archive file is missing or has been relocated.",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This project's files are in the marketplace. Get it there to download.",
         )
 
-    download_filename = f"{project.slug}-source.zip"
-    return FileResponse(
-        path=str(file_path),
-        filename=download_filename,
-        media_type="application/zip",
-    )
+    return await stream_archive(db, project.zip_storage_key, f"{project.slug}-source.zip")
 
 
 @router.get("/{slug}", response_model=ProjectDetailRead)
@@ -965,13 +972,18 @@ async def get_project_by_slug(
         p_stmt = select(Profile).where(Profile.user_id == project.owner_id)
         owner_profile = (await db.execute(p_stmt)).scalar_one_or_none()
 
-    return _map_project_to_detail_read(
+    detail = _map_project_to_detail_read(
         project,
         is_bookmarked=is_bookmarked,
         is_starred=is_starred,
         profile_map=profile_map,
         owner_profile=owner_profile,
     )
+    # Marketplace files are only for the seller, admins and buyers.
+    listing = await market.private_listing(db, project.id)
+    if listing and not await market.has_access(db, current_user, listing):
+        detail.zip_download_url = None
+    return detail
 
 
 @router.post("", response_model=ProjectDetailRead, status_code=status.HTTP_201_CREATED)
@@ -1128,6 +1140,8 @@ async def update_project(
     new_key = update_dict.get("zip_storage_key")
     if new_key and new_key != project.zip_storage_key and current_user.role != UserRole.ADMIN:
         await _ensure_archive_owned(new_key, current_user.id, db)
+    if new_key and new_key != project.zip_storage_key:
+        await market.send_live_listing_back_to_review(db, project.id)
 
     if "screenshots" in update_dict and payload.screenshots is not None:
         project.screenshots = [s.model_dump() for s in payload.screenshots]
@@ -1277,6 +1291,7 @@ async def upload_project_zip(
 
     project.zip_storage_key = storage_key
     project.zip_file_size_bytes = len(prepared_bytes)
+    await market.send_live_listing_back_to_review(db, project.id)
     await db.commit()
     await db.refresh(project)
 

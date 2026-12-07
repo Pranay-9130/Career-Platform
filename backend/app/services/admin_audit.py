@@ -61,6 +61,8 @@ ACTION_LABELS = {
     "PUT /api/admin/announcements/{announcement_id}": "Edited an announcement",
     "DELETE /api/admin/announcements/{announcement_id}": "Deleted an announcement",
     "POST /api/admin/emails": "Sent a bulk email",
+    "PUT /api/admin/marketplace/settings": "Changed marketplace settings",
+    "POST /api/admin/marketplace/{listing_id}/review": "Reviewed a marketplace listing",
 }
 
 # Writes that change nothing, so they are not logged.

@@ -35,6 +35,7 @@ from app.models.announcement import FeatureAnnouncement, UserAnnouncementTrackin
 from app.models.account_deletion import AccountDeletionRequest
 from app.models.ats_analysis import AtsAnalysis
 from app.models.admin_tools import AdminAuditLog, AdminEmailCampaign, EmailOptOut
+from app.models.marketplace import MarketplaceListing, MarketplaceOrder, MarketplaceSettings
 
 __all__ = [
     "Base",
@@ -73,6 +74,9 @@ __all__ = [
     "FeatureAnnouncement",
     "UserAnnouncementTracking",
     "AccountDeletionRequest",
+    "MarketplaceSettings",
+    "MarketplaceListing",
+    "MarketplaceOrder",
 ]
 
 

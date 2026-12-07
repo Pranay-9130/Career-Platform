@@ -24,6 +24,7 @@ from app.models.auth_session import AuthSession
 from app.models.career_discovery import StudentCareerDiscovery
 from app.models.job_application import JobApplication
 from app.models.job_bookmark import JobBookmark
+from app.models.marketplace import ACCESS_ORDER_STATUSES, MarketplaceListing, MarketplaceOrder
 from app.models.notification import Notification
 from app.models.password_reset import PasswordResetOTP, PasswordResetToken
 from app.models.profile import Profile
@@ -98,10 +99,22 @@ async def anonymize_user(db: AsyncSession, user: User) -> None:
 
     # Published projects that list other people stay up for them, credited to "Deleted user".
     projects = (await db.execute(select(Project).where(Project.owner_id == uid))).scalars().all()
+    # Marketplace listings come down, but buyers keep the projects they already got.
+    await db.execute(update(MarketplaceListing).where(MarketplaceListing.seller_id == uid).values(status="delisted"))
+    sold = set((await db.execute(
+        select(MarketplaceOrder.project_id).where(
+            MarketplaceOrder.seller_id == uid, MarketplaceOrder.status.in_(ACCESS_ORDER_STATUSES)
+        )
+    )).scalars().all())
     kept, removed = [], []
     for project in projects:
         others = [c for c in (project.contributors or []) if not _is_owner_entry(c, handles, user.full_name)]
-        if project.status == "Published" and others:
+        if project.id in sold:
+            project.contributors = others
+            if not (project.status == "Published" and others):
+                project.status = "Removed"
+            kept.append(project)
+        elif project.status == "Published" and others:
             project.contributors = others
             kept.append(project)
         else:
