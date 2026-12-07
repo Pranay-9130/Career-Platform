@@ -25,10 +25,16 @@ import {
   Layout,
   Server,
   BarChart3,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CheckSquare,
   Cloud,
 } from 'lucide-react';
 import { placementPrepService } from '@/services/placementPrepService';
+import PrepUsagePanel from '@/components/placement/PrepUsagePanel';
+import { DIFFICULTIES, moveItem } from '@/utils/placementAdmin';
 import { Button, Badge, Modal, Input, Alert, Spinner } from '@/components/common';
 
 export default function AdminPlacementPrepPage() {
@@ -64,6 +70,7 @@ export default function AdminPlacementPrepPage() {
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadDescription, setUploadDescription] = useState('');
   const [uploadIsPublished, setUploadIsPublished] = useState(true);
+  const [uploadDifficulty, setUploadDifficulty] = useState('');
   const [uploadFile, setUploadFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -74,6 +81,7 @@ export default function AdminPlacementPrepPage() {
   const [editDescription, setEditDescription] = useState('');
   const [editTopicId, setEditTopicId] = useState('');
   const [editIsPublished, setEditIsPublished] = useState(true);
+  const [editDifficulty, setEditDifficulty] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
   // Replace PDF Form state
@@ -102,6 +110,30 @@ export default function AdminPlacementPrepPage() {
   const [topicError, setTopicError] = useState(null);
 
   // Load initial data
+  const reorderRoles = async (index, delta) => {
+    const next = moveItem(roles, index, delta);
+    if (next === roles) return;
+    setRoles(next);
+    try {
+      await placementPrepService.adminReorderRoles(next.map((r) => r.id));
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not save the new order.');
+      fetchData();
+    }
+  };
+
+  const reorderTopics = async (role, index, delta) => {
+    const topics = moveItem(role.topics || [], index, delta);
+    if (topics === role.topics) return;
+    setRoles((prev) => prev.map((r) => (r.id === role.id ? { ...r, topics } : r)));
+    try {
+      await placementPrepService.adminReorderTopics(role.id, topics.map((t) => t.id));
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not save the new order.');
+      fetchData();
+    }
+  };
+
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -194,6 +226,7 @@ export default function AdminPlacementPrepPage() {
     setUploadTitle('');
     setUploadDescription('');
     setUploadIsPublished(true);
+    setUploadDifficulty('');
     setUploadFile(null);
     setUploadProgress(0);
     setUploadError(null);
@@ -249,6 +282,7 @@ export default function AdminPlacementPrepPage() {
       formData.append('title', uploadTitle.trim());
       if (uploadDescription.trim()) formData.append('description', uploadDescription.trim());
       formData.append('is_published', uploadIsPublished ? 'true' : 'false');
+      if (uploadDifficulty) formData.append('difficulty', uploadDifficulty);
       formData.append('file', uploadFile);
 
       const created = await placementPrepService.adminUploadMaterial(formData, (percent) => {
@@ -277,6 +311,7 @@ export default function AdminPlacementPrepPage() {
     setEditDescription(material.description || '');
     setEditTopicId(material.topic_id || '');
     setEditIsPublished(material.is_published);
+    setEditDifficulty(material.difficulty || '');
     setEditMaterialModalOpen(true);
   };
 
@@ -291,6 +326,7 @@ export default function AdminPlacementPrepPage() {
         description: editDescription.trim() || null,
         topic_id: editTopicId || null,
         is_published: editIsPublished,
+        difficulty: editDifficulty,
       });
 
       setMaterials((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
@@ -625,7 +661,21 @@ export default function AdminPlacementPrepPage() {
           <Layers className="w-4 h-4" />
           <span>Roles & Topics ({roles.length} Roles)</span>
         </button>
+
+        <button
+          onClick={() => setActiveTab('usage')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+            activeTab === 'usage'
+              ? 'bg-brand-primary text-white shadow-xs'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>Usage</span>
+        </button>
       </div>
+
+      {activeTab === 'usage' && <PrepUsagePanel />}
 
       {/* TAB 1: MATERIALS MANAGEMENT */}
       {activeTab === 'materials' && (
@@ -713,6 +763,9 @@ export default function AdminPlacementPrepPage() {
                       <tr key={mat.id} className="hover:bg-slate-50/60 transition">
                         <td className="py-3.5 px-4 max-w-xs">
                           <div className="font-bold text-slate-900 line-clamp-1">{mat.title}</div>
+                          {mat.difficulty && (
+                            <div className="text-[11px] font-semibold text-slate-600 mt-0.5">{mat.difficulty}</div>
+                          )}
                           {mat.description && (
                             <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
                               {mat.description}
@@ -807,7 +860,7 @@ export default function AdminPlacementPrepPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {roles.map((r) => (
+            {roles.map((r, roleIndex) => (
               <div
                 key={r.id}
                 className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between"
@@ -863,12 +916,24 @@ export default function AdminPlacementPrepPage() {
 
                     <div className="flex flex-wrap gap-1.5">
                       {r.topics && r.topics.length > 0 ? (
-                        r.topics.map((t) => (
+                        r.topics.map((t, topicIndex) => (
                           <div
                             key={t.id}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-slate-50 border border-slate-200 text-slate-700"
                           >
+                            {topicIndex > 0 && (
+                              <button onClick={() => reorderTopics(r, topicIndex, -1)} className="text-slate-400 hover:text-blue-600"
+                                aria-label={`Move ${t.name} earlier`}>
+                                <ChevronLeft className="w-3 h-3" />
+                              </button>
+                            )}
                             <span>{t.name}</span>
+                            {topicIndex < r.topics.length - 1 && (
+                              <button onClick={() => reorderTopics(r, topicIndex, 1)} className="text-slate-400 hover:text-blue-600"
+                                aria-label={`Move ${t.name} later`}>
+                                <ChevronRight className="w-3 h-3" />
+                              </button>
+                            )}
                             <button
                               onClick={() => openEditTopic(r, t)}
                               className="text-slate-500 hover:text-blue-600"
@@ -893,7 +958,17 @@ export default function AdminPlacementPrepPage() {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Display Order: {r.display_order}</span>
+                  <span className="flex items-center gap-1">
+                    <button type="button" onClick={() => reorderRoles(roleIndex, -1)} disabled={roleIndex === 0}
+                      className="p-1 rounded hover:bg-slate-100 disabled:opacity-30" aria-label={`Move ${r.name} up`}>
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button type="button" onClick={() => reorderRoles(roleIndex, 1)} disabled={roleIndex === roles.length - 1}
+                      className="p-1 rounded hover:bg-slate-100 disabled:opacity-30" aria-label={`Move ${r.name} down`}>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                    Position {roleIndex + 1}
+                  </span>
                   <span className={r.is_active ? 'text-emerald-600 font-semibold' : 'text-slate-400'}>
                     {r.is_active ? 'Active' : 'Inactive'}
                   </span>
@@ -1051,6 +1126,15 @@ export default function AdminPlacementPrepPage() {
                 </div>
               </div>
 
+              <div className="space-y-1">
+                <label htmlFor="upload-difficulty" className="block text-xs font-semibold text-slate-700">Difficulty (optional)</label>
+                <select id="upload-difficulty" value={uploadDifficulty} onChange={(e) => setUploadDifficulty(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                  <option value="">Not set</option>
+                  {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+
               {/* Publish Toggle */}
               <div className="flex items-center gap-2 pt-2">
                 <input
@@ -1156,6 +1240,15 @@ export default function AdminPlacementPrepPage() {
                   rows={3}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800"
                 />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="edit-difficulty" className="block text-xs font-semibold text-slate-700">Difficulty</label>
+                <select id="edit-difficulty" value={editDifficulty} onChange={(e) => setEditDifficulty(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
+                  <option value="">Not set</option>
+                  {DIFFICULTIES.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
               </div>
 
               <div className="flex items-center gap-2">

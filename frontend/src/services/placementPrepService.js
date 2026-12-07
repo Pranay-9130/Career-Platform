@@ -180,6 +180,21 @@ export const placementPrepService = {
     return res.data;
   },
 
+  adminReorderRoles: async (ids) => {
+    const res = await api.post('/admin/placement-preparation/roles/reorder', { ids });
+    return res.data;
+  },
+
+  adminReorderTopics: async (roleId, ids) => {
+    const res = await api.post(`/admin/placement-preparation/roles/${roleId}/topics/reorder`, { ids });
+    return res.data;
+  },
+
+  adminGetUsage: async (window = '30d') => {
+    const res = await api.get('/admin/placement-preparation/usage', { params: { window } });
+    return res.data;
+  },
+
   adminDeleteMaterial: async (materialId) => {
     const res = await api.delete(`/admin/placement-preparation/materials/${materialId}`);
     return res.data;

@@ -382,6 +382,10 @@ export default function PlacementPrepRolePage() {
                         {material.description || 'Comprehensive technical question banks, interview frameworks, and domain preparation notes.'}
                       </p>
 
+                      {material.difficulty && (
+                        <p className="text-[11px] font-semibold text-slate-600 mb-3">Level: {material.difficulty}</p>
+                      )}
+
                       {/* File Metadata Badges */}
                       <div className="grid grid-cols-2 gap-2 text-[11px] font-medium text-slate-500 pt-3.5 border-t border-slate-100">
                         <span className="inline-flex items-center gap-1.5 text-slate-600">
