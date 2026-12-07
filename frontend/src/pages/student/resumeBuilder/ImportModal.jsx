@@ -111,7 +111,9 @@ export default function ImportModal({ isOpen, onClose, resume, onApply }) {
             </Check>
             <Check checked={choices.summary} onChange={set('summary')} disabled={!data.summary}>
               <span className="font-medium">Summary from your bio</span>
-              {resume.summary.trim() ? (
+              {!data.summary ? (
+                <span className="block text-xs text-slate-500">Your profile has no bio yet.</span>
+              ) : resume.summary.trim() ? (
                 <span className="block text-xs text-slate-500">Skipped because your summary is not empty.</span>
               ) : null}
             </Check>
