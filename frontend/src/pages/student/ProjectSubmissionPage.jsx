@@ -47,7 +47,10 @@ import {
   hasProjectSource,
   isProjectDetailsValid,
   submissionBlocker,
+  uploadPercent,
+  zipLimitBytes,
 } from '@/utils/projectSubmission';
+import usePlatformSettings from '@/hooks/usePlatformSettings';
 import { PROJECT_CATEGORIES } from '@/constants/projectCategories';
 
 
@@ -155,6 +158,8 @@ export default function ProjectSubmissionPage() {
   const [previewTab, setPreviewTab] = useState('summary');
   const [previewScreenshotModal, setPreviewScreenshotModal] = useState(null);
   const [isUploadingZip, setIsUploadingZip] = useState(false);
+  const [zipProgress, setZipProgress] = useState(null);
+  const platformSettings = usePlatformSettings();
   const [zipUploadError, setZipUploadError] = useState(null);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [isUploadingScreenshots, setIsUploadingScreenshots] = useState(false);
@@ -379,10 +384,10 @@ export default function ProjectSubmissionPage() {
       return;
     }
 
-    // 2. Client-side size check (50 MB limit)
-    const maxBytes = 50 * 1024 * 1024;
+    // 2. Client-side size check against the admin limit (50 MB hard cap)
+    const maxBytes = zipLimitBytes(platformSettings);
     if (file.size > maxBytes) {
-      setZipUploadError('File exceeds the 50 MB platform upload limit.');
+      setZipUploadError(`File is larger than the ${Math.round(maxBytes / (1024 * 1024))} MB upload limit.`);
       return;
     }
 
@@ -410,12 +415,14 @@ export default function ProjectSubmissionPage() {
 
     // 4. Secure upload to backend
     setIsUploadingZip(true);
+    setZipProgress(0);
+    const onProgress = (event) => setZipProgress(uploadPercent(event));
     try {
       let result;
       if (isEditMode && slug) {
-        result = await projectService.uploadProjectZip(slug, file);
+        result = await projectService.uploadProjectZip(slug, file, onProgress);
       } else {
-        result = await projectService.uploadStandaloneZip(file);
+        result = await projectService.uploadStandaloneZip(file, onProgress);
       }
 
       setFormData((prev) => ({
@@ -432,6 +439,7 @@ export default function ProjectSubmissionPage() {
       setZipUploadError(detail);
     } finally {
       setIsUploadingZip(false);
+      setZipProgress(null);
       e.target.value = '';
     }
   };
@@ -1605,11 +1613,25 @@ export default function ProjectSubmissionPage() {
                         <div className="py-2 space-y-2">
                           <Spinner size="md" className="mx-auto text-brand-primary" />
                           <p className="text-xs font-semibold text-brand-primary">
-                            Scanning & Uploading ZIP Package...
+                            {zipProgress !== null && zipProgress < 100
+                              ? `Uploading ZIP: ${zipProgress}%`
+                              : 'Checking the ZIP...'}
                           </p>
-                          <p className="text-[11px] text-slate-500">
-                            Validating PK\x03\x04 signature, scanning for uncompressed ratio & security policies.
-                          </p>
+                          {zipProgress !== null && (
+                            <div
+                              role="progressbar"
+                              aria-label="ZIP upload progress"
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              aria-valuenow={zipProgress}
+                              className="mx-auto h-1.5 w-48 overflow-hidden rounded-full bg-slate-100"
+                            >
+                              <div
+                                className="h-full rounded-full bg-brand-primary transition-[width] duration-200"
+                                style={{ width: `${zipProgress}%` }}
+                              />
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <>

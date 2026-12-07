@@ -75,3 +75,25 @@ test('validateFeatureInput prevents empty and duplicate features', async () => {
   assert.equal(result.feature, 'OAuth2 social login');
   assert.equal(result.error, null);
 });
+
+test('uploadPercent turns progress events into a whole percentage', async () => {
+  const { uploadPercent, zipLimitBytes } = await import('../src/utils/projectSubmission.js');
+  assert.equal(uploadPercent({ loaded: 0, total: 200 }), 0);
+  assert.equal(uploadPercent({ loaded: 50, total: 200 }), 25);
+  assert.equal(uploadPercent({ loaded: 199, total: 200 }), 99);
+  assert.equal(uploadPercent({ loaded: 300, total: 200 }), 100);
+  assert.equal(uploadPercent({ loaded: 10 }), null);
+  assert.equal(uploadPercent(null), null);
+  assert.equal(zipLimitBytes({ upload_limits: { project_zip_mb: 20 } }), 20 * 1024 * 1024);
+  assert.equal(zipLimitBytes({}), 50 * 1024 * 1024);
+  assert.equal(zipLimitBytes({ upload_limits: { project_zip_mb: 80 } }), 50 * 1024 * 1024);
+});
+
+test('submission page shows ZIP upload progress and the admin ZIP limit', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../src/pages/student/ProjectSubmissionPage.jsx', import.meta.url), 'utf8');
+  const service = readFileSync(new URL('../src/services/projectService.js', import.meta.url), 'utf8');
+  assert.match(service, /onUploadProgress/);
+  assert.match(page, /role="progressbar"/);
+  assert.match(page, /zipLimitBytes\(/);
+});

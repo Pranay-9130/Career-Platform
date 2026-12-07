@@ -125,11 +125,12 @@ export const projectService = {
    * Enforces 50MB limit and binary PK\x03\x04 signature check on server.
    * @param {File} file
    */
-  async uploadStandaloneZip(file) {
+  async uploadStandaloneZip(file, onUploadProgress) {
     const formData = new FormData();
     formData.append('file', file);
     const response = await api.post('/projects/upload-zip', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
     });
     return response.data;
   },
@@ -149,11 +150,12 @@ export const projectService = {
    * @param {string} idOrSlug
    * @param {File} file
    */
-  async uploadProjectZip(idOrSlug, file) {
+  async uploadProjectZip(idOrSlug, file, onUploadProgress) {
     const formData = new FormData();
     formData.append('file', file);
     const response = await api.post(`/projects/${idOrSlug}/upload-zip`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
     });
     return response.data;
   },

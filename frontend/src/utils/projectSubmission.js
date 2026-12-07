@@ -49,3 +49,18 @@ export const submissionBlocker = (formData) => {
   if (!formData?.ownership_confirmed) return 'Confirm that you own this project or have permission to share it.';
   return null;
 };
+
+const HARD_ZIP_MB = 50;
+
+// Largest ZIP the admin allows, never above the 50 MB hard cap.
+export const zipLimitBytes = (settings) => {
+  const mb = Number(settings?.upload_limits?.project_zip_mb);
+  const capped = Number.isFinite(mb) && mb > 0 ? Math.min(mb, HARD_ZIP_MB) : HARD_ZIP_MB;
+  return capped * 1024 * 1024;
+};
+
+// Whole upload percentage from an axios progress event, or null when the size is unknown.
+export const uploadPercent = (event) => {
+  if (!event || !event.total) return null;
+  return Math.min(100, Math.floor((event.loaded / event.total) * 100));
+};
