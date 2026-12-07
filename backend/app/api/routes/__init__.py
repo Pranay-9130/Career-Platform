@@ -26,6 +26,7 @@ from app.api.routes.announcements import (
 
 from app.api.routes.project_reports import admin_router as admin_project_reports_router
 from app.api.routes.admin_metrics import router as admin_metrics_router
+from app.api.routes.admin_users import router as admin_users_router
 from app.api.routes.project_reports import router as project_reports_router
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health_router)
@@ -36,6 +37,7 @@ api_router.include_router(users_router)
 api_router.include_router(project_reports_router)
 api_router.include_router(admin_project_reports_router)
 api_router.include_router(admin_metrics_router)
+api_router.include_router(admin_users_router)
 api_router.include_router(projects_router)
 api_router.include_router(admin_tools_router)
 api_router.include_router(admin_router)
