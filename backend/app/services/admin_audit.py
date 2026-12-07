@@ -17,6 +17,7 @@ WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 ACTION_LABELS = {
     "POST /api/admin/projects/{identifier}/moderate": "Moderated a project",
+    "POST /api/admin/project-reports/{report_id}/resolve": "Closed a project report",
     "DELETE /api/admin/projects/{identifier}": "Deleted a project",
     "POST /api/admin/projects/clear-all": "Cleared all projects",
     "POST /api/admin/jobs": "Posted a job",
