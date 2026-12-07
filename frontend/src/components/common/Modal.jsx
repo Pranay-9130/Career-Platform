@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export default function Modal({
@@ -74,7 +75,8 @@ export default function Modal({
     xl: 'max-w-4xl',
   };
 
-  return (
+  // Render into <body> so a parent with its own stacking context cannot cover the dialog.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -135,6 +137,7 @@ export default function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
