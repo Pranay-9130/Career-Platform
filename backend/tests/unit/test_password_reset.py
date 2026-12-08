@@ -313,3 +313,53 @@ async def test_otp_expiration(client, db_session):
     )
     assert resp.status_code == 400
     assert "expired" in resp.json()["detail"].lower()
+
+
+@pytest.mark.asyncio
+async def test_reset_code_is_stored_as_keyed_hash(client, db_session):
+    """A leaked database row must not reveal the 6-digit code by a plain SHA-256 lookup."""
+    import hashlib
+    from app.utils.otp import hash_otp
+
+    EmailService.clear_dev_otps()
+    email = "keyed_hash@university.edu"
+    await client.post(
+        "/api/auth/register",
+        json={"email": email, "password": "Password123!", "full_name": "Keyed Hash"},
+    )
+    await client.post("/api/auth/forgot-password", json={"email": email})
+    otp_code = EmailService.get_last_dev_otp(email)
+
+    otp_rec = (
+        await db_session.execute(select(PasswordResetOTP).where(PasswordResetOTP.email == email))
+    ).scalar_one()
+    assert otp_rec.otp_hash == hash_otp(otp_code)
+    assert otp_rec.otp_hash != hashlib.sha256(otp_code.encode()).hexdigest()
+
+    resp = await client.post("/api/auth/verify-reset-otp", json={"email": email, "otp": otp_code})
+    assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_code_issued_before_keyed_hash_still_verifies(client, db_session):
+    """Codes already in flight when the hash changed keep working until they expire."""
+    import hashlib
+
+    EmailService.clear_dev_otps()
+    email = "legacy_hash@university.edu"
+    await client.post(
+        "/api/auth/register",
+        json={"email": email, "password": "Password123!", "full_name": "Legacy Hash"},
+    )
+    await client.post("/api/auth/forgot-password", json={"email": email})
+
+    otp_rec = (
+        await db_session.execute(select(PasswordResetOTP).where(PasswordResetOTP.email == email))
+    ).scalar_one()
+    otp_rec.otp_hash = hashlib.sha256(b"482913").hexdigest()
+    await db_session.commit()
+
+    wrong = await client.post("/api/auth/verify-reset-otp", json={"email": email, "otp": "482914"})
+    assert wrong.status_code == 400
+    right = await client.post("/api/auth/verify-reset-otp", json={"email": email, "otp": "482913"})
+    assert right.status_code == 200

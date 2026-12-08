@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import hmac
 import json
 import logging
 import secrets
@@ -28,6 +29,7 @@ from app.core.security import (
 )
 from app.models.user import User, UserRole
 from app.models.password_reset import PasswordResetToken, PasswordResetOTP
+from app.utils.otp import generate_secure_otp, hash_otp, verify_otp_hash
 from app.models.auth_session import AuthSession
 from app.schemas.user import UserRead, UserCreate, UserLogin, GoogleLoginRequest, AuthResponse
 from app.schemas.otp import (
@@ -64,6 +66,18 @@ from app.core.rate_limiter import (
     account_failure_limiter,
     client_ip,
 )
+
+def _otp_matches(plain_otp: str, stored_hash: str) -> bool:
+    """Check a reset code against its keyed hash in constant time.
+
+    Codes issued before the switch to HMAC were stored as plain SHA-256; they
+    expire within minutes, so the fallback only covers codes already in flight.
+    """
+    if verify_otp_hash(plain_otp, stored_hash):
+        return True
+    legacy = hashlib.sha256(plain_otp.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy, stored_hash)
+
 
 router = APIRouter(prefix="/auth", tags=["Authentication & Accounts"])
 REFRESH_COOKIE_NAME = "career_platform_refresh"
@@ -865,8 +879,8 @@ async def forgot_password(
             prev.invalidated_at = now_utc
 
         # 3. Generate cryptographically secure random 6-digit OTP
-        raw_otp = f"{secrets.randbelow(900000) + 100000:06d}"
-        otp_hash = hashlib.sha256(raw_otp.encode("utf-8")).hexdigest()
+        raw_otp = generate_secure_otp()
+        otp_hash = hash_otp(raw_otp)
         otp_expires_at = now_utc + timedelta(minutes=settings.OTP_EXPIRE_MINUTES)
 
         otp_record = PasswordResetOTP(
@@ -978,8 +992,7 @@ async def verify_reset_otp(
         )
 
     # Verify OTP hash
-    provided_hash = hashlib.sha256(req.otp.encode("utf-8")).hexdigest()
-    if provided_hash != otp_record.otp_hash:
+    if not _otp_matches(req.otp, otp_record.otp_hash):
         # Increment in SQL so parallel guesses cannot overwrite each other's count.
         new_count = (await db.execute(
             update(PasswordResetOTP)
