@@ -106,7 +106,7 @@ export default function AdminLayout() {
       </a>
 
       {/* Desktop Persistent Admin Sidebar */}
-      <aside className="hidden lg:flex w-64 border-r border-brand-border bg-white flex-col shrink-0">
+      <aside className="hidden lg:flex w-64 border-r border-brand-border bg-white flex-col shrink-0 sticky top-0 h-screen">
         <div className="h-16 flex items-center px-6 border-b border-brand-border">
           <Link
             to="/admin/dashboard"

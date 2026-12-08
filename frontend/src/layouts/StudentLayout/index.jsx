@@ -263,7 +263,7 @@ export default function StudentLayout() {
       </a>
 
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:flex w-64 border-r border-brand-border bg-white flex-col shrink-0">
+      <aside className="hidden lg:flex w-64 border-r border-brand-border bg-white flex-col shrink-0 sticky top-0 h-screen">
         {/* Brand Header */}
         <div className="h-16 flex items-center px-4 border-b border-brand-border justify-between">
           <Link
