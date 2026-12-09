@@ -16,7 +16,7 @@ export default function Alert({
       Icon: Info,
     },
     success: {
-      container: 'bg-green-50 border-green-200 text-slate-800',
+      container: 'bg-emerald-50 border-emerald-200 text-slate-800',
       iconColor: 'text-brand-success',
       Icon: CheckCircle2,
     },
@@ -55,7 +55,7 @@ export default function Alert({
           type="button"
           onClick={onClose}
           aria-label="Dismiss alert"
-          className="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors"
+          className="text-slate-500 hover:text-slate-600 p-1 rounded-lg transition-colors"
         >
           <X className="w-4 h-4" />
         </button>

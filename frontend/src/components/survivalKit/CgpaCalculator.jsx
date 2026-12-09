@@ -206,7 +206,7 @@ export default function CgpaCalculator() {
                         <button
                           type="button"
                           onClick={() => handleRemoveCourse(course.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg transition-colors"
                           title="Remove course"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -372,7 +372,7 @@ export default function CgpaCalculator() {
           <div className="lg:col-span-6 space-y-4">
             <Card
               className={`p-6 border ${
-                isTargetAchievable ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'
+                isTargetAchievable ? 'border-emerald-200 bg-emerald-50/40' : 'border-red-200 bg-red-50/40'
               } shadow-card space-y-5`}
             >
               <div className="flex items-center justify-between">
@@ -385,7 +385,7 @@ export default function CgpaCalculator() {
               <div>
                 <span
                   className={`text-4xl sm:text-5xl font-extrabold font-display ${
-                    isTargetAchievable ? 'text-emerald-700' : 'text-rose-700'
+                    isTargetAchievable ? 'text-emerald-700' : 'text-red-700'
                   }`}
                 >
                   {isTargetAchievable ? requiredSgpa.toFixed(2) : '> 10.0'}
@@ -405,8 +405,8 @@ export default function CgpaCalculator() {
                     </span>
                   </div>
                 ) : (
-                  <div className="flex items-start gap-2.5 text-rose-800">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                  <div className="flex items-start gap-2.5 text-red-800">
+                    <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
                     <span>
                       Reaching {tgtGpa} CGPA is mathematically not possible within the remaining {remainingSems} semesters, as it exceeds the 10.0 cap. Maximum achievable CGPA is{' '}
                       <strong>{(((curGpa * compSems) + (10 * remainingSems)) / totSems).toFixed(2)}</strong>.

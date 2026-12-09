@@ -427,7 +427,7 @@ export default function DashboardPage() {
                 <span className="text-3xl font-bold font-display text-slate-900">
                   {data?.stats?.ats_score !== null && data?.stats?.ats_score !== undefined ? `${data.stats.ats_score}` : '-'}
                 </span>
-                {hasAtsScore ? <span className="text-xs text-slate-400">/ 100</span> : null}
+                {hasAtsScore ? <span className="text-xs text-slate-500">/ 100</span> : null}
                 <Badge variant={hasAtsScore ? 'approved' : 'neutral'} size="sm" className="ml-auto">
                   {hasAtsScore ? 'Analyzed' : 'Scan Needed'}
                 </Badge>

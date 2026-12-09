@@ -338,7 +338,7 @@ export default function TemplatesPage() {
               <div className="pt-2">
                 <Link
                   to="/admin/templates"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-blue-600 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-primary hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   Go to Admin Portal to Add Templates
@@ -480,7 +480,7 @@ export default function TemplatesPage() {
                     <button
                       type="button"
                       onClick={() => setPreviewTemplate(tpl)}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-blue-600 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-colors"
                     >
                       <Eye className="w-4 h-4" />
                       <span>ViewFull</span>
@@ -559,7 +559,7 @@ export default function TemplatesPage() {
                     type="button"
                     onClick={() => handleDownloadTemplate(previewTemplate)}
                     disabled={downloadingId === previewTemplate.id}
-                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-primary hover:bg-blue-600 text-white text-xs font-bold transition-colors shadow-xs"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-primary hover:bg-blue-700 text-white text-xs font-bold transition-colors shadow-xs"
                   >
                     <Download className={`w-3.5 h-3.5 ${downloadingId === previewTemplate.id ? 'animate-bounce' : ''}`} />
                     <span>Download</span>
@@ -571,7 +571,7 @@ export default function TemplatesPage() {
                       setPreviewTemplate(null);
                       setIsFullscreenModal(false);
                     }}
-                    className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+                    className="p-2 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-200 transition-colors"
                     aria-label="Close Preview"
                   >
                     <X className="w-5 h-5" />
@@ -633,7 +633,7 @@ export default function TemplatesPage() {
                     type="button"
                     onClick={() => handleDownloadTemplate(previewTemplate)}
                     disabled={downloadingId === previewTemplate.id}
-                    className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-brand-primary hover:bg-blue-600 shadow-xs transition-colors inline-flex items-center gap-1.5"
+                    className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-brand-primary hover:bg-blue-700 shadow-xs transition-colors inline-flex items-center gap-1.5"
                   >
                     <Download
                       className={`w-3.5 h-3.5 ${

@@ -249,13 +249,13 @@ export default function MyProjectsPage() {
             placeholder="Search my projects..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-brand-border bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-brand-primary transition-all placeholder:text-slate-400"
+            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-brand-border bg-slate-50 focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-brand-primary transition-all placeholder:text-slate-500"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+              className="absolute right-2.5 top-2.5 text-slate-500 hover:text-slate-600"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -372,7 +372,7 @@ export default function MyProjectsPage() {
                         </span>
                       ))}
                       {project.tech_stack.length > 3 && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-400">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-500">
                           +{project.tech_stack.length - 3}
                         </span>
                       )}
@@ -394,7 +394,7 @@ export default function MyProjectsPage() {
                       {project.stars_count || 0}
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-slate-500">
                     {new Date(project.created_at).toLocaleDateString([], {
                       month: 'short',
                       day: 'numeric',
@@ -436,7 +436,7 @@ export default function MyProjectsPage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => setProjectToDelete(project)}
-                    className="w-full text-xs py-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                    className="w-full text-xs py-1.5 text-slate-500 hover:text-red-700 hover:bg-red-50"
                     leftIcon={Trash2}
                   >
                     Delete

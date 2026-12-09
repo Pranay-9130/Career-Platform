@@ -123,13 +123,13 @@ export default function DownloadAppPage() {
       title: 'Verified Job & Internship Alerts',
       desc: 'Browse engineering opportunities filtered by your graduation batch, degree qualifications, and preferred work mode.',
       icon: Briefcase,
-      color: 'bg-amber-50 text-amber-600 border-amber-100',
+      color: 'bg-amber-50 text-amber-700 border-amber-100',
     },
     {
       title: 'Real-time Applications Tracker',
       desc: 'Track the status of all your internship and job applications from initial submission to interview invitations.',
       icon: Layers,
-      color: 'bg-rose-50 text-rose-600 border-rose-100',
+      color: 'bg-red-50 text-red-700 border-red-100',
     },
   ];
 
@@ -205,7 +205,7 @@ export default function DownloadAppPage() {
                         ? 'bg-blue-400 text-white cursor-wait'
                         : downloadState === 'started'
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20'
-                        : 'bg-brand-primary hover:bg-blue-600 text-white shadow-brand-primary/20 hover:shadow-lg'
+                        : 'bg-brand-primary hover:bg-blue-700 text-white shadow-brand-primary/20 hover:shadow-lg'
                     }`}
                   >
                     {downloadState === 'initiating' ? (
@@ -279,19 +279,19 @@ export default function DownloadAppPage() {
 
                 {/* Error Fallback Banner */}
                 {downloadState === 'error' && (
-                  <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-left space-y-2">
+                  <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-left space-y-2">
                     <div className="flex items-start gap-2.5">
-                      <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                      <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-rose-900">Download Initiation Failed</p>
-                        <p className="text-[11px] text-rose-700">{downloadError || 'Please try the direct link below.'}</p>
+                        <p className="text-xs font-bold text-red-900">Download Initiation Failed</p>
+                        <p className="text-[11px] text-red-700">{downloadError || 'Please try the direct link below.'}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3 pt-1 text-xs">
                       <button
                         type="button"
                         onClick={handleDownload}
-                        className="inline-flex items-center gap-1.5 text-rose-800 font-bold hover:underline"
+                        className="inline-flex items-center gap-1.5 text-red-800 font-bold hover:underline"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>Try Again</span>
@@ -299,7 +299,7 @@ export default function DownloadAppPage() {
                       <a
                         href={appInfo.download_url}
                         download="AspirePath-v1.0.0.apk"
-                        className="text-rose-800 font-bold hover:underline"
+                        className="text-red-800 font-bold hover:underline"
                       >
                         Download Direct File
                       </a>
@@ -409,7 +409,7 @@ export default function DownloadAppPage() {
                       </div>
                       <span className="font-extrabold text-sm text-slate-900">AspirePath</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-brand-primary">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">
                       Android
                     </span>
                   </div>
@@ -544,7 +544,7 @@ export default function DownloadAppPage() {
               type="button"
               onClick={handleDownload}
               disabled={downloadState === 'initiating'}
-              className="inline-flex items-center gap-2 px-6 py-3.5 bg-brand-primary hover:bg-blue-600 active:scale-95 disabled:bg-blue-300 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition"
+              className="inline-flex items-center gap-2 px-6 py-3.5 bg-brand-primary hover:bg-blue-700 active:scale-95 disabled:bg-blue-300 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md transition"
             >
               {downloadState === 'initiating' ? (
                 <>

@@ -135,7 +135,7 @@ export default function AdminNavbar({ onToggleSidebar }) {
             </div>
             <div className="hidden lg:block text-left text-xs">
               <div className="font-semibold text-slate-800 leading-tight">{displayName}</div>
-              <div className="text-slate-400 text-[10px]">Super Administrator</div>
+              <div className="text-slate-500 text-[10px]">Super Administrator</div>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
           </button>
@@ -171,9 +171,9 @@ export default function AdminNavbar({ onToggleSidebar }) {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors text-left"
                 >
-                  <LogOut className="w-4 h-4 text-rose-500" />
+                  <LogOut className="w-4 h-4 text-red-500" />
                   <span>Sign Out</span>
                 </button>
               </div>

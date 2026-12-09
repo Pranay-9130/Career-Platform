@@ -576,7 +576,7 @@ export default function ResumeBuilderPage() {
                 className="font-bold text-slate-800 text-lg border-b border-transparent hover:border-slate-300 focus:border-brand-primary focus:outline-none px-1 py-0.5 rounded transition-all"
                 placeholder="Resume Title"
               />
-              <span className="text-xs text-slate-400 hidden sm:inline">• Live ATS Editor</span>
+              <span className="text-xs text-slate-500 hidden sm:inline">• Live ATS Editor</span>
             </div>
           </div>
 
@@ -846,7 +846,7 @@ export default function ResumeBuilderPage() {
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
                   <h3 className="text-sm font-bold text-slate-800">Professional Summary</h3>
-                  <span className="text-[11px] text-slate-400">{summary.length} characters</span>
+                  <span className="text-[11px] text-slate-500">{summary.length} characters</span>
                 </div>
                 <p className="text-xs text-slate-500">
                   Highlight your core technical strengths, relevant domain focus, and quantifiable achievements in 2-3
@@ -887,14 +887,14 @@ export default function ResumeBuilderPage() {
                       {skill}
                       <button
                         onClick={() => removeSkill(skill)}
-                        className="text-slate-400 hover:text-red-500 transition-colors"
+                        className="text-slate-500 hover:text-red-500 transition-colors"
                       >
                         ✕
                       </button>
                     </span>
                   ))}
                   {skills.length === 0 && (
-                    <div className="text-xs text-slate-400 italic">No skills added yet.</div>
+                    <div className="text-xs text-slate-500 italic">No skills added yet.</div>
                   )}
                 </div>
 
@@ -939,7 +939,7 @@ export default function ResumeBuilderPage() {
                   <div key={expIdx} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 relative">
                     <button
                       onClick={() => removeExperience(expIdx)}
-                      className="absolute top-3 right-3 text-slate-400 hover:text-red-500 transition-colors"
+                      className="absolute top-3 right-3 text-slate-500 hover:text-red-500 transition-colors"
                       title="Remove Role"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1013,7 +1013,7 @@ export default function ResumeBuilderPage() {
                       </div>
                       {(exp.bullets || []).map((bullet, bIdx) => (
                         <div key={bIdx} className="flex items-center gap-2">
-                          <span className="text-slate-400 text-xs">•</span>
+                          <span className="text-slate-500 text-xs">•</span>
                           <input
                             type="text"
                             value={bullet}
@@ -1023,7 +1023,7 @@ export default function ResumeBuilderPage() {
                           />
                           <button
                             onClick={() => removeExperienceBullet(expIdx, bIdx)}
-                            className="text-slate-400 hover:text-red-500"
+                            className="text-slate-500 hover:text-red-500"
                           >
                             ✕
                           </button>
@@ -1052,7 +1052,7 @@ export default function ResumeBuilderPage() {
                   <div key={pIdx} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 relative">
                     <button
                       onClick={() => removeProject(pIdx)}
-                      className="absolute top-3 right-3 text-slate-400 hover:text-red-500 transition-colors"
+                      className="absolute top-3 right-3 text-slate-500 hover:text-red-500 transition-colors"
                       title="Remove Project"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1104,7 +1104,7 @@ export default function ResumeBuilderPage() {
                       </div>
                       {(proj.bullets || []).map((bullet, bIdx) => (
                         <div key={bIdx} className="flex items-center gap-2">
-                          <span className="text-slate-400 text-xs">•</span>
+                          <span className="text-slate-500 text-xs">•</span>
                           <input
                             type="text"
                             value={bullet}
@@ -1114,7 +1114,7 @@ export default function ResumeBuilderPage() {
                           />
                           <button
                             onClick={() => removeProjectBullet(pIdx, bIdx)}
-                            className="text-slate-400 hover:text-red-500"
+                            className="text-slate-500 hover:text-red-500"
                           >
                             ✕
                           </button>
@@ -1143,7 +1143,7 @@ export default function ResumeBuilderPage() {
                   <div key={eduIdx} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 relative">
                     <button
                       onClick={() => removeEducation(eduIdx)}
-                      className="absolute top-3 right-3 text-slate-400 hover:text-red-500 transition-colors"
+                      className="absolute top-3 right-3 text-slate-500 hover:text-red-500 transition-colors"
                       title="Remove Education"
                     >
                       <Trash2 className="w-4 h-4" />

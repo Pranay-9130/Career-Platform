@@ -260,7 +260,7 @@ export default function PlacementPrepRolePage() {
                       <span>{topic.name}</span>
                       <span
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                          isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                         }`}
                       >
                         {topicCount}
@@ -283,7 +283,7 @@ export default function PlacementPrepRolePage() {
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 hover:text-slate-600 px-1"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500 hover:text-slate-600 px-1"
                   >
                     Clear
                   </button>
@@ -330,7 +330,7 @@ export default function PlacementPrepRolePage() {
                       setSearchQuery('');
                       setSelectedTopicId('ALL');
                     }}
-                    className="px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded-xl hover:bg-blue-600 shadow-xs transition"
+                    className="px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded-xl hover:bg-blue-700 shadow-xs transition"
                   >
                     Show All Role Materials
                   </button>
@@ -369,7 +369,7 @@ export default function PlacementPrepRolePage() {
 
                       {/* Monospace file label */}
                       <div
-                        className="text-[11px] font-mono text-slate-400 mb-3 truncate flex items-center gap-1"
+                        className="text-[11px] font-mono text-slate-500 mb-3 truncate flex items-center gap-1"
                         title={material.file_name}
                       >
                         <FileText className="w-3 h-3 text-slate-400 shrink-0" />
@@ -407,7 +407,7 @@ export default function PlacementPrepRolePage() {
                       <button
                         onClick={() => handleDownload(material)}
                         disabled={downloadingId === material.id}
-                        className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-brand-primary hover:bg-blue-600 active:scale-[0.98] text-white shadow-xs transition-all disabled:opacity-75 disabled:cursor-wait group-hover:bg-blue-600"
+                        className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs sm:text-sm font-bold bg-brand-primary hover:bg-blue-700 active:scale-[0.98] text-white shadow-xs transition-all disabled:opacity-75 disabled:cursor-wait group-hover:bg-blue-700"
                       >
                         {downloadingId === material.id ? (
                           <>

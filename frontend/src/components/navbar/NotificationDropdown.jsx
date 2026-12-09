@@ -142,7 +142,7 @@ export default function NotificationDropdown() {
       case 'WARNING':
         return <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />;
       default:
-        return <Info className="w-4 h-4 text-sky-500 shrink-0" />;
+        return <Info className="w-4 h-4 text-blue-500 shrink-0" />;
     }
   };
 

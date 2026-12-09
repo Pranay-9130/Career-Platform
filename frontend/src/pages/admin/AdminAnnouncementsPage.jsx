@@ -257,7 +257,7 @@ export default function AdminAnnouncementsPage() {
                       {item.status}
                     </span>
 
-                    <span className="text-xs text-slate-400 font-medium">
+                    <span className="text-xs text-slate-500 font-medium">
                       Icon: <strong>{item.icon_or_image || 'Sparkles'}</strong>
                     </span>
 
@@ -271,7 +271,7 @@ export default function AdminAnnouncementsPage() {
                   <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
 
-                  <div className="flex items-center gap-4 text-xs text-slate-400 pt-1">
+                  <div className="flex items-center gap-4 text-xs text-slate-500 pt-1">
                     <span>
                       Explored by <strong>{item.seen_count ?? 0}</strong> students
                     </span>

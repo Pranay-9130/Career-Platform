@@ -137,7 +137,7 @@ export default function PlacementPrepLandingPage() {
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-600 px-2 py-1"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-600 px-2 py-1"
               >
                 Clear
               </button>
@@ -170,7 +170,7 @@ export default function PlacementPrepLandingPage() {
             </p>
             <button
               onClick={() => setSearchQuery('')}
-              className="px-4 py-2 bg-brand-primary text-white text-sm font-semibold rounded-lg hover:bg-blue-600 transition"
+              className="px-4 py-2 bg-brand-primary text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition"
             >
               View All Tracks
             </button>
@@ -181,7 +181,7 @@ export default function PlacementPrepLandingPage() {
               <div className="text-sm font-semibold text-slate-500 uppercase tracking-wider">
                 Available Career Tracks ({filteredRoles.length})
               </div>
-              <div className="text-xs text-slate-400">
+              <div className="text-xs text-slate-500">
                 Updated weekly by industry administrators
               </div>
             </div>
@@ -208,7 +208,7 @@ export default function PlacementPrepLandingPage() {
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${
                             docCount > 0
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
-                              : 'bg-slate-100 text-slate-500 border border-slate-200'
+                              : 'bg-slate-100 text-slate-600 border border-slate-200'
                           }`}
                         >
                           <FileText className="w-3.5 h-3.5" />

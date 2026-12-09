@@ -110,7 +110,7 @@ export default function JobCard({
             type="button"
             onClick={handleSaveToggle}
             aria-label={saved ? 'Remove saved job' : 'Save job'}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-brand-primary hover:bg-brand-veryLight transition-colors"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-brand-primary hover:bg-brand-veryLight transition-colors"
           >
             <Bookmark className={`w-4 h-4 ${saved ? 'fill-brand-primary text-brand-primary' : ''}`} />
           </button>
@@ -143,7 +143,7 @@ export default function JobCard({
               {windowInfo.start.text}
             </span>
           ) : (
-            <span className={`flex items-center gap-1 ${deadlineInfo.isExpired ? 'text-rose-600 font-semibold' : ''}`}>
+            <span className={`flex items-center gap-1 ${deadlineInfo.isExpired ? 'text-red-600 font-semibold' : ''}`}>
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
               {deadlineInfo.text}
             </span>
@@ -161,7 +161,7 @@ export default function JobCard({
             </span>
           ))}
           {displaySkills.length > 4 && (
-            <span className="text-[11px] text-slate-400 self-center">
+            <span className="text-[11px] text-slate-500 self-center">
               +{displaySkills.length - 4} more
             </span>
           )}
@@ -177,32 +177,32 @@ export default function JobCard({
             <div className="space-y-0.5 text-slate-600 pl-5">
               {displayBatches.length > 0 && (
                 <div className="truncate">
-                  <span className="text-slate-400">Eligible Batches: </span>
+                  <span className="text-slate-500">Eligible Batches: </span>
                   <span className="font-medium text-slate-800">{displayBatches.join(', ')}</span>
                 </div>
               )}
               {displayCandidateType && (
                 <div className="truncate">
-                  <span className="text-slate-400">Candidate Type: </span>
+                  <span className="text-slate-500">Candidate Type: </span>
                   <span className="font-medium text-slate-800">{displayCandidateType}</span>
                 </div>
               )}
               {displayExperience && (
                 <div className="truncate">
-                  <span className="text-slate-400">Experience: </span>
+                  <span className="text-slate-500">Experience: </span>
                   <span className="font-medium text-slate-800">{displayExperience}</span>
                 </div>
               )}
               {displayQualifications.length > 0 && (
                 <div className="truncate">
-                  <span className="text-slate-400">Qualifications: </span>
+                  <span className="text-slate-500">Qualifications: </span>
                   <span className="font-medium text-slate-800">{displayQualifications.join(', ')}</span>
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="mb-4 px-2.5 py-1 rounded-md bg-slate-50/50 border border-dashed border-slate-200 text-[10px] text-slate-400 flex items-center gap-1.5">
+          <div className="mb-4 px-2.5 py-1 rounded-md bg-slate-50/50 border border-dashed border-slate-200 text-[10px] text-slate-500 flex items-center gap-1.5">
             <GraduationCap className="w-3 h-3 text-slate-400 shrink-0" />
             <span>Eligibility: Not Specified</span>
           </div>

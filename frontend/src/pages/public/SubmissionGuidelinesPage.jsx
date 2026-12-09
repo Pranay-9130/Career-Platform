@@ -150,22 +150,22 @@ export default function SubmissionGuidelinesPage() {
           {/* Quick Stats Pills */}
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
             <div className="bg-white border border-brand-border rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase text-slate-400">Max Archive Size</span>
+              <span className="text-[11px] font-bold uppercase text-slate-500">Max Archive Size</span>
               <p className="font-display font-bold text-lg text-brand-text mt-0.5">50 MB</p>
               <span className="text-[11px] text-brand-muted">ZIP format only</span>
             </div>
             <div className="bg-white border border-brand-border rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase text-slate-400">Magic Number</span>
+              <span className="text-[11px] font-bold uppercase text-slate-500">Magic Number</span>
               <p className="font-display font-bold text-lg text-brand-primary mt-0.5 font-mono">PK\x03\x04</p>
               <span className="text-[11px] text-brand-muted">Binary verified</span>
             </div>
             <div className="bg-white border border-brand-border rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase text-slate-400">Secrets Policy</span>
+              <span className="text-[11px] font-bold uppercase text-slate-500">Secrets Policy</span>
               <p className="font-display font-bold text-lg text-emerald-600 mt-0.5">Zero .env</p>
               <span className="text-[11px] text-brand-muted">Automated scan</span>
             </div>
             <div className="bg-white border border-brand-border rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase text-slate-400">Moderation</span>
+              <span className="text-[11px] font-bold uppercase text-slate-500">Moderation</span>
               <p className="font-display font-bold text-lg text-brand-text mt-0.5">Peer Review</p>
               <span className="text-[11px] text-brand-muted">24-48 hr review</span>
             </div>
@@ -391,7 +391,7 @@ export default function SubmissionGuidelinesPage() {
                     className="w-full flex items-center justify-between text-left text-sm font-semibold text-brand-text hover:text-brand-primary transition-colors py-1"
                   >
                     <span>{faq.question}</span>
-                    <span className="text-slate-400 shrink-0 ml-4">
+                    <span className="text-slate-500 shrink-0 ml-4">
                       {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </span>
                   </button>

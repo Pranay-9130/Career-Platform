@@ -112,7 +112,7 @@ function Bullets({ section, index, item, onChange, resume }) {
         {bullets.map((b, bi) => (
           // eslint-disable-next-line react/no-array-index-key
           <li key={bi} className="flex items-start gap-1">
-            <span aria-hidden="true" className="pt-2.5 pr-1 text-slate-400">•</span>
+            <span aria-hidden="true" className="pt-2.5 pr-1 text-slate-500">•</span>
             <Textarea
               rows={2}
               value={b}

@@ -114,7 +114,7 @@ export default function WhatsNewDashboardWidget({
 
                   <div>
                     {isExplored ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                         Explored
                       </span>
@@ -150,7 +150,7 @@ export default function WhatsNewDashboardWidget({
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 ) : (
-                  <span className="text-xs text-slate-400 font-medium">Platform Upgrade</span>
+                  <span className="text-xs text-slate-500 font-medium">Platform Upgrade</span>
                 )}
               </div>
             </div>

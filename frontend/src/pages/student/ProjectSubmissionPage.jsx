@@ -862,7 +862,7 @@ export default function ProjectSubmissionPage() {
                     onChange={(e) => updateField('title', e.target.value)}
                     required
                   />
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-slate-500 mt-1">
                     Slug will be generated automatically: <code className="text-brand-primary font-mono font-semibold">/projects/{formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'your-title'}</code>
                   </p>
                 </div>
@@ -1027,7 +1027,7 @@ export default function ProjectSubmissionPage() {
                           className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800"
                         >
                           <div className="flex items-center gap-2 min-w-0 pr-2">
-                            <span className="w-5 h-5 rounded-full bg-blue-100 text-brand-primary flex items-center justify-center font-bold text-[10px] shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px] shrink-0">
                               {idx + 1}
                             </span>
                             <span className="break-words">{feat}</span>
@@ -1035,7 +1035,7 @@ export default function ProjectSubmissionPage() {
                           <button
                             type="button"
                             onClick={() => handleRemoveFeature(idx)}
-                            className="text-slate-400 hover:text-red-600 transition-colors p-1 shrink-0"
+                            className="text-slate-500 hover:text-red-600 transition-colors p-1 shrink-0"
                             title="Remove feature"
                             aria-label={`Remove feature: ${feat}`}
                           >
@@ -1116,7 +1116,7 @@ export default function ProjectSubmissionPage() {
 
                   {/* Active Selected Tags */}
                   <div className="mt-3">
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">
                       Selected Stack ({formData.tech_stack.length}):
                     </span>
                     {formData.tech_stack.length > 0 ? (
@@ -1138,7 +1138,7 @@ export default function ProjectSubmissionPage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center gap-2">
+                      <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center gap-2">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         Please select or add at least 1 technology tag.
                       </p>
@@ -1204,7 +1204,7 @@ export default function ProjectSubmissionPage() {
                         <Check className="w-3.5 h-3.5 stroke-[2.5]" /> Cover Image Selected
                       </span>
                     ) : (
-                      <span className="text-[11px] font-semibold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
+                      <span className="text-[11px] font-semibold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-200">
                         Required to advance
                       </span>
                     )}
@@ -1372,7 +1372,7 @@ export default function ProjectSubmissionPage() {
                         ? 'Uploading screenshots to platform...'
                         : 'Click to select or drag screenshots (no five-image limit)'}
                     </div>
-                    <p className="text-[11px] text-slate-400 max-w-sm">
+                    <p className="text-[11px] text-slate-500 max-w-sm">
                       PNG, JPEG, WebP, or GIF up to 5 MB each. Upload at least {MINIMUM_PROJECT_SCREENSHOTS} screenshots to submit; you can select multiple files at once.
                     </p>
                   </label>
@@ -1414,7 +1414,7 @@ export default function ProjectSubmissionPage() {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveScreenshot(idx)}
-                                className="text-slate-400 hover:text-red-600 transition-colors p-1"
+                                className="text-slate-500 hover:text-red-600 transition-colors p-1"
                                 title="Remove screenshot"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1539,7 +1539,7 @@ export default function ProjectSubmissionPage() {
                         <h4 className="font-display font-bold text-xs text-slate-800">
                           Live Production Demo URL
                         </h4>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-500">
                           Vercel, Netlify, Render, Streamlit, Hugging Face, or hosted cloud deployment
                         </p>
                       </div>
@@ -1550,7 +1550,7 @@ export default function ProjectSubmissionPage() {
                         <Check className="w-3.5 h-3.5 stroke-[2.5]" /> Live Demo Connected
                       </span>
                     ) : (
-                      <span className="text-[10px] font-medium text-slate-400 self-start sm:self-auto">
+                      <span className="text-[10px] font-medium text-slate-500 self-start sm:self-auto">
                         Optional (if GitHub or ZIP provided)
                       </span>
                     )}
@@ -1589,7 +1589,7 @@ export default function ProjectSubmissionPage() {
                         <h4 className="font-display font-bold text-xs text-slate-800">
                           GitHub / Git Repository URL
                         </h4>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-500">
                           Public repository for code reviews, star ranking, and commit history
                         </p>
                       </div>
@@ -1600,7 +1600,7 @@ export default function ProjectSubmissionPage() {
                         <Check className="w-3.5 h-3.5 stroke-[2.5]" /> Repo Linked
                       </span>
                     ) : (
-                      <span className="text-[10px] font-medium text-slate-400 self-start sm:self-auto">
+                      <span className="text-[10px] font-medium text-slate-500 self-start sm:self-auto">
                         Optional (if Live Demo or ZIP provided)
                       </span>
                     )}
@@ -1639,7 +1639,7 @@ export default function ProjectSubmissionPage() {
                         <h4 className="font-display font-bold text-xs text-slate-800">
                           Project Source Archive (ZIP)
                         </h4>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-500">
                           Directly upload complete source code package (max 50 MB, automated security scan)
                         </p>
                       </div>
@@ -1651,11 +1651,11 @@ export default function ProjectSubmissionPage() {
                           <Check className="w-3.5 h-3.5 stroke-[2.5]" /> ZIP Attached
                         </span>
                       ) : (
-                        <span className="text-[10px] font-medium text-slate-400">
+                        <span className="text-[10px] font-medium text-slate-500">
                           Optional (if Live Demo or GitHub provided)
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-400 font-mono">Max 50 MB</span>
+                      <span className="text-[10px] text-slate-500 font-mono">Max 50 MB</span>
                     </div>
                   </div>
 
@@ -1694,7 +1694,7 @@ export default function ProjectSubmissionPage() {
                           <p className="text-xs font-semibold text-brand-primary">
                             Scanning & Uploading ZIP Package...
                           </p>
-                          <p className="text-[11px] text-slate-400">
+                          <p className="text-[11px] text-slate-500">
                             Validating PK\x03\x04 signature, scanning for uncompressed ratio & security policies.
                           </p>
                         </div>
@@ -1752,19 +1752,19 @@ export default function ProjectSubmissionPage() {
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-4 space-y-3 shadow-2xs hover:border-brand-primary/40 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shadow-xs">
+                      <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shadow-xs">
                         <Video className="w-4 h-4" />
                       </div>
                       <div>
                         <h4 className="font-display font-bold text-xs text-slate-800">
                           Walkthrough Video Demo (Optional Bonus)
                         </h4>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-500">
                           YouTube, Loom, or Google Drive screen demonstration walkthrough
                         </p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-medium text-slate-400 self-start sm:self-auto">
+                    <span className="text-[10px] font-medium text-slate-500 self-start sm:self-auto">
                       Optional
                     </span>
                   </div>
@@ -1782,7 +1782,7 @@ export default function ProjectSubmissionPage() {
                         href={formData.video_demo_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 flex items-center gap-1 shrink-0 transition-colors"
+                        className="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 flex items-center gap-1 shrink-0 transition-colors"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Open Video</span>
@@ -1867,7 +1867,7 @@ export default function ProjectSubmissionPage() {
                         <button
                           type="button"
                           onClick={() => handleRemoveContributor(idx)}
-                          className="text-slate-400 hover:text-red-600 transition-colors"
+                          className="text-slate-500 hover:text-red-600 transition-colors"
                           title="Remove contributor"
                         >
                           ×
@@ -1945,7 +1945,7 @@ export default function ProjectSubmissionPage() {
                     </p>
 
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
                         Tech Stack:
                       </span>
                       <div className="flex flex-wrap gap-1">
@@ -1962,19 +1962,19 @@ export default function ProjectSubmissionPage() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                       <div className="bg-white border border-slate-200 rounded-xl p-2">
-                        <span className="text-[10px] text-slate-400 block">Features</span>
+                        <span className="text-[10px] text-slate-500 block">Features</span>
                         <strong className="text-slate-800">{formData.features.length}</strong>
                       </div>
                       <div className="bg-white border border-slate-200 rounded-xl p-2">
-                        <span className="text-[10px] text-slate-400 block">Screenshots</span>
+                        <span className="text-[10px] text-slate-500 block">Screenshots</span>
                         <strong className="text-slate-800">{formData.screenshots.length}</strong>
                       </div>
                       <div className="bg-white border border-slate-200 rounded-xl p-2">
-                        <span className="text-[10px] text-slate-400 block">Contributors</span>
+                        <span className="text-[10px] text-slate-500 block">Contributors</span>
                         <strong className="text-slate-800">{formData.contributors.length}</strong>
                       </div>
                       <div className="bg-white border border-slate-200 rounded-xl p-2">
-                        <span className="text-[10px] text-slate-400 block">Source Attached</span>
+                        <span className="text-[10px] text-slate-500 block">Source Attached</span>
                         <strong className="text-slate-800">
                           {formData.zip_filename || formData.github_url ? 'Yes' : 'No'}
                         </strong>
@@ -2069,12 +2069,12 @@ export default function ProjectSubmissionPage() {
                 <span className="font-display font-bold text-sm text-brand-text">
                   Live Public Page Preview
                 </span>
-                <span className="text-xs text-slate-400">• Read-Only Simulation</span>
+                <span className="text-xs text-slate-500">• Read-Only Simulation</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowLivePreviewModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                className="p-1.5 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors"
                 aria-label="Close preview"
               >
                 <X className="w-5 h-5" />
@@ -2117,7 +2117,7 @@ export default function ProjectSubmissionPage() {
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-primary text-white">
                         {formData.domain}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-brand-primary">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
                         {formData.difficulty}
                       </span>
                       <span className="text-xs text-slate-500 font-medium">
@@ -2226,7 +2226,7 @@ export default function ProjectSubmissionPage() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400 italic">No features listed yet.</p>
+                  <p className="text-xs text-slate-500 italic">No features listed yet.</p>
                 )}
               </div>
 
@@ -2301,7 +2301,7 @@ export default function ProjectSubmissionPage() {
                       >
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
                         <span>{c.name}</span>
-                        <span className="text-slate-400 font-normal">({c.role})</span>
+                        <span className="text-slate-500 font-normal">({c.role})</span>
                       </div>
                     ))}
                   </div>

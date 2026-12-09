@@ -36,8 +36,8 @@ const STATUS_CONFIG = {
   },
   Applied: {
     label: 'Applied',
-    bg: 'bg-sky-50 text-sky-700 border-sky-200',
-    dot: 'bg-sky-500',
+    bg: 'bg-blue-50 text-blue-700 border-blue-200',
+    dot: 'bg-blue-500',
   },
   Interviewing: {
     label: 'Interviewing',
@@ -269,7 +269,7 @@ export default function ApplicationsPage() {
       {actionError && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-sm text-rose-700"
+          className="flex items-start justify-between gap-3 px-4 py-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-700"
         >
           <span>{actionError}</span>
           <button
@@ -286,8 +286,8 @@ export default function ApplicationsPage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
           { label: 'Total Tracked', val: stats.total, color: 'text-slate-900', key: 'All' },
-          { label: 'Saved Jobs', val: stats.saved, color: 'text-amber-600', key: 'Saved' },
-          { label: 'Applied', val: stats.applied, color: 'text-sky-600', key: 'Applied' },
+          { label: 'Saved Jobs', val: stats.saved, color: 'text-amber-700', key: 'Saved' },
+          { label: 'Applied', val: stats.applied, color: 'text-blue-600', key: 'Applied' },
           {
             label: 'Interviewing',
             val: stats.interviewing,
@@ -306,7 +306,7 @@ export default function ApplicationsPage() {
                 : 'bg-white border-brand-border shadow-card hover:border-slate-300'
             }`}
           >
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
               {item.label}
             </span>
             <div className={`mt-1.5 text-2xl font-bold font-display ${item.color}`}>
@@ -396,7 +396,7 @@ export default function ApplicationsPage() {
                           href={app.job_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-slate-400 hover:text-brand-primary transition"
+                          className="text-slate-500 hover:text-brand-primary transition"
                           title="Open job link"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -419,7 +419,7 @@ export default function ApplicationsPage() {
                           {app.salary_or_stipend}
                         </span>
                       )}
-                      <span className="flex items-center gap-1 text-slate-400">
+                      <span className="flex items-center gap-1 text-slate-500">
                         <Clock className="w-3.5 h-3.5" />
                         Applied: {new Date(app.applied_date).toLocaleDateString()}
                       </span>
@@ -454,7 +454,7 @@ export default function ApplicationsPage() {
 
                     <button
                       onClick={() => handleOpenEditModal(app)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-100 transition"
                       title="Edit application"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -462,7 +462,7 @@ export default function ApplicationsPage() {
 
                     <button
                       onClick={() => handleDelete(app.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition"
                       title="Delete application"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -487,7 +487,7 @@ export default function ApplicationsPage() {
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="Close modal"
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-slate-500 hover:text-slate-600 p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -497,7 +497,7 @@ export default function ApplicationsPage() {
               {saveError && (
                 <div
                   role="alert"
-                  className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-medium"
+                  className="px-3 py-2 rounded-lg border border-red-200 bg-red-50 text-red-700 font-medium"
                 >
                   {saveError}
                 </div>

@@ -13,8 +13,8 @@ function formatDate(value) {
 }
 
 function ScoreText({ score }) {
-  if (score === null || score === undefined) return <span className="text-slate-400">Not checked</span>;
-  const color = score >= 75 ? 'text-green-700' : score >= 50 ? 'text-amber-700' : 'text-red-700';
+  if (score === null || score === undefined) return <span className="text-slate-500">Not checked</span>;
+  const color = score >= 75 ? 'text-emerald-700' : score >= 50 ? 'text-amber-700' : 'text-red-700';
   return <span className={`font-semibold ${color}`}>ATS {score}/100</span>;
 }
 
@@ -53,7 +53,7 @@ function ResumeCard({ item, onRename, onDuplicate, onDelete, disabled }) {
           leftIcon={Trash2}
           onClick={() => onDelete(item)}
           disabled={disabled}
-          className="ml-auto hover:!bg-red-50 hover:!text-red-600"
+          className="ml-auto hover:!bg-red-50 hover:!text-red-700"
         >
           Delete
         </Button>

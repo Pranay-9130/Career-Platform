@@ -145,7 +145,7 @@ export function formatApplicationWindow(startDate, deadline) {
   } else if (isExpired) {
     badge = {
       label: `Closed (${deadlineInfo.label})`,
-      colorClass: 'bg-rose-50 text-rose-700 border-rose-200',
+      colorClass: 'bg-red-50 text-red-700 border-red-200',
     };
   } else if (deadlineInfo.hasDeadline) {
     badge = {

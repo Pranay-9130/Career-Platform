@@ -119,7 +119,7 @@ export default function Modal({
             type="button"
             onClick={() => onCloseRef.current?.()}
             aria-label="Close modal"
-            className="text-slate-400 hover:text-brand-text p-1.5 rounded-lg hover:bg-slate-100 transition-colors -mr-1.5 -mt-1.5"
+            className="text-slate-500 hover:text-brand-text p-1.5 rounded-lg hover:bg-slate-100 transition-colors -mr-1.5 -mt-1.5"
           >
             <X className="w-5 h-5" />
           </button>

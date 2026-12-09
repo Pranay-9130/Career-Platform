@@ -126,10 +126,10 @@ export default function AttendanceCalculator() {
     if (!isAchievable) {
       return {
         badge: 'danger',
-        color: 'text-rose-700',
-        bg: 'bg-rose-50',
-        border: 'border-rose-200',
-        bar: 'bg-rose-500',
+        color: 'text-red-700',
+        bg: 'bg-red-50',
+        border: 'border-red-200',
+        bar: 'bg-red-500',
         label: 'Target Unachievable',
       };
     }
@@ -155,10 +155,10 @@ export default function AttendanceCalculator() {
     }
     return {
       badge: 'danger',
-      color: 'text-rose-700',
-      bg: 'bg-rose-50',
-      border: 'border-rose-200',
-      bar: 'bg-rose-500',
+      color: 'text-red-700',
+      bg: 'bg-red-50',
+      border: 'border-red-200',
+      bar: 'bg-red-500',
       label: 'Critical Shortage',
     };
   };
@@ -230,7 +230,7 @@ export default function AttendanceCalculator() {
                 placeholder="e.g. 60"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary outline-hidden"
               />
-              <p className="text-[11px] text-slate-400">Total number of classes scheduled across the full semester.</p>
+              <p className="text-[11px] text-slate-500">Total number of classes scheduled across the full semester.</p>
             </div>
 
             {/* Input 2: Classes Conducted So Far */}
@@ -251,7 +251,7 @@ export default function AttendanceCalculator() {
                 placeholder="e.g. 30"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary outline-hidden"
               />
-              <p className="text-[11px] text-slate-400">Classes conducted by faculty to date.</p>
+              <p className="text-[11px] text-slate-500">Classes conducted by faculty to date.</p>
             </div>
 
             {/* Input 3: Classes Attended So Far */}
@@ -272,13 +272,13 @@ export default function AttendanceCalculator() {
                 placeholder="e.g. 20"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary outline-hidden"
               />
-              <p className="text-[11px] text-slate-400">Classes you were present for.</p>
+              <p className="text-[11px] text-slate-500">Classes you were present for.</p>
             </div>
 
             {/* Validation Alerts */}
             {isNegativeInput && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-800">
-                <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-800">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
                 <span>
                   <strong>Validation Notice:</strong> Class inputs cannot be negative. Values have been normalized to zero.
                 </span>
@@ -316,7 +316,7 @@ export default function AttendanceCalculator() {
                 <button
                   type="button"
                   onClick={handleMissedToday}
-                  className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold border border-rose-200 transition-colors flex items-center justify-center gap-1.5"
+                  className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 text-xs font-bold border border-red-200 transition-colors flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Missed Today</span>
@@ -381,11 +381,11 @@ export default function AttendanceCalculator() {
                 </div>
               ) : isAchievable ? (
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-rose-800 font-bold text-sm">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
                     <span>Recovery Requirement: {classesNeeded} consecutive {classesNeeded === 1 ? 'class' : 'classes'}</span>
                   </div>
-                  <p className="text-xs text-rose-700 leading-relaxed pl-6">
+                  <p className="text-xs text-red-700 leading-relaxed pl-6">
                     You must attend the next <strong>{classesNeeded}</strong> consecutive {classesNeeded === 1 ? 'class' : 'classes'} without missing any to restore your attendance to <strong>{target}%</strong>.
                   </p>
                   <p className="text-[11px] text-slate-600 pl-6 pt-1 font-medium">
@@ -394,14 +394,14 @@ export default function AttendanceCalculator() {
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-rose-800 font-bold text-sm">
-                    <XCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <div className="flex items-center gap-2 text-red-800 font-bold text-sm">
+                    <XCircle className="w-4 h-4 shrink-0 text-red-600" />
                     <span>Target Unachievable This Semester</span>
                   </div>
-                  <p className="text-xs text-rose-700 leading-relaxed pl-6">
+                  <p className="text-xs text-red-700 leading-relaxed pl-6">
                     The selected target of <strong>{target}%</strong> cannot be reached within the remaining <strong>{remainingClasses}</strong> classes, even with perfect attendance.
                   </p>
-                  <div className="mt-2 pl-6 pt-1 border-t border-rose-200/60 flex items-center justify-between text-xs font-semibold text-rose-900">
+                  <div className="mt-2 pl-6 pt-1 border-t border-red-200/60 flex items-center justify-between text-xs font-semibold text-red-900">
                     <span>Maximum Possible Final Attendance:</span>
                     <span className="font-extrabold text-sm">{maxPossibleFinalAttendance.toFixed(2)}%</span>
                   </div>
@@ -416,24 +416,24 @@ export default function AttendanceCalculator() {
                 <span className="text-sm font-bold text-slate-900">
                   {validAttended} / {validConducted}
                 </span>
-                <span className="text-[10px] text-slate-400 block mt-0.5">so far</span>
+                <span className="text-[10px] text-slate-500 block mt-0.5">so far</span>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <span className="text-slate-500 block mb-0.5">Classes Missed</span>
-                <span className="text-sm font-bold text-rose-600">{classesMissed}</span>
-                <span className="text-[10px] text-slate-400 block mt-0.5">missed to date</span>
+                <span className="text-sm font-bold text-red-600">{classesMissed}</span>
+                <span className="text-[10px] text-slate-500 block mt-0.5">missed to date</span>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <span className="text-slate-500 block mb-0.5">Remaining Classes</span>
                 <span className="text-sm font-bold text-slate-900">{remainingClasses}</span>
-                <span className="text-[10px] text-slate-400 block mt-0.5">of {validTotal} total planned</span>
+                <span className="text-[10px] text-slate-500 block mt-0.5">of {validTotal} total planned</span>
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
                 <span className="text-slate-500 block mb-0.5">Max Final Possible</span>
                 <span className="text-sm font-bold text-brand-primary">
                   {maxPossibleFinalAttendance.toFixed(2)}%
                 </span>
-                <span className="text-[10px] text-slate-400 block mt-0.5">with 100% future attendance</span>
+                <span className="text-[10px] text-slate-500 block mt-0.5">with 100% future attendance</span>
               </div>
             </div>
           </Card>

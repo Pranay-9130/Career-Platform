@@ -53,7 +53,7 @@ const Input = forwardRef(function Input(
               ? `${inputId}-helper`
               : undefined
           }
-          className={`w-full text-sm bg-white border rounded-lg transition-colors duration-150 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+          className={`w-full text-sm bg-white border rounded-lg transition-colors duration-150 placeholder:text-slate-500 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed ${
             LeftIcon ? 'pl-9' : 'pl-3.5'
           } ${RightIcon || error ? 'pr-9' : 'pr-3.5'} py-2.5 ${
             error

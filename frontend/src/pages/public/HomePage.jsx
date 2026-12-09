@@ -211,7 +211,7 @@ export default function HomePage() {
         {/* 7. Closing call to action */}
         <section className="rounded-card bg-brand-primary px-6 py-12 sm:px-12 sm:py-14 text-center text-white">
           <h2 className="text-2xl sm:text-4xl font-display font-bold tracking-tight">Not sure where to start?</h2>
-          <p className="mt-3 text-base sm:text-lg text-blue-100 max-w-xl mx-auto">
+          <p className="mt-3 text-base sm:text-lg text-blue-50 max-w-xl mx-auto">
             Take the Career Discovery quiz. Answer a few questions and get a roadmap made for you.
           </p>
           <div className="mt-7">

@@ -311,7 +311,7 @@ export default function PublicNavbar() {
                     <button
                       type="button"
                       onClick={logout}
-                      className="w-full flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 text-left"
+                      className="w-full flex items-center gap-2.5 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 text-left"
                     >
                       <LogOut className="w-4 h-4" aria-hidden="true" />
                       Sign out
@@ -399,7 +399,7 @@ export default function PublicNavbar() {
                   await logout();
                   setMobileMenuOpen(false);
                 }}
-                className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-rose-600 bg-rose-50 border border-rose-200"
+                className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-red-600 bg-red-50 border border-red-200"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 Sign out

@@ -158,7 +158,7 @@ export default function PublicProfilePage() {
     // Generic server / network error
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-6">
-        <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
           <FolderGit2 className="w-8 h-8" />
         </div>
         <div>
@@ -357,7 +357,7 @@ export default function PublicProfilePage() {
       {/* 1.5. Portfolio Stats Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-white rounded-2xl border border-brand-border p-4 shadow-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
             Published Projects
           </span>
           <span className="text-xl sm:text-2xl font-display font-extrabold text-brand-text mt-1 block">
@@ -365,7 +365,7 @@ export default function PublicProfilePage() {
           </span>
         </div>
         <div className="bg-white rounded-2xl border border-brand-border p-4 shadow-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
             Community Stars
           </span>
           <div className="flex items-center gap-1.5 mt-1">
@@ -376,7 +376,7 @@ export default function PublicProfilePage() {
           </div>
         </div>
         <div className="bg-white rounded-2xl border border-brand-border p-4 shadow-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
             Total Views
           </span>
           <div className="flex items-center gap-1.5 mt-1">
@@ -387,7 +387,7 @@ export default function PublicProfilePage() {
           </div>
         </div>
         <div className="bg-white rounded-2xl border border-brand-border p-4 shadow-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
             Skills Mastered
           </span>
           <span className="text-xl sm:text-2xl font-display font-extrabold text-brand-text mt-1 block">
@@ -490,7 +490,7 @@ export default function PublicProfilePage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-slate-400 shrink-0">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0">
                       {(project.stars_count !== undefined) && (
                         <span className="flex items-center gap-0.5" title="Stars">
                           <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
@@ -532,7 +532,7 @@ export default function PublicProfilePage() {
                       <ExternalLink className="w-3.5 h-3.5" />
                     </Link>
                   ) : (
-                    <span className="text-slate-400">Platform Project</span>
+                    <span className="text-slate-500">Platform Project</span>
                   )}
 
                   <div className="flex items-center gap-3">

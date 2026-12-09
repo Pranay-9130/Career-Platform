@@ -446,7 +446,7 @@ export default function CareerDiscoveryPage() {
                       <button
                         type="button"
                         onClick={() => handleRoadmapToggle(stage.stage_id, stage.status)}
-                        className="mt-0.5 text-slate-400 hover:text-emerald-600 transition-colors focus:outline-none"
+                        className="mt-0.5 text-slate-500 hover:text-emerald-600 transition-colors focus:outline-none"
                         title={isCompleted ? 'Mark as in progress' : 'Mark as completed'}
                       >
                         {isCompleted ? (
@@ -461,10 +461,10 @@ export default function CareerDiscoveryPage() {
                           <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">
                             Stage {stage.stage_id}
                           </span>
-                          <h3 className={`text-sm sm:text-base font-bold ${isCompleted ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                          <h3 className={`text-sm sm:text-base font-bold ${isCompleted ? 'line-through text-slate-500' : 'text-slate-900'}`}>
                             {stage.title}
                           </h3>
-                          <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
+                          <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
                             <Clock className="w-3 h-3" />
                             {stage.estimated_time}
                           </span>
@@ -523,7 +523,7 @@ export default function CareerDiscoveryPage() {
 
                   {/* Skills Ready */}
                   <div className="space-y-1.5 pt-2 border-t border-slate-100">
-                    <p className="text-[10px] font-bold uppercase text-slate-400">Ready Skills ({role.matched_skills?.length || 0})</p>
+                    <p className="text-[10px] font-bold uppercase text-slate-500">Ready Skills ({role.matched_skills?.length || 0})</p>
                     <div className="flex flex-wrap gap-1">
                       {role.matched_skills?.length > 0 ? (
                         role.matched_skills.map((s) => (
@@ -532,14 +532,14 @@ export default function CareerDiscoveryPage() {
                           </span>
                         ))
                       ) : (
-                        <span className="text-[10px] text-slate-400">None declared yet</span>
+                        <span className="text-[10px] text-slate-500">None declared yet</span>
                       )}
                     </div>
                   </div>
 
                   {/* Missing Gap Skills */}
                   <div className="space-y-1.5 pt-1">
-                    <p className="text-[10px] font-bold uppercase text-slate-400">Skills to Build ({role.missing_skills?.length || 0})</p>
+                    <p className="text-[10px] font-bold uppercase text-slate-500">Skills to Build ({role.missing_skills?.length || 0})</p>
                     <div className="flex flex-wrap gap-1">
                       {role.missing_skills?.slice(0, 4).map((s) => (
                         <span key={s} className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold border border-amber-200">
@@ -586,7 +586,7 @@ export default function CareerDiscoveryPage() {
                           {proj.why_recommended}
                         </span>
                         <h4 className="font-bold text-xs text-slate-900 line-clamp-2 mt-1">{proj.title}</h4>
-                        <p className="text-[11px] text-slate-400 font-mono truncate">{proj.tech_stack}</p>
+                        <p className="text-[11px] text-slate-500 font-mono truncate">{proj.tech_stack}</p>
                       </div>
                       <Link to={`/projects/${proj.slug || proj.id}`}>
                         <Button variant="outline" size="sm" fullWidth className="text-xs font-semibold text-brand-primary">
@@ -621,7 +621,7 @@ export default function CareerDiscoveryPage() {
                     className="p-4 rounded-2xl border border-slate-200 bg-white hover:bg-emerald-50/40 hover:border-emerald-200 transition-all flex items-center justify-between group"
                   >
                     <div className="space-y-1 min-w-0 pr-2">
-                      <span className="text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded">
                         PDF Guide
                       </span>
                       <p className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-700 transition-colors">
@@ -661,7 +661,7 @@ export default function CareerDiscoveryPage() {
                         <span className="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
                           {job.match_score}% Profile Match
                         </span>
-                        <span className="text-[10px] text-slate-400 font-medium">{job.job_type || 'Full-time'}</span>
+                        <span className="text-[10px] text-slate-500 font-medium">{job.job_type || 'Full-time'}</span>
                       </div>
 
                       <div>
@@ -671,7 +671,7 @@ export default function CareerDiscoveryPage() {
 
                       {job.matching_skills?.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-1">
-                          <span className="text-[10px] text-slate-400 font-medium">Matches:</span>
+                          <span className="text-[10px] text-slate-500 font-medium">Matches:</span>
                           {job.matching_skills.map((s) => (
                             <span key={s} className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-100">
                               {s}
@@ -744,8 +744,8 @@ export default function CareerDiscoveryPage() {
 
         {/* Error Alert */}
         {error && (
-          <div className="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-2xl flex items-center gap-3 text-xs sm:text-sm animate-in fade-in duration-200">
-            <AlertCircle className="w-5 h-5 text-rose-500 shrink-0" />
+          <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl flex items-center gap-3 text-xs sm:text-sm animate-in fade-in duration-200">
+            <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -757,7 +757,7 @@ export default function CareerDiscoveryPage() {
               <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-blue-50 text-brand-primary border border-blue-100 font-mono">
                 {currentQ.domain}
               </span>
-              <span className="text-[11px] text-slate-400 font-medium capitalize">
+              <span className="text-[11px] text-slate-500 font-medium capitalize">
                 {currentQ.difficulty} Level
               </span>
             </div>
@@ -1062,7 +1062,7 @@ export default function CareerDiscoveryPage() {
 
               {/* Quick Suggestion Pills */}
               <div className="space-y-1 pt-1">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Quick Add Suggestions:</p>
+                <p className="text-[10px] font-bold uppercase text-slate-500">Quick Add Suggestions:</p>
                 <div className="flex flex-wrap gap-1">
                   {COMMON_SKILLS.filter((s) => !skills.includes(s)).slice(0, 8).map((s) => (
                     <button

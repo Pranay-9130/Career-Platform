@@ -96,7 +96,7 @@ export default function CareerGuidanceWelcomeModal({
           type="button"
           onClick={onClose}
           aria-label="Close welcome modal"
-          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          className="absolute top-5 right-5 p-2 rounded-xl text-slate-500 hover:text-slate-600 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20"
         >
           <X className="w-5 h-5" />
         </button>

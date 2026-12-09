@@ -306,7 +306,7 @@ export default function ProjectsPage() {
                     setCurrentPage(1);
                   }}
                   placeholder="Search by keywords, tech stack (e.g. FastAPI, React, Docker)..."
-                  className="w-full pl-12 pr-12 py-3.5 text-sm rounded-2xl border border-brand-border bg-white text-brand-text shadow-sm focus:outline-hidden focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary transition-all placeholder:text-slate-400"
+                  className="w-full pl-12 pr-12 py-3.5 text-sm rounded-2xl border border-brand-border bg-white text-brand-text shadow-sm focus:outline-hidden focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary transition-all placeholder:text-slate-500"
                 />
                 {searchQuery && (
                   <button
@@ -315,7 +315,7 @@ export default function ProjectsPage() {
                       setSearchQuery('');
                       setCurrentPage(1);
                     }}
-                    className="absolute right-4 text-slate-400 hover:text-slate-600 transition-colors"
+                    className="absolute right-4 text-slate-500 hover:text-slate-600 transition-colors"
                     aria-label="Clear search query"
                   >
                     <X className="w-4 h-4" />

@@ -264,14 +264,14 @@ export default function PlacementEligibilityChecker() {
                           className={`p-2 rounded-lg flex items-center justify-between ${
                             rule.passed
                               ? 'bg-emerald-50/60 text-emerald-900 border border-emerald-100'
-                              : 'bg-rose-50/60 text-rose-900 border border-rose-100'
+                              : 'bg-red-50/60 text-red-900 border border-red-100'
                           }`}
                         >
                           <div className="flex items-center gap-1.5">
                             {rule.passed ? (
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             ) : (
-                              <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                              <XCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
                             )}
                             <span className="truncate">{rule.label}</span>
                           </div>

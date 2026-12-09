@@ -61,7 +61,7 @@ export default function AdminLayout() {
     <div className="p-3 space-y-5">
       {navSections.map((section) => (
         <div key={section.title} className="space-y-1">
-          <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+          <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
             {section.title}
           </div>
           <nav className="space-y-0.5" aria-label={section.title}>
@@ -149,7 +149,7 @@ export default function AdminLayout() {
               <button
                 type="button"
                 onClick={() => setMobileSidebarOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                className="p-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
                 aria-label="Close sidebar"
               >
                 <X className="w-5 h-5" />

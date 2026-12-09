@@ -42,7 +42,7 @@ test('calculateStageProgress accurately computes completion percentages without 
 });
 
 test('getPriorityBadgeClass returns accessible styling classes for each level', () => {
-  assert.ok(getPriorityBadgeClass('High').includes('rose'));
+  assert.ok(getPriorityBadgeClass('High').includes('red'));
   assert.ok(getPriorityBadgeClass('Medium').includes('amber'));
   assert.ok(getPriorityBadgeClass('Low').includes('slate'));
   assert.ok(getPriorityBadgeClass('Unknown').includes('slate'));

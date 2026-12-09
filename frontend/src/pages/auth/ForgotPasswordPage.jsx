@@ -121,7 +121,7 @@ export default function ForgotPasswordPage() {
     if (/[0-9]/.test(pwd)) score += 1;
     if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
 
-    if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-rose-500', text: 'text-rose-500' };
+    if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-red-500', text: 'text-red-500' };
     if (score === 2) return { score: 2, label: 'Fair', color: 'bg-amber-500', text: 'text-amber-500' };
     if (score === 3) return { score: 3, label: 'Good', color: 'bg-blue-500', text: 'text-blue-500' };
     return { score: 4, label: 'Strong', color: 'bg-emerald-500', text: 'text-emerald-600' };
@@ -467,7 +467,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 {attemptsRemaining !== null && attemptsRemaining < 5 && attemptsRemaining > 0 && (
-                  <p className="mt-2 text-xs text-amber-600 font-medium text-center">
+                  <p className="mt-2 text-xs text-amber-700 font-medium text-center">
                     Warning: {attemptsRemaining} attempt{attemptsRemaining !== 1 ? 's' : ''} remaining before code is locked.
                   </p>
                 )}
@@ -516,7 +516,7 @@ export default function ForgotPasswordPage() {
                       setError(null);
                       setSuccessNotice('');
                     }}
-                    className="text-xs text-slate-400 hover:text-slate-600 font-medium hover:underline"
+                    className="text-xs text-slate-500 hover:text-slate-600 font-medium hover:underline"
                   >
                     Entered wrong email? Change address
                   </button>
@@ -552,7 +552,7 @@ export default function ForgotPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-[34px] text-slate-400 hover:text-slate-600 focus:outline-none"
+                    className="absolute right-3 top-[34px] text-slate-500 hover:text-slate-600 focus:outline-none"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -603,7 +603,7 @@ export default function ForgotPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-[34px] text-slate-400 hover:text-slate-600 focus:outline-none"
+                    className="absolute right-3 top-[34px] text-slate-500 hover:text-slate-600 focus:outline-none"
                     aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                   >
                     {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -623,7 +623,7 @@ export default function ForgotPasswordPage() {
                   >
                     <div
                       className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] ${
-                        req.met ? 'bg-emerald-100 text-emerald-700 font-bold' : 'bg-slate-200 text-slate-400'
+                        req.met ? 'bg-emerald-100 text-emerald-700 font-bold' : 'bg-slate-200 text-slate-500'
                       }`}
                     >
                       {req.met ? <Check className="w-2.5 h-2.5" /> : '•'}

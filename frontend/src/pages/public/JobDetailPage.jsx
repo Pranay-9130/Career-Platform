@@ -287,7 +287,7 @@ export default function JobDetailPage() {
                     </>
                   )}
                   <span>•</span>
-                  <span className={`flex items-center gap-1 ${deadlineInfo.isExpired ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
+                  <span className={`flex items-center gap-1 ${deadlineInfo.isExpired ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
                     {deadlineInfo.text}
                   </span>

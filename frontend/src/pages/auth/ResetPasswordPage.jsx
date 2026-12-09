@@ -189,7 +189,7 @@ export default function ResetPasswordPage() {
             </div>
           ) : isSuccess ? (
             <div className="text-center space-y-4 py-6 animate-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 mx-auto rounded-full bg-green-100 text-green-600 flex items-center justify-center shadow-sm">
+              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
                 <CheckCircle2 className="w-9 h-9" />
               </div>
               <h3 className="text-xl font-display font-bold text-brand-text">

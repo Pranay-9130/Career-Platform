@@ -207,7 +207,7 @@ export default function SavedWorkspacePage() {
                     </span>
                     <button
                       onClick={() => handleRemoveProject(project.id)}
-                      className="p-1 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition"
+                      className="p-1 text-slate-500 hover:text-red-500 rounded-lg hover:bg-red-50 transition"
                       title="Remove bookmark"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -238,7 +238,7 @@ export default function SavedWorkspacePage() {
                         </span>
                       ))}
                       {project.tech_stack.length > 3 && (
-                        <span className="text-[10px] text-slate-400 self-center">
+                        <span className="text-[10px] text-slate-500 self-center">
                           +{project.tech_stack.length - 3}
                         </span>
                       )}
@@ -247,7 +247,7 @@ export default function SavedWorkspacePage() {
                 </div>
 
                 <div className="pt-4 border-t border-brand-border flex items-center justify-between mt-4 text-xs">
-                  <div className="flex items-center gap-3 text-slate-400 text-[11px]">
+                  <div className="flex items-center gap-3 text-slate-500 text-[11px]">
                     <span className="flex items-center gap-1">
                       <Eye className="w-3.5 h-3.5" /> {project.views_count || 0}
                     </span>
@@ -320,7 +320,7 @@ export default function SavedWorkspacePage() {
 
                     <button
                       onClick={() => handleRemoveJob(job.id)}
-                      className="p-1 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition"
+                      className="p-1 text-slate-500 hover:text-red-500 rounded-lg hover:bg-red-50 transition"
                       title="Remove bookmark"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -345,7 +345,7 @@ export default function SavedWorkspacePage() {
                     <span className="flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-slate-400" /> {job.location}
                     </span>
-                    <span className={`flex items-center gap-1 ${formatDeadline(job.deadline).isExpired ? 'text-rose-600 font-semibold' : ''}`}>
+                    <span className={`flex items-center gap-1 ${formatDeadline(job.deadline).isExpired ? 'text-red-600 font-semibold' : ''}`}>
                       <Calendar className="w-3.5 h-3.5 text-slate-400" />
                       {formatDeadline(job.deadline).text}
                     </span>
@@ -362,7 +362,7 @@ export default function SavedWorkspacePage() {
                         </span>
                       ))}
                       {job.skills_required.length > 3 && (
-                        <span className="text-[10px] text-slate-400 self-center">
+                        <span className="text-[10px] text-slate-500 self-center">
                           +{job.skills_required.length - 3}
                         </span>
                       )}

@@ -37,7 +37,7 @@ const Select = forwardRef(function Select(
           id={selectId}
           disabled={disabled}
           required={required}
-          className={`w-full text-sm bg-white border rounded-lg py-2.5 pl-3.5 pr-10 appearance-none transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed ${
+          className={`w-full text-sm bg-white border rounded-lg py-2.5 pl-3.5 pr-10 appearance-none transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed ${
             error
               ? 'border-brand-error text-brand-text focus:border-brand-error focus:ring-brand-error/20'
               : 'border-brand-border text-brand-text hover:border-blue-300 focus:border-brand-primary focus:ring-brand-primary/20'

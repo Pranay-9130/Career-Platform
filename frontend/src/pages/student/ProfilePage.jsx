@@ -286,14 +286,14 @@ export default function ProfilePage() {
             </p>
 
             <div className="flex items-center gap-2 mt-2 text-xs font-semibold text-brand-primary">
-              <span className="text-slate-400 font-normal">Public URL:</span>
+              <span className="text-slate-500 font-normal">Public URL:</span>
               <span className="font-mono bg-blue-50/80 px-2 py-0.5 rounded text-[11px] text-brand-primary">
                 /u/{formData.username || 'username'}
               </span>
               <button
                 type="button"
                 onClick={handleCopyPublicLink}
-                className="text-slate-400 hover:text-brand-primary transition-colors p-1"
+                className="text-slate-500 hover:text-brand-primary transition-colors p-1"
                 title="Copy public link"
               >
                 {copiedLink ? (
@@ -498,7 +498,7 @@ export default function ProfilePage() {
           {/* Current Skills Tags */}
           <div className="flex flex-wrap gap-2 min-h-[40px] p-3 bg-slate-50 border border-slate-200 rounded-xl">
             {formData.skills.length === 0 ? (
-              <span className="text-xs text-slate-400 py-1">
+              <span className="text-xs text-slate-500 py-1">
                 No skills added yet. Type below or pick from recommended skills.
               </span>
             ) : (
@@ -511,7 +511,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => handleRemoveSkill(skill)}
-                    className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-red-500 transition-colors"
+                    className="p-0.5 rounded-full hover:bg-slate-100 text-slate-600 hover:text-red-500 transition-colors"
                   >
                     <X className="w-3 h-3" />
                   </button>

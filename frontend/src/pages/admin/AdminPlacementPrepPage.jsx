@@ -580,7 +580,7 @@ export default function AdminPlacementPrepPage() {
           </button>
           <button
             onClick={openUploadModal}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-primary hover:bg-blue-600 text-white text-xs font-bold rounded-xl shadow-xs transition"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-primary hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
           >
             <Upload className="w-4 h-4" />
             <span>Upload New PDF</span>
@@ -685,7 +685,7 @@ export default function AdminPlacementPrepPage() {
               {materials.length === 0 && (
                 <button
                   onClick={openUploadModal}
-                  className="px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded-lg hover:bg-blue-600 transition"
+                  className="px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition"
                 >
                   Upload First PDF
                 </button>
@@ -726,7 +726,7 @@ export default function AdminPlacementPrepPage() {
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">
                           <div className="font-medium text-[11px]">{mat.file_name}</div>
-                          <div className="text-[10px] text-slate-400">
+                          <div className="text-[10px] text-slate-500">
                             {mat.file_size_formatted} • {mat.page_count} {mat.page_count === 1 ? 'page' : 'pages'}
                           </div>
                         </td>
@@ -749,28 +749,28 @@ export default function AdminPlacementPrepPage() {
                           <div className="inline-flex items-center gap-1">
                             <button
                               onClick={() => handleDownload(mat)}
-                              className="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg hover:bg-emerald-50 transition"
+                              className="p-1.5 text-slate-500 hover:text-emerald-600 rounded-lg hover:bg-emerald-50 transition"
                               title="Download PDF File"
                             >
                               <Download className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => openEditMaterial(mat)}
-                              className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
+                              className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-blue-50"
                               title="Edit Metadata"
                             >
                               <Edit className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => openReplacePdf(mat)}
-                              className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
+                              className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-blue-50"
                               title="Replace PDF File"
                             >
                               <FileUp className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => confirmDelete('material', mat)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50"
+                              className="p-1.5 text-slate-500 hover:text-red-700 rounded-lg hover:bg-red-50"
                               title="Delete Material"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -796,7 +796,7 @@ export default function AdminPlacementPrepPage() {
             </h2>
             <button
               onClick={openCreateRole}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-primary text-white text-xs font-bold rounded-xl hover:bg-blue-600 transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-primary text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Role</span>
@@ -817,21 +817,21 @@ export default function AdminPlacementPrepPage() {
                       </div>
                       <div>
                         <h3 className="text-base font-bold text-slate-900">{r.name}</h3>
-                        <div className="text-[11px] text-slate-400 font-mono">/{r.slug}</div>
+                        <div className="text-[11px] text-slate-500 font-mono">/{r.slug}</div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => openEditRole(r)}
-                        className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50"
+                        className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg hover:bg-blue-50"
                         title="Edit Role"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => confirmDelete('role', r)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50"
+                        className="p-1.5 text-slate-500 hover:text-red-700 rounded-lg hover:bg-red-50"
                         title="Delete Role"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -868,14 +868,14 @@ export default function AdminPlacementPrepPage() {
                             <span>{t.name}</span>
                             <button
                               onClick={() => openEditTopic(r, t)}
-                              className="text-slate-400 hover:text-blue-600"
+                              className="text-slate-500 hover:text-blue-600"
                               title="Edit topic"
                             >
                               <Edit className="w-3 h-3" />
                             </button>
                             <button
                               onClick={() => confirmDelete('topic', t)}
-                              className="text-slate-400 hover:text-red-600"
+                              className="text-slate-500 hover:text-red-600"
                               title="Delete topic"
                             >
                               <X className="w-3 h-3" />
@@ -883,13 +883,13 @@ export default function AdminPlacementPrepPage() {
                           </div>
                         ))
                       ) : (
-                        <span className="text-xs text-slate-400 italic">No topics created yet.</span>
+                        <span className="text-xs text-slate-500 italic">No topics created yet.</span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                   <span>Display Order: {r.display_order}</span>
                   <span className={r.is_active ? 'text-emerald-600 font-semibold' : 'text-slate-400'}>
                     {r.is_active ? 'Active' : 'Inactive'}
@@ -914,7 +914,7 @@ export default function AdminPlacementPrepPage() {
               </div>
               <button
                 onClick={() => setUploadModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-slate-500 hover:text-slate-600"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1027,7 +1027,7 @@ export default function AdminPlacementPrepPage() {
                     {uploadFile ? (
                       <div>
                         <div className="font-bold text-xs text-slate-900">{uploadFile.name}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">
+                        <div className="text-[11px] text-slate-500 mt-0.5">
                           {(uploadFile.size / (1024 * 1024)).toFixed(2)} MB • Click to replace
                         </div>
                       </div>
@@ -1037,7 +1037,7 @@ export default function AdminPlacementPrepPage() {
                           Choose a PDF file
                         </span>
                         <span className="text-xs text-slate-500"> or drag and drop</span>
-                        <div className="text-[11px] text-slate-400 mt-1">PDF documents up to 25MB</div>
+                        <div className="text-[11px] text-slate-500 mt-1">PDF documents up to 25MB</div>
                       </div>
                     )}
                   </label>
@@ -1087,7 +1087,7 @@ export default function AdminPlacementPrepPage() {
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-600 rounded-xl shadow-xs transition disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-700 rounded-xl shadow-xs transition disabled:opacity-50"
                 >
                   {uploading ? 'Uploading...' : 'Upload Document'}
                 </button>
@@ -1105,7 +1105,7 @@ export default function AdminPlacementPrepPage() {
           <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Edit Document Metadata</h3>
-              <button onClick={() => setEditMaterialModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setEditMaterialModalOpen(false)} className="text-slate-500 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1172,7 +1172,7 @@ export default function AdminPlacementPrepPage() {
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-600 rounded-xl shadow-xs"
+                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-700 rounded-xl shadow-xs"
                 >
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -1190,7 +1190,7 @@ export default function AdminPlacementPrepPage() {
           <div className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">Replace PDF Document</h3>
-              <button onClick={() => setReplacePdfModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setReplacePdfModalOpen(false)} className="text-slate-500 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1238,7 +1238,7 @@ export default function AdminPlacementPrepPage() {
                 <button
                   type="submit"
                   disabled={replacing || !replaceFile}
-                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-600 rounded-xl disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-700 rounded-xl disabled:opacity-50"
                 >
                   {replacing ? 'Uploading...' : 'Replace File'}
                 </button>
@@ -1258,7 +1258,7 @@ export default function AdminPlacementPrepPage() {
               <h3 className="text-sm font-bold text-slate-900">
                 {selectedRole ? 'Edit Preparation Role' : 'Add Preparation Role'}
               </h3>
-              <button onClick={() => setRoleModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setRoleModalOpen(false)} className="text-slate-500 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1359,7 +1359,7 @@ export default function AdminPlacementPrepPage() {
                 <button
                   type="submit"
                   disabled={savingRole}
-                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-600 rounded-xl"
+                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-700 rounded-xl"
                 >
                   {savingRole ? 'Saving...' : 'Save Role'}
                 </button>
@@ -1379,7 +1379,7 @@ export default function AdminPlacementPrepPage() {
               <h3 className="text-sm font-bold text-slate-900">
                 {selectedTopic ? 'Edit Topic' : `Add Topic to ${selectedRole?.name}`}
               </h3>
-              <button onClick={() => setTopicModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setTopicModalOpen(false)} className="text-slate-500 hover:text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1445,7 +1445,7 @@ export default function AdminPlacementPrepPage() {
                 <button
                   type="submit"
                   disabled={savingTopic}
-                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-600 rounded-xl"
+                  className="px-5 py-2 text-xs font-bold text-white bg-brand-primary hover:bg-blue-700 rounded-xl"
                 >
                   {savingTopic ? 'Saving...' : 'Save Topic'}
                 </button>

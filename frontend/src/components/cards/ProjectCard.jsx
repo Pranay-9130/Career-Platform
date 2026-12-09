@@ -82,7 +82,7 @@ export default function ProjectCard({
             <div className="w-12 h-12 rounded-2xl bg-white/80 backdrop-blur shadow-sm flex items-center justify-center text-brand-primary">
               <Code2 className="w-6 h-6" />
             </div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{domain}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">{domain}</span>
           </div>
         )}
 
@@ -136,7 +136,7 @@ export default function ProjectCard({
               </span>
             ))}
             {techList.length > 4 && (
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-50 text-slate-400 border border-slate-100">
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-50 text-slate-500 border border-slate-100">
                 +{techList.length - 4}
               </span>
             )}

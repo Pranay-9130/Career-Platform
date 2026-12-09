@@ -305,7 +305,7 @@ export default function StudentLayout() {
                   <ShieldCheck className="w-3.5 h-3.5 text-brand-primary shrink-0" />
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-slate-500 truncate">
                 {displayHeadline}
               </p>
             </div>
@@ -357,7 +357,7 @@ export default function StudentLayout() {
               <button
                 type="button"
                 onClick={() => setMobileSidebarOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-brand-text hover:bg-slate-100 transition-colors"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-brand-text hover:bg-slate-100 transition-colors"
                 aria-label="Close sidebar"
               >
                 <X className="w-5 h-5" />

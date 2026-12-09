@@ -105,7 +105,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
         <nav aria-label="Breadcrumb navigation" className="flex items-center gap-1.5 text-xs truncate">
           <Link
             to="/"
-            className="hidden md:inline-flex items-center text-slate-400 hover:text-brand-primary transition-colors p-1 rounded"
+            className="hidden md:inline-flex items-center text-slate-500 hover:text-brand-primary transition-colors p-1 rounded"
             title="Return to Public Home"
           >
             <Home className="w-3.5 h-3.5" />
@@ -144,7 +144,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search projects, technologies..."
             aria-label="Search projects"
-            className="w-full text-xs bg-slate-50 border border-brand-border rounded-xl pl-9 pr-3 py-2 text-brand-text placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition-all"
+            className="w-full text-xs bg-slate-50 border border-brand-border rounded-xl pl-9 pr-3 py-2 text-brand-text placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition-all"
           />
         </form>
       </div>
@@ -192,7 +192,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
             </div>
             <div className="hidden lg:block text-left text-xs">
               <div className="font-semibold text-brand-text leading-tight">{displayName}</div>
-              <div className="text-slate-400 text-[10px] truncate max-w-[120px]">{displayHeadline}</div>
+              <div className="text-slate-500 text-[10px] truncate max-w-[120px]">{displayHeadline}</div>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
           </button>
@@ -201,7 +201,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
             <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl border border-brand-border shadow-modal py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 divide-y divide-slate-100">
               <div className="px-4 py-2.5">
                 <p className="text-xs font-bold text-brand-text truncate">{displayName}</p>
-                <p className="text-[11px] text-slate-400 truncate">{displayEmail}</p>
+                <p className="text-[11px] text-slate-500 truncate">{displayEmail}</p>
               </div>
 
               <div className="py-1 text-xs">
@@ -255,7 +255,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
                       <ExternalLink className="w-4 h-4 text-slate-400" />
                       <span>My public profile</span>
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">@{user.username}</span>
+                    <span className="text-[10px] text-slate-500 font-mono">@{user.username}</span>
                   </Link>
                 )}
               </div>
@@ -264,9 +264,9 @@ export default function StudentNavbar({ onToggleSidebar }) {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors font-semibold text-left"
+                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-red-700 hover:bg-red-50 transition-colors font-semibold text-left"
                 >
-                  <LogOut className="w-4 h-4 text-rose-500" />
+                  <LogOut className="w-4 h-4 text-red-500" />
                   <span>Sign out</span>
                 </button>
               </div>

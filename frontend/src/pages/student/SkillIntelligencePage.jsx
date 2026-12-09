@@ -827,7 +827,7 @@ export default function SkillIntelligencePage() {
                               <span
                                 className={`px-2 py-0.5 rounded-full text-xs font-bold tracking-wide ${
                                   skill.priority === 'High'
-                                    ? 'bg-rose-50 text-rose-600 border border-rose-100'
+                                    ? 'bg-red-50 text-red-700 border border-red-100'
                                     : skill.priority === 'Medium'
                                     ? 'bg-amber-50 text-amber-700 border border-amber-100'
                                     : 'bg-slate-100 text-slate-600'
@@ -835,8 +835,8 @@ export default function SkillIntelligencePage() {
                               >
                                 {skill.priority} Priority
                               </span>
-                              <span className="text-xs text-slate-400">• {skill.category}</span>
-                              <span className="text-xs text-slate-400">• ~{skill.estimated_duration}</span>
+                              <span className="text-xs text-slate-500">• {skill.category}</span>
+                              <span className="text-xs text-slate-500">• ~{skill.estimated_duration}</span>
                             </div>
 
                             <p className="text-xs text-brand-muted leading-relaxed">
@@ -846,7 +846,7 @@ export default function SkillIntelligencePage() {
                             {/* Prerequisites Pill */}
                             {hasPrereqs && (
                               <div className="flex items-center gap-1.5 text-xs text-slate-500 pt-0.5">
-                                <span className="font-semibold text-slate-400">Prerequisites:</span>
+                                <span className="font-semibold text-slate-500">Prerequisites:</span>
                                 {skill.prerequisites.map((p) => (
                                   <span key={p} className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
                                     {p}
@@ -971,7 +971,7 @@ export default function SkillIntelligencePage() {
                           <span
                             className={`px-2 py-0.5 rounded-full text-xs font-bold tracking-wide ${
                               rec.priority === 'High'
-                                ? 'bg-rose-50 text-rose-600 border border-rose-100'
+                                ? 'bg-red-50 text-red-700 border border-red-100'
                                 : rec.priority === 'Medium'
                                 ? 'bg-amber-50 text-amber-700 border border-amber-100'
                                 : 'bg-slate-100 text-slate-600'
@@ -1004,7 +1004,7 @@ export default function SkillIntelligencePage() {
                       {/* What to learn */}
                       {rec.learning_objectives && rec.learning_objectives.length > 0 && (
                         <div className="pt-1">
-                          <p className="text-xs font-bold text-slate-400 mb-1">
+                          <p className="text-xs font-bold text-slate-500 mb-1">
                             What to learn
                           </p>
                           <ul className="space-y-1 text-xs text-slate-600">
@@ -1158,7 +1158,7 @@ export default function SkillIntelligencePage() {
                             <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
                               {s.category}
                             </span>
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-slate-500">
                               Source: {s.source}
                             </span>
                           </div>
@@ -1179,7 +1179,7 @@ export default function SkillIntelligencePage() {
 
                           <button
                             onClick={() => handleDeleteSkill(s.id, s.skill_name)}
-                            className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition-colors"
+                            className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg transition-colors"
                             title="Delete skill"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1235,7 +1235,7 @@ export default function SkillIntelligencePage() {
                           <span className="text-xs font-bold text-brand-primary">
                             {proj.difficulty} Level
                           </span>
-                          <span className="text-xs text-slate-400">Teaches: {proj.teaches_skills?.join(', ')}</span>
+                          <span className="text-xs text-slate-500">Teaches: {proj.teaches_skills?.join(', ')}</span>
                         </div>
 
                         <h4 className="text-base font-bold text-brand-text">{proj.title}</h4>
@@ -1365,7 +1365,7 @@ export default function SkillIntelligencePage() {
                               <button
                                 disabled={isUpdating}
                                 onClick={() => handleResourceProgress(res.url, res.skill_name, 'started')}
-                                className="px-2 py-1 rounded-lg text-slate-400 hover:text-slate-600 text-xs font-semibold"
+                                className="px-2 py-1 rounded-lg text-slate-500 hover:text-slate-600 text-xs font-semibold"
                                 title="Reset status"
                               >
                                 Reset
@@ -1503,7 +1503,7 @@ export default function SkillIntelligencePage() {
             <button
               onClick={() => setExtractMode('upload')}
               className={`pb-2 text-xs font-bold border-b-2 transition-all ${
-                extractMode === 'upload' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-slate-400'
+                extractMode === 'upload' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-slate-500'
               }`}
             >
               Upload PDF
@@ -1511,7 +1511,7 @@ export default function SkillIntelligencePage() {
             <button
               onClick={() => setExtractMode('saved')}
               className={`pb-2 text-xs font-bold border-b-2 transition-all ${
-                extractMode === 'saved' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-slate-400'
+                extractMode === 'saved' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-slate-500'
               }`}
             >
               Select Saved Resume ({userResumes.length})
@@ -1519,7 +1519,7 @@ export default function SkillIntelligencePage() {
             <button
               onClick={() => setExtractMode('paste')}
               className={`pb-2 text-xs font-bold border-b-2 transition-all ${
-                extractMode === 'paste' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-slate-400'
+                extractMode === 'paste' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-slate-500'
               }`}
             >
               Paste Text
@@ -1548,7 +1548,7 @@ export default function SkillIntelligencePage() {
                   <span className="text-xs font-bold text-brand-text block">
                     {selectedPdfFile ? selectedPdfFile.name : 'Click to upload your .PDF resume'}
                   </span>
-                  <span className="text-xs text-slate-400">Standard ATS PDF up to 10MB</span>
+                  <span className="text-xs text-slate-500">Standard ATS PDF up to 10MB</span>
                 </label>
               </div>
             </div>
@@ -1629,7 +1629,7 @@ export default function SkillIntelligencePage() {
                     }`}
                   >
                     <span>{s.skill_name}</span>
-                    <span className="text-xs text-slate-400">({s.category})</span>
+                    <span className="text-xs text-slate-500">({s.category})</span>
                     {s.already_confirmed && <Check className="w-3 h-3 text-emerald-600" />}
                   </span>
                 ))}
@@ -1677,7 +1677,7 @@ export default function SkillIntelligencePage() {
                                 </span>
                               )}
                             </div>
-                            <span className="text-xs text-slate-400">{role.domain}</span>
+                            <span className="text-xs text-slate-500">{role.domain}</span>
                           </div>
 
                           <span
@@ -1706,7 +1706,7 @@ export default function SkillIntelligencePage() {
                               {role.matched_skills.length > 3 ? ` +${role.matched_skills.length - 3} more` : ''}
                             </p>
                           ) : (
-                            <p className="text-slate-400 italic">No direct essential matches yet</p>
+                            <p className="text-slate-500 italic">No direct essential matches yet</p>
                           )}
                           {role.missing_essential_skills?.length > 0 && (
                             <p className="line-clamp-1 text-slate-500">
@@ -1717,7 +1717,7 @@ export default function SkillIntelligencePage() {
                       </div>
 
                       <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-slate-500">
                           {role.matched_skills_count} / {role.total_role_skills} skills
                         </span>
 
@@ -1804,9 +1804,9 @@ export default function SkillIntelligencePage() {
                     }`}
                   >
                     {!isUser && msg.source && (
-                      <div className="text-xs font-bold text-slate-400 pb-0.5 border-b border-slate-100 flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-500 pb-0.5 border-b border-slate-100 flex items-center justify-between">
                         <span>Career Mentor</span>
-                        <span className="font-normal lowercase text-xs text-slate-400">
+                        <span className="font-normal lowercase text-xs text-slate-500">
                           {msg.source}
                         </span>
                       </div>
@@ -1861,14 +1861,14 @@ export default function SkillIntelligencePage() {
           {/* Follow-up Suggestions Chips */}
           {suggestedFollowups.length > 0 && !chatLoading && (
             <div className="pt-2 pb-2 flex flex-wrap gap-1.5 shrink-0">
-              <span className="text-xs font-bold text-slate-400 py-1 block w-full">
+              <span className="text-xs font-bold text-slate-500 py-1 block w-full">
                 Suggested Questions:
               </span>
               {suggestedFollowups.map((fu, idx) => (
                 <button
                   key={idx}
                   onClick={() => handleSendChatMessage(fu)}
-                  className="px-2.5 py-1 rounded-xl text-xs font-medium bg-blue-50/80 hover:bg-blue-100 text-brand-primary border border-blue-200/60 transition-colors text-left"
+                  className="px-2.5 py-1 rounded-xl text-xs font-medium bg-blue-50/80 hover:bg-blue-100 text-blue-700 border border-blue-200/60 transition-colors text-left"
                 >
                   {fu}
                 </button>
@@ -1887,7 +1887,7 @@ export default function SkillIntelligencePage() {
                 placeholder={`Ask about ${activeRoleTitle} roadmap, prerequisites, or projects... (Enter to send)`}
                 rows={2}
                 disabled={chatLoading}
-                className="w-full p-2 bg-transparent text-xs text-brand-text placeholder:text-slate-400 focus:outline-none resize-none font-medium"
+                className="w-full p-2 bg-transparent text-xs text-brand-text placeholder:text-slate-500 focus:outline-none resize-none font-medium"
               />
               <Button
                 variant="primary"
@@ -1901,7 +1901,7 @@ export default function SkillIntelligencePage() {
                 Send
               </Button>
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+            <div className="flex items-center justify-between text-xs text-slate-500 px-1">
               <span>Press <strong>Enter</strong> to send, <strong>Shift + Enter</strong> for new line</span>
               <span>Answers use your AspirePath data</span>
             </div>

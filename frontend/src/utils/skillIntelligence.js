@@ -18,7 +18,7 @@ export const calculateStageProgress = (skills = []) => {
 export const getPriorityBadgeClass = (priority) => {
   switch (priority) {
     case 'High':
-      return 'bg-rose-50 text-rose-600 border-rose-100';
+      return 'bg-red-50 text-red-600 border-red-100';
     case 'Medium':
       return 'bg-amber-50 text-amber-700 border-amber-100';
     case 'Low':

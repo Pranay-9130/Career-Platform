@@ -146,7 +146,7 @@ export default function SalaryCalculator() {
                 <span className="text-xs font-mono font-bold text-blue-700">{formatCurrency(ctc)}/yr</span>
               </div>
               <div className="relative">
-                <span className="absolute left-3.5 top-2.5 text-slate-400 font-bold text-sm">₹</span>
+                <span className="absolute left-3.5 top-2.5 text-slate-500 font-bold text-sm">₹</span>
                 <input
                   id={customCtcInputId}
                   type="number"
@@ -245,21 +245,21 @@ export default function SalaryCalculator() {
                 <span className="text-slate-600 font-medium">Monthly Gross Pay:</span>
                 <span className="font-bold text-slate-900">{formatCurrency(monthlyGross)}</span>
               </div>
-              <div className="flex justify-between py-1 text-rose-700">
+              <div className="flex justify-between py-1 text-red-700">
                 <span>- Employee PF (12% of Basic):</span>
                 <span>{formatCurrency(monthlyEmployeePf)}</span>
               </div>
-              <div className="flex justify-between py-1 text-rose-700">
+              <div className="flex justify-between py-1 text-red-700">
                 <span>- Professional Tax (PT):</span>
                 <span>{formatCurrency(monthlyProfTax)}</span>
               </div>
-              <div className="flex justify-between py-1 text-rose-700">
+              <div className="flex justify-between py-1 text-red-700">
                 <span>- Estimated TDS / Income Tax (New Regime):</span>
                 <span>{formatCurrency(monthlyTds)}</span>
               </div>
               <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 text-slate-900">
                 <span>Total Monthly Deductions:</span>
-                <span className="text-rose-700">-{formatCurrency(monthlyTotalDeductions)}</span>
+                <span className="text-red-700">-{formatCurrency(monthlyTotalDeductions)}</span>
               </div>
             </div>
 

@@ -223,14 +223,14 @@ export default function JobsPage() {
                   placeholder="Search by role title, company, technology (React, Python, AWS)..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full px-3 py-3.5 text-sm bg-transparent focus:outline-none text-slate-800 placeholder:text-slate-400"
+                  className="w-full px-3 py-3.5 text-sm bg-transparent focus:outline-none text-slate-800 placeholder:text-slate-500"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch('')}
                     aria-label="Clear search"
-                    className="p-1 mr-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
+                    className="p-1 mr-2 text-slate-500 hover:text-slate-600 rounded-full hover:bg-slate-100 transition"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -239,7 +239,7 @@ export default function JobsPage() {
 
               {/* Quick tags */}
               <div className="flex flex-wrap items-center gap-1.5 mt-3 text-xs text-slate-500">
-                <span className="font-medium text-slate-400">Popular:</span>
+                <span className="font-medium text-slate-500">Popular:</span>
                 {['Remote', 'Frontend', 'Internship', 'AI / Machine Learning', 'Entry Level'].map((tag) => (
                   <button
                     key={tag}
@@ -521,7 +521,7 @@ export default function JobsPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-slate-400">Sort by:</span>
+                <span className="text-slate-500">Sort by:</span>
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
@@ -653,7 +653,7 @@ export default function JobsPage() {
                       </>
                     )}
                     <span>•</span>
-                    <span className={`flex items-center gap-1 ${formatDeadline(selectedJob.deadline).isExpired ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
+                    <span className={`flex items-center gap-1 ${formatDeadline(selectedJob.deadline).isExpired ? 'text-red-600 font-semibold' : 'text-slate-500'}`}>
                       <Calendar className="w-3 h-3 text-slate-400" />
                       {formatDeadline(selectedJob.deadline).text}
                     </span>
@@ -663,7 +663,7 @@ export default function JobsPage() {
 
               <button
                 onClick={() => setSelectedJob(null)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition"
+                className="text-slate-500 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition"
               >
                 ✕
               </button>
@@ -695,7 +695,7 @@ export default function JobsPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                   <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                    <span className="text-[10px] text-slate-400 block font-semibold mb-0.5">
+                    <span className="text-[10px] text-slate-500 block font-semibold mb-0.5">
                       Graduation Batches
                     </span>
                     <span className="font-bold text-slate-800 text-xs">
@@ -705,7 +705,7 @@ export default function JobsPage() {
                     </span>
                   </div>
                   <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                    <span className="text-[10px] text-slate-400 block font-semibold mb-0.5">
+                    <span className="text-[10px] text-slate-500 block font-semibold mb-0.5">
                       Candidate Type
                     </span>
                     <span className="font-bold text-slate-800 text-xs">
@@ -713,7 +713,7 @@ export default function JobsPage() {
                     </span>
                   </div>
                   <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                    <span className="text-[10px] text-slate-400 block font-semibold mb-0.5">
+                    <span className="text-[10px] text-slate-500 block font-semibold mb-0.5">
                       Experience Requirements
                     </span>
                     <span className="font-bold text-slate-800 text-xs">
@@ -721,7 +721,7 @@ export default function JobsPage() {
                     </span>
                   </div>
                   <div className="bg-white p-2.5 rounded-lg border border-slate-200">
-                    <span className="text-[10px] text-slate-400 block font-semibold mb-0.5">
+                    <span className="text-[10px] text-slate-500 block font-semibold mb-0.5">
                       Eligible Qualifications
                     </span>
                     <span className="font-bold text-slate-800 text-xs">

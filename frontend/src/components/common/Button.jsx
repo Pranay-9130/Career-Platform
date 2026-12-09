@@ -12,7 +12,7 @@ const SIZE_STYLES = {
 
 const VARIANT_STYLES = {
   primary:
-    'bg-brand-primary text-white hover:bg-blue-600 focus:ring-brand-primary shadow-sm hover:shadow',
+    'bg-brand-primary text-white hover:bg-blue-700 focus:ring-brand-primary shadow-sm hover:shadow',
   secondary:
     'bg-brand-veryLight text-brand-primary border border-brand-border hover:bg-brand-sky hover:border-blue-300 focus:ring-brand-primary',
   white:
@@ -22,9 +22,9 @@ const VARIANT_STYLES = {
   ghost:
     'bg-transparent text-brand-muted hover:bg-slate-100 hover:text-brand-text focus:ring-slate-400',
   destructive:
-    'bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white focus:ring-red-500',
+    'bg-red-50 text-red-700 border border-red-200 hover:bg-red-600 hover:text-white focus:ring-red-500',
   gradient:
-    'gradient-brand text-white hover:opacity-95 shadow-sm hover:shadow-card-hover focus:ring-brand-cyan',
+    'gradient-brand text-white hover:bg-blue-700 shadow-sm hover:shadow-card-hover focus:ring-brand-primary',
 };
 
 /** Shared class string so links can look exactly like buttons (see LinkButton). */

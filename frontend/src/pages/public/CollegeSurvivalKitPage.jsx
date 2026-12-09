@@ -169,7 +169,7 @@ export default function CollegeSurvivalKitPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs truncate">{tool.shortName}</p>
-                      <span className="text-[10px] text-slate-400 font-normal block truncate">
+                      <span className="text-[10px] text-slate-600 font-normal block truncate">
                         {tool.badge}
                       </span>
                     </div>

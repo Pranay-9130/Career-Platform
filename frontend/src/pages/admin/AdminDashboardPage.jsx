@@ -954,7 +954,7 @@ export default function AdminDashboardPage() {
             <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-brand-primary/10 text-brand-primary">
               Admin Governance Console
             </span>
-            <span className="text-xs text-slate-400">Live Management</span>
+            <span className="text-xs text-slate-500">Live Management</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-1">
             Admin Control Center
@@ -995,7 +995,7 @@ export default function AdminDashboardPage() {
             <span className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
               Pending Submissions
             </span>
-            <div className="p-2 rounded-lg bg-amber-100 text-amber-600">
+            <div className="p-2 rounded-lg bg-amber-100 text-amber-700">
               <Clock className="w-4 h-4" />
             </div>
           </div>
@@ -1161,7 +1161,7 @@ export default function AdminDashboardPage() {
             <div className="p-12 text-center space-y-2">
               <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
               <p className="text-sm font-semibold text-slate-800">No project submissions in this view</p>
-              <p className="text-xs text-slate-400">All submissions have been reviewed or no projects match filter.</p>
+              <p className="text-xs text-slate-500">All submissions have been reviewed or no projects match filter.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -1181,11 +1181,11 @@ export default function AdminDashboardPage() {
                     <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
                       <td className="px-5 py-4">
                         <div className="font-semibold text-slate-900 line-clamp-1">{p.title}</div>
-                        <div className="text-[11px] text-slate-400 font-mono mt-0.5">/{p.slug}</div>
+                        <div className="text-[11px] text-slate-500 font-mono mt-0.5">/{p.slug}</div>
                       </td>
                       <td className="px-5 py-4">
                         <div className="font-medium text-slate-800">{p.author_name || 'Student'}</div>
-                        <div className="text-[11px] text-slate-400">{p.owner_email || 'student@university.edu'}</div>
+                        <div className="text-[11px] text-slate-500">{p.owner_email || 'student@university.edu'}</div>
                       </td>
                       <td className="px-5 py-4">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium text-[11px]">
@@ -1299,7 +1299,7 @@ export default function AdminDashboardPage() {
               <div className="p-12 text-center space-y-2">
                 <Briefcase className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-sm font-semibold text-slate-800">No opportunities found</p>
-                <p className="text-xs text-slate-400">Click "Post New Opportunity" above to create a listing.</p>
+                <p className="text-xs text-slate-500">Click "Post New Opportunity" above to create a listing.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1335,7 +1335,7 @@ export default function AdminDashboardPage() {
                         </td>
                         <td className="px-5 py-4 text-slate-600">
                           <div>{job.job_type}</div>
-                          <div className="text-[11px] text-slate-400">{job.work_mode}</div>
+                          <div className="text-[11px] text-slate-500">{job.work_mode}</div>
                           <div className="mt-1 flex items-center gap-1">
                             {job.application_method === 'GOOGLE_FORM' && (
                               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200">
@@ -1343,7 +1343,7 @@ export default function AdminDashboardPage() {
                               </span>
                             )}
                             {job.application_method === 'EMAIL' && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                 Recruiter Email
                               </span>
                             )}
@@ -1363,22 +1363,22 @@ export default function AdminDashboardPage() {
                           {formatSalary(job.stipend_or_salary) ? (
                             <span className="text-emerald-700 font-semibold">{formatSalary(job.stipend_or_salary)}</span>
                           ) : (
-                            <span className="text-slate-400 italic text-[11px]">Not Disclosed</span>
+                            <span className="text-slate-500 italic text-[11px]">Not Disclosed</span>
                           )}
                         </td>
                         <td className="px-5 py-4">
                           <div className="flex flex-col gap-1 text-[11px]">
                             <div className="flex items-center gap-1.5 text-slate-700">
-                              <span className="text-[10px] uppercase font-bold text-slate-400">Start:</span>
+                              <span className="text-[10px] uppercase font-bold text-slate-500">Start:</span>
                               <span className="font-medium">
                                 {formatStartDate(job.application_start_date).label}
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] uppercase font-bold text-slate-400">Expiry:</span>
+                              <span className="text-[10px] uppercase font-bold text-slate-500">Expiry:</span>
                               <span
                                 className={`font-medium ${
-                                  formatDeadline(job.deadline).isExpired ? 'text-rose-600 font-semibold' : 'text-slate-700'
+                                  formatDeadline(job.deadline).isExpired ? 'text-red-600 font-semibold' : 'text-slate-700'
                                 }`}
                               >
                                 {job.deadline ? formatDeadline(job.deadline).label : 'Rolling'}
@@ -1441,7 +1441,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteJob(job.id, job.title)}
-                              className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
+                              className="p-1.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition"
                               title="Delete Job"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1496,7 +1496,7 @@ export default function AdminDashboardPage() {
               <div className="p-12 text-center space-y-2">
                 <Users className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-sm font-semibold text-slate-800">No students matched</p>
-                <p className="text-xs text-slate-400">Try adjusting your search query.</p>
+                <p className="text-xs text-slate-500">Try adjusting your search query.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -1517,7 +1517,7 @@ export default function AdminDashboardPage() {
                           <div className="font-bold text-slate-900 flex items-center gap-2">
                             <span>{s.full_name}</span>
                             {s.username && (
-                              <span className="text-[11px] text-slate-400 font-normal">@{s.username}</span>
+                              <span className="text-[11px] text-slate-500 font-normal">@{s.username}</span>
                             )}
                           </div>
                           <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
@@ -1535,7 +1535,7 @@ export default function AdminDashboardPage() {
                             <GraduationCap className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span className="truncate">{s.university || 'University not specified'}</span>
                           </div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">
+                          <div className="text-[11px] text-slate-500 mt-0.5">
                             {s.degree || 'B.S. Computer Science'} {s.graduation_year ? `(${s.graduation_year})` : ''}
                           </div>
                         </td>
@@ -1555,19 +1555,19 @@ export default function AdminDashboardPage() {
                               </span>
                             ))}
                             {(s.skills || []).length > 3 && (
-                              <span className="text-[10px] text-slate-400 self-center">
+                              <span className="text-[10px] text-slate-500 self-center">
                                 +{(s.skills || []).length - 3}
                               </span>
                             )}
                             {(!s.skills || s.skills.length === 0) && (
-                              <span className="text-[11px] text-slate-400 italic">None specified</span>
+                              <span className="text-[11px] text-slate-500 italic">None specified</span>
                             )}
                           </div>
                         </td>
                         <td className="px-5 py-4 text-right">
                           {s.is_active === false ? (
                             <span
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200"
                               title="This student portfolio is currently inactive"
                             >
                               Portfolio Inactive
@@ -1585,7 +1585,7 @@ export default function AdminDashboardPage() {
                             </Link>
                           ) : (
                             <span
-                              className="text-slate-400 text-xs italic"
+                              className="text-slate-500 text-xs italic"
                               title="No public handle configured"
                             >
                               No public handle
@@ -1614,7 +1614,7 @@ export default function AdminDashboardPage() {
                 <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-brand-veryLight text-brand-primary border border-brand-border">
                   Candidate Catalog
                 </span>
-                <span className="text-xs text-slate-400">Total: {templatesList.length} templates</span>
+                <span className="text-xs text-slate-500">Total: {templatesList.length} templates</span>
               </div>
               <h2 className="font-display font-bold text-2xl text-slate-900 flex items-center gap-2 mt-1">
                 <FileText className="w-6 h-6 text-brand-primary" />
@@ -1644,7 +1644,7 @@ export default function AdminDashboardPage() {
                   type="button"
                   onClick={handleClearAllTemplates}
                   disabled={loadingTemplates}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors inline-flex items-center gap-1"
+                  className="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50 border border-red-200 transition-colors inline-flex items-center gap-1"
                   title="Clear all templates to start completely fresh"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1717,7 +1717,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-medium">Filter:</span>
+              <span className="text-xs text-slate-500 font-medium">Filter:</span>
               {['ALL', 'ACTIVE', 'INACTIVE'].map((f) => (
                 <button
                   key={f}
@@ -1795,7 +1795,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleToggleTemplateStatus(tpl.id)}
-                        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition"
+                        className="p-1 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-200 transition"
                         title={tpl.is_active !== false ? 'Hide from candidates' : 'Publish to candidates'}
                       >
                         {tpl.is_active !== false ? <Eye className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5 text-slate-300" />}
@@ -1813,7 +1813,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteTemplate(tpl.id, tpl.name)}
-                        className="p-1 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition"
+                        className="p-1 rounded-lg text-red-700 hover:text-red-800 hover:bg-red-50 transition"
                         title="Delete template"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1885,7 +1885,7 @@ export default function AdminDashboardPage() {
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                       <span>ID: <code className="font-mono text-slate-600">{tpl.id}</code></span>
                       <button
                         type="button"
@@ -1935,19 +1935,19 @@ export default function AdminDashboardPage() {
             {/* Metadata Overview */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-bold">Author</span>
+                <span className="text-[10px] text-slate-500 uppercase font-bold">Author</span>
                 <p className="font-semibold text-slate-800">{selectedProject.author_name || 'Student'}</p>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-bold">Domain</span>
+                <span className="text-[10px] text-slate-500 uppercase font-bold">Domain</span>
                 <p className="font-semibold text-slate-800">{selectedProject.domain}</p>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-bold">Difficulty</span>
+                <span className="text-[10px] text-slate-500 uppercase font-bold">Difficulty</span>
                 <p className="font-semibold text-slate-800">{selectedProject.difficulty}</p>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-bold">Estimated Time</span>
+                <span className="text-[10px] text-slate-500 uppercase font-bold">Estimated Time</span>
                 <p className="font-semibold text-slate-800">{selectedProject.estimated_duration || '2-3 weeks'}</p>
               </div>
             </div>
@@ -2023,7 +2023,7 @@ export default function AdminDashboardPage() {
                 <label className="block font-bold text-slate-900 text-sm">
                   Reviewer Feedback / Rejection Comments
                 </label>
-                <span className="text-[11px] text-amber-600 font-medium">
+                <span className="text-[11px] text-amber-700 font-medium">
                   *Required if rejecting or requesting changes
                 </span>
               </div>
@@ -2051,7 +2051,7 @@ export default function AdminDashboardPage() {
                   type="button"
                   disabled={moderating}
                   onClick={() => handleModerate('reject')}
-                  className="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold border border-rose-200 disabled:opacity-50 transition"
+                  className="px-4 py-2 rounded-xl bg-red-50 text-red-700 hover:bg-red-100 font-bold border border-red-200 disabled:opacity-50 transition"
                 >
                   Reject & Email Feedback
                 </button>
@@ -2207,7 +2207,7 @@ export default function AdminDashboardPage() {
                         className="w-full text-xs pl-7 pr-2.5 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-primary"
                       />
                     </div>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
+                    <p className="text-[10px] text-slate-500 mt-0.5">
                       Amount in Indian Rupees (INR). Uncheck "Disclose Salary" to hide.
                     </p>
                   </div>
@@ -2295,7 +2295,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setJobFormData({ ...jobFormData, eligible_batches: [] })}
-                      className="text-[11px] text-slate-500 hover:text-rose-600 font-medium"
+                      className="text-[11px] text-slate-500 hover:text-red-600 font-medium"
                     >
                       Clear Batches
                     </button>
@@ -2339,7 +2339,7 @@ export default function AdminDashboardPage() {
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-slate-500 mt-1">
                   Click 'All Batches' for any graduation year, or select specific years. Unspecified allows all candidates.
                 </p>
               </div>
@@ -2354,7 +2354,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setJobFormData({ ...jobFormData, candidate_type: '' })}
-                      className="text-[11px] text-slate-500 hover:text-rose-600 font-medium"
+                      className="text-[11px] text-slate-500 hover:text-red-600 font-medium"
                     >
                       Clear Candidate Type
                     </button>
@@ -2384,7 +2384,7 @@ export default function AdminDashboardPage() {
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-slate-500 mt-1">
                   Select candidate profile requirements or leave unselected for Not Specified.
                 </p>
               </div>
@@ -2407,7 +2407,7 @@ export default function AdminDashboardPage() {
                           custom_max_experience: '',
                         })
                       }
-                      className="text-[11px] text-slate-500 hover:text-rose-600 font-medium cursor-pointer"
+                      className="text-[11px] text-slate-500 hover:text-red-600 font-medium cursor-pointer"
                     >
                       Clear Experience
                     </button>
@@ -2505,7 +2505,7 @@ export default function AdminDashboardPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                          Minimum Experience (Years) <span className="text-rose-500">*</span>
+                          Minimum Experience (Years) <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="number"
@@ -2522,7 +2522,7 @@ export default function AdminDashboardPage() {
                       <div>
                         <label className="block text-[11px] font-medium text-slate-700 mb-1">
                           Maximum Experience (Years){' '}
-                          <span className="text-slate-400 font-normal">
+                          <span className="text-slate-500 font-normal">
                             (Leave blank for{' '}
                             {jobFormData.custom_min_experience
                               ? `${jobFormData.custom_min_experience}+`
@@ -2555,7 +2555,7 @@ export default function AdminDashboardPage() {
                   </div>
                 )}
 
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-slate-500 mt-1">
                   Specify required professional experience (e.g. Fresher, 3-5 Years, or 3+ Years) or leave Not Specified.
                 </p>
               </div>
@@ -2570,7 +2570,7 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setJobFormData({ ...jobFormData, eligible_qualifications: [] })}
-                      className="text-[11px] text-slate-500 hover:text-rose-600 font-medium"
+                      className="text-[11px] text-slate-500 hover:text-red-600 font-medium"
                     >
                       Clear Qualifications
                     </button>
@@ -2604,7 +2604,7 @@ export default function AdminDashboardPage() {
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-slate-500 mt-1">
                   Select applicable degrees or leave unselected for Not Specified.
                 </p>
               </div>
@@ -2677,7 +2677,7 @@ export default function AdminDashboardPage() {
                       placeholder="e.g. https://forms.gle/xyz123 or https://docs.google.com/forms/d/e/.../viewform"
                       className="w-full text-xs p-2.5 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-brand-primary"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">
+                    <p className="text-[10px] text-slate-500 mt-1">
                       Accepts Google Form share or response URLs (e.g. <code>https://forms.gle/...</code> or <code>https://docs.google.com/forms/...</code>).
                     </p>
                   </div>
@@ -2705,7 +2705,7 @@ export default function AdminDashboardPage() {
                       placeholder="e.g. careers@company.com or hiring@acme.com"
                       className="w-full text-xs p-2.5 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-brand-primary"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">
+                    <p className="text-[10px] text-slate-500 mt-1">
                       The Apply button will launch the applicant's default mail client addressed to this recruiter with the job title pre-filled in the subject.
                     </p>
                   </div>
@@ -2733,7 +2733,7 @@ export default function AdminDashboardPage() {
                       placeholder="e.g. https://company.com/careers/software-engineer"
                       className="w-full text-xs p-2.5 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-brand-primary"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">
+                    <p className="text-[10px] text-slate-500 mt-1">
                       Applicants will be directed to this external application portal in a secure new tab.
                     </p>
                   </div>
@@ -2743,7 +2743,7 @@ export default function AdminDashboardPage() {
               {/* APPLICATION INSTRUCTIONS */}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Application Instructions <span className="font-normal text-slate-400">(Optional)</span>
+                  Application Instructions <span className="font-normal text-slate-500">(Optional)</span>
                 </label>
                 <textarea
                   rows={2}
@@ -2821,7 +2821,7 @@ export default function AdminDashboardPage() {
                       }
                       className="w-full text-xs p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-primary"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">Date when applications open for students</p>
+                    <p className="text-[10px] text-slate-500 mt-1">Date when applications open for students</p>
                   </div>
                 )}
               </div>
@@ -2865,7 +2865,7 @@ export default function AdminDashboardPage() {
                       onChange={(e) => setJobFormData({ ...jobFormData, deadline: e.target.value })}
                       className="w-full text-xs p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-brand-primary"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">Final deadline for submitting applications</p>
+                    <p className="text-[10px] text-slate-500 mt-1">Final deadline for submitting applications</p>
                   </div>
                 )}
               </div>
@@ -2990,7 +2990,7 @@ export default function AdminDashboardPage() {
                     <label className={`cursor-pointer px-4 py-2.5 rounded-xl font-bold text-xs transition inline-flex items-center gap-2 shadow-sm ${
                       templateFileUploading
                         ? 'bg-slate-300 text-slate-600 cursor-not-allowed'
-                        : 'bg-brand-primary hover:bg-blue-600 text-white'
+                        : 'bg-brand-primary hover:bg-blue-700 text-white'
                     }`}>
                       <Upload className={`w-4 h-4 ${templateFileUploading ? 'animate-spin' : ''}`} />
                       <span>{templateFileUploading ? 'Uploading Template...' : 'Choose Template File (.pdf, .docx, .doc)'}</span>
@@ -3002,7 +3002,7 @@ export default function AdminDashboardPage() {
                         className="hidden"
                       />
                     </label>
-                    <span className="text-[11px] text-slate-400">PDF, Word .docx, images up to 25MB</span>
+                    <span className="text-[11px] text-slate-500">PDF, Word .docx, images up to 25MB</span>
                   </div>
 
                   {/* Attached File Preview Card */}
@@ -3039,7 +3039,7 @@ export default function AdminDashboardPage() {
                               uploaded_file_name: '',
                             })
                           }
-                          className="px-2 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition"
+                          className="px-2 py-1.5 text-xs font-semibold text-red-700 hover:text-red-800 hover:bg-red-50 rounded-lg transition"
                         >
                           Remove
                         </button>
@@ -3072,9 +3072,9 @@ export default function AdminDashboardPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <label className="block font-bold text-slate-800">
-                      2. Template Title <span className="text-slate-400 font-normal">(Auto-filled from file name)</span>
+                      2. Template Title <span className="text-slate-500 font-normal">(Auto-filled from file name)</span>
                     </label>
-                    <span className="text-[10px] text-slate-400">Card headline</span>
+                    <span className="text-[10px] text-slate-500">Card headline</span>
                   </div>
                   <input
                     type="text"
@@ -3089,9 +3089,9 @@ export default function AdminDashboardPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <label className="block font-bold text-slate-800">
-                      3. Category Badge <span className="text-slate-400 font-normal">(Auto-selected)</span>
+                      3. Category Badge <span className="text-slate-500 font-normal">(Auto-selected)</span>
                     </label>
-                    <span className="text-[10px] text-slate-400">Pill tag under title</span>
+                    <span className="text-[10px] text-slate-500">Pill tag under title</span>
                   </div>
                   <input
                     type="text"
@@ -3103,7 +3103,7 @@ export default function AdminDashboardPage() {
 
                   {/* Preset Badge Chips */}
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] text-slate-400 font-medium">Suggestions:</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Suggestions:</span>
                     {['Professional', 'ATS-Friendly', 'Entry-Level', 'Tech / IT', 'Executive', 'Academic', 'Creative'].map((tag) => (
                       <button
                         key={tag}
@@ -3121,9 +3121,9 @@ export default function AdminDashboardPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <label className="block font-bold text-slate-800">
-                      4. Short Description <span className="text-slate-400 font-normal">(Auto-generated or custom)</span>
+                      4. Short Description <span className="text-slate-500 font-normal">(Auto-generated or custom)</span>
                     </label>
-                    <span className="text-[10px] text-slate-400">Card description</span>
+                    <span className="text-[10px] text-slate-500">Card description</span>
                   </div>
                   <textarea
                     rows={2}
@@ -3155,7 +3155,7 @@ export default function AdminDashboardPage() {
                           className="hidden"
                         />
                       </label>
-                      <span className="text-slate-400 text-xs">or paste image URL:</span>
+                      <span className="text-slate-500 text-xs">or paste image URL:</span>
                     </div>
 
                     <input
@@ -3179,7 +3179,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => setTemplateFormData({ ...templateFormData, preview_image_url: '' })}
-                          className="text-rose-600 hover:text-rose-800 text-[10px] font-bold"
+                          className="text-red-600 hover:text-red-800 text-[10px] font-bold"
                         >
                           Remove
                         </button>
@@ -3200,7 +3200,7 @@ export default function AdminDashboardPage() {
                     placeholder="e.g. template-1 (auto-generated if empty)"
                     className="mt-1 w-full text-xs p-2 border border-slate-200 rounded-xl font-mono"
                   />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
                     Unique identifier used for routing and compiler mapping.
                   </span>
                 </div>
@@ -3257,7 +3257,7 @@ export default function AdminDashboardPage() {
                     <Eye className="w-4 h-4 text-brand-primary" />
                     Live Candidate Card Preview
                   </span>
-                  <span className="text-[10px] text-slate-400">Updates as you type</span>
+                  <span className="text-[10px] text-slate-500">Updates as you type</span>
                 </div>
 
                 {/* Candidate Card Exact Rendering */}
