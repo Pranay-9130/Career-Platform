@@ -416,7 +416,7 @@ export default function DownloadAppPage() {
 
                   {/* Mock Career Readiness Card */}
                   <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-2">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase">Career Readiness</div>
+                    <div className="text-[10px] font-bold text-slate-500 uppercase">Career Readiness</div>
                     <div className="flex items-center justify-between">
                       <span className="text-xl font-extrabold text-slate-900">88%</span>
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
@@ -464,11 +464,11 @@ export default function DownloadAppPage() {
                   </div>
 
                   {/* Mock Bottom Nav Bar */}
-                  <div className="flex items-center justify-around pt-2 border-t border-slate-200 text-slate-400">
+                  <div className="flex items-center justify-around pt-2 border-t border-slate-200 text-slate-500">
                     <div className="text-center text-brand-primary font-bold text-[9px]">Home</div>
-                    <div className="text-center text-slate-400 font-medium text-[9px]">Jobs</div>
-                    <div className="text-center text-slate-400 font-medium text-[9px]">Projects</div>
-                    <div className="text-center text-slate-400 font-medium text-[9px]">Profile</div>
+                    <div className="text-center text-slate-500 font-medium text-[9px]">Jobs</div>
+                    <div className="text-center text-slate-500 font-medium text-[9px]">Projects</div>
+                    <div className="text-center text-slate-500 font-medium text-[9px]">Profile</div>
                   </div>
                 </div>
               </div>
