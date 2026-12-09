@@ -237,3 +237,40 @@ async def test_update_profile_rejects_unsafe_schemes(client):
     assert data["github_url"] is None
     assert data["linkedin_url"] is None
     assert data["portfolio_url"] is None
+
+
+@pytest.mark.asyncio
+async def test_update_profile_rejects_reserved_usernames(client):
+    """Usernames that match fixed /users routes would make the public profile unreachable."""
+    reg = await client.post("/api/auth/register", json={
+        "email": "reserved_name@university.edu",
+        "password": "Password123!",
+        "full_name": "Reserved Name",
+    })
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    for name in ("dashboard-summary", "Public", "DASHBOARD-SUMMARY"):
+        res = await client.put("/api/users/me", json={"username": name}, headers=headers)
+        assert res.status_code == 400, name
+        assert "reserved" in res.json()["detail"].lower()
+
+    ok = await client.put("/api/users/me", json={"username": "public_dev"}, headers=headers)
+    assert ok.status_code == 200
+    assert ok.json()["username"] == "public_dev"
+
+
+@pytest.mark.asyncio
+async def test_generated_username_skips_reserved_words(client):
+    """An email like me@... must not produce the username "me"."""
+    reg = await client.post("/api/auth/register", json={
+        "email": "me@university.edu",
+        "password": "Password123!",
+        "full_name": "Short Email",
+    })
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    me = await client.get("/api/users/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["username"] == "me_1"
+
+    public = await client.get("/api/users/me_1")
+    assert public.status_code == 200

@@ -42,6 +42,10 @@ from app.api.dependencies.auth import get_current_active_user
 
 router = APIRouter(prefix="/users", tags=["User Profile & Workspace"])
 
+# Path segments under /users that belong to fixed routes. A profile with one of
+# these usernames could never be opened at /users/{username}.
+RESERVED_USERNAMES = frozenset({"me", "public", "dashboard-summary"})
+
 # Most projects of each kind shown on a public portfolio.
 PORTFOLIO_PROJECT_LIMIT = 50
 
@@ -176,7 +180,7 @@ async def get_or_create_user_profile(user: User, db: AsyncSession) -> Profile:
     while True:
         check_stmt = select(Profile).where(Profile.username == username)
         existing = (await db.execute(check_stmt)).scalar_one_or_none()
-        if not existing:
+        if not existing and username not in RESERVED_USERNAMES:
             break
         username = f"{base_username}_{counter}"
         counter += 1
@@ -822,6 +826,11 @@ async def update_my_profile(
     # Validate username uniqueness if changed
     if update_data.username and update_data.username != profile.username:
         normalized_username = update_data.username.strip().lower()
+        if normalized_username in RESERVED_USERNAMES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Username '{update_data.username}' is reserved. Please choose another.",
+            )
         check_stmt = (
             select(Profile)
             .where(Profile.username == normalized_username)
