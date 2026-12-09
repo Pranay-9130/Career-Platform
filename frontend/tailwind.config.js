@@ -6,6 +6,8 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  // No dark theme yet: dark: classes must never follow the OS setting.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
