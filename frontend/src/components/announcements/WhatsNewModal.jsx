@@ -102,14 +102,12 @@ export default function WhatsNewModal({
         tabIndex={-1}
         className="relative w-full max-w-lg bg-white rounded-3xl border border-blue-100 shadow-2xl p-6 sm:p-7 my-auto z-10 transition-all transform animate-in fade-in zoom-in-95 duration-200 outline-none overflow-hidden"
       >
-        {/* Ambient background glow */}
-
         {/* Close Button */}
         <button
           type="button"
           onClick={() => onClose?.(current)}
           aria-label="Close feature announcements"
-          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          className="absolute top-5 right-5 p-2 rounded-xl text-slate-500 hover:text-slate-600 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20"
         >
           <X className="w-5 h-5" />
         </button>
@@ -119,7 +117,7 @@ export default function WhatsNewModal({
           <p className="text-sm font-semibold text-slate-500">What's New in AspirePath</p>
 
           {total > 1 && (
-            <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
+            <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">
               {currentIndex + 1} of {total}
             </span>
           )}
