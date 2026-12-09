@@ -187,7 +187,7 @@ function ProjectHeroCanvas({ project }) {
           </span>
         </div>
 
-        <h3 className="font-display font-black text-xl sm:text-2xl lg:text-3xl text-white tracking-tight leading-snug max-w-2xl drop-shadow-sm">
+        <h3 className="font-display font-extrabold text-xl sm:text-2xl lg:text-3xl text-white tracking-tight leading-snug max-w-2xl drop-shadow-sm">
           {project?.title}
         </h3>
 
@@ -622,7 +622,7 @@ export default function ProjectDetailPage() {
                 )}
               </div>
 
-              <h1 className="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-slate-900 tracking-tight leading-tight">
+              <h1 className="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-slate-900 tracking-tight leading-tight">
                 {project.title}
               </h1>
 

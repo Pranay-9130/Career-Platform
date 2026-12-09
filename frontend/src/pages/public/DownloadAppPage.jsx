@@ -185,7 +185,7 @@ export default function DownloadAppPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: Headlines & CTA */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
                 From Your First Project to Your First Job - <span className="text-brand-primary">Now on Android.</span>
               </h1>
 
@@ -404,7 +404,7 @@ export default function DownloadAppPage() {
                   {/* Mock App Header */}
                   <div className="flex items-center justify-between pt-2">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-brand-primary text-white flex items-center justify-center font-black text-xs">
+                      <div className="w-7 h-7 rounded-lg bg-brand-primary text-white flex items-center justify-center font-extrabold text-xs">
                         A
                       </div>
                       <span className="font-extrabold text-sm text-slate-900">AspirePath</span>
@@ -418,7 +418,7 @@ export default function DownloadAppPage() {
                   <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-2">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">Career Readiness</div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xl font-black text-slate-900">88%</span>
+                      <span className="text-xl font-extrabold text-slate-900">88%</span>
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                         Interview Ready
                       </span>
@@ -529,7 +529,7 @@ export default function DownloadAppPage() {
                 className="bg-slate-50/80 p-6 rounded-2xl border border-slate-200 relative flex flex-col justify-between"
               >
                 <div>
-                  <div className="text-3xl font-black text-brand-primary/30 mb-2 font-mono">
+                  <div className="text-3xl font-extrabold text-brand-primary/30 mb-2 font-mono">
                     {st.step}
                   </div>
                   <h4 className="text-sm font-bold text-slate-900 mb-2">{st.title}</h4>

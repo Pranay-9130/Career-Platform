@@ -114,7 +114,7 @@ export default function PlacementPrepLandingPage() {
                 <FileText className="w-6 h-6" />
               </div>
               <div>
-                <div className="text-2xl font-black text-slate-900">
+                <div className="text-2xl font-extrabold text-slate-900">
                   {loading ? '...' : totalPublishedDocs}
                 </div>
                 <div className="text-xs font-medium text-slate-500">

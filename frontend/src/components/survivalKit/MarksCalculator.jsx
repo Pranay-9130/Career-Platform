@@ -367,7 +367,7 @@ export default function MarksCalculator() {
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     Calculated Percentage
                   </p>
-                  <div className="text-5xl font-black text-brand-primary mt-1 tracking-tight">
+                  <div className="text-5xl font-extrabold text-brand-primary mt-1 tracking-tight">
                     {singlePercentage.toFixed(2)}
                     <span className="text-2xl text-slate-500 font-bold ml-1">%</span>
                   </div>
@@ -532,7 +532,7 @@ export default function MarksCalculator() {
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     Overall Aggregate
                   </p>
-                  <div className="text-4xl font-black text-brand-primary mt-1">
+                  <div className="text-4xl font-extrabold text-brand-primary mt-1">
                     {multiPercentage.toFixed(2)}
                     <span className="text-xl text-slate-500 font-bold ml-1">%</span>
                   </div>
@@ -727,7 +727,7 @@ export default function MarksCalculator() {
                     <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                       Marks Needed in End-Semester
                     </p>
-                    <div className="text-5xl font-black text-brand-primary mt-1">
+                    <div className="text-5xl font-extrabold text-brand-primary mt-1">
                       {Math.max(0, externalMarksNeeded)}
                       <span className="text-2xl text-slate-500 font-bold ml-1">/ {validExtMx}</span>
                     </div>

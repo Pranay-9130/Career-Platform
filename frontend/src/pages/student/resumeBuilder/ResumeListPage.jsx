@@ -139,7 +139,7 @@ export default function ResumeListPage() {
     <div className="pb-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-display font-bold text-slate-900">Resume builder</h1>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900">Resume builder</h1>
           <p className="mt-1 max-w-xl text-sm text-slate-600">
             Write your resume once, keep versions for different roles, and download it as PDF or Word.
           </p>

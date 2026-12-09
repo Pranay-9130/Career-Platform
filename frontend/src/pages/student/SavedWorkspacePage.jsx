@@ -97,7 +97,7 @@ export default function SavedWorkspacePage() {
               Personal Workspace
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-800 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-1">
             Saved Items & Bookmarks
           </h1>
           <p className="text-sm text-slate-500">

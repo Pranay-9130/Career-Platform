@@ -241,7 +241,7 @@ export default function ApplicationsPage() {
               Student Career Pipeline
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-800 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-1">
             Job Applications Tracker
           </h1>
           <p className="text-sm text-slate-500">

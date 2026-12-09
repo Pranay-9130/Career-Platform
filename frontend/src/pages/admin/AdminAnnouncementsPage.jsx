@@ -170,7 +170,7 @@ export default function AdminAnnouncementsPage() {
             <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
               <Megaphone className="w-5 h-5 text-blue-600" />
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
               Feature Announcements ("What's New")
             </h1>
           </div>
