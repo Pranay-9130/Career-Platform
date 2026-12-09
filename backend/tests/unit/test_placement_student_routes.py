@@ -151,3 +151,17 @@ async def test_missing_material_returns_404(client, db_session):
         "/api/placement-preparation/materials/00000000-0000-0000-0000-000000000000/download"
     )
     assert resp.status_code == 404
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["preview", "download"])
+async def test_non_ascii_file_names_do_not_break_the_response(client, db_session, action):
+    data = await _catalog(db_session)
+    data["joins"].file_name = "SQL गाइड – v2.pdf"
+    await db_session.commit()
+
+    resp = await client.get(f"/api/placement-preparation/materials/{data['joins'].id}/{action}")
+    assert resp.status_code == 200
+    disposition = resp.headers["content-disposition"]
+    assert "filename*=UTF-8''SQL%20%E0%A4%97" in disposition
+    disposition.encode("latin-1")

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.http_headers import content_disposition
 from app.api.dependencies.auth import get_optional_current_user
 from app.models.user import User, UserRole
 from app.models.placement_preparation import (
@@ -277,7 +278,7 @@ async def preview_material_pdf(
     """
     material = await _get_visible_material(material_id, db, user)
 
-    safe_filename = material.file_name.replace('"', '\\"')
+    safe_filename = material.file_name or f"{material.title}.pdf"
 
     # 1. Stream from durable database storage if available
     if material.file_content:
@@ -285,7 +286,7 @@ async def preview_material_pdf(
             content=material.file_content,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'inline; filename="{safe_filename}"',
+                "Content-Disposition": content_disposition("inline", safe_filename),
                 "Content-Type": "application/pdf",
                 "Cache-Control": "public, max-age=3600",
             },
@@ -298,7 +299,7 @@ async def preview_material_pdf(
             path=file_path,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'inline; filename="{safe_filename}"',
+                "Content-Disposition": content_disposition("inline", safe_filename),
                 "Cache-Control": "public, max-age=3600",
             },
         )
@@ -322,7 +323,7 @@ async def preview_material_pdf(
             content=seed_bytes,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'inline; filename="{safe_filename}"',
+                "Content-Disposition": content_disposition("inline", safe_filename),
                 "Content-Type": "application/pdf",
                 "Cache-Control": "public, max-age=3600",
             },
@@ -353,7 +354,7 @@ async def preview_material_pdf(
         content=fallback_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'inline; filename="{safe_filename}"',
+            "Content-Disposition": content_disposition("inline", safe_filename),
             "Content-Type": "application/pdf",
             "Cache-Control": "public, max-age=3600",
         },
@@ -372,7 +373,7 @@ async def download_material_pdf(
     """
     material = await _get_visible_material(material_id, db, user)
 
-    safe_filename = material.file_name.replace('"', '\\"') if material.file_name else f"{material.title}.pdf"
+    safe_filename = material.file_name or f"{material.title}.pdf"
     if not safe_filename.lower().endswith(".pdf"):
         safe_filename = f"{safe_filename}.pdf"
 
@@ -384,7 +385,7 @@ async def download_material_pdf(
             content=material.file_content,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'attachment; filename="{safe_filename}"',
+                "Content-Disposition": content_disposition("attachment", safe_filename),
                 "Content-Type": "application/pdf",
                 "Content-Length": str(len(material.file_content)),
             },
@@ -421,7 +422,7 @@ async def download_material_pdf(
             content=seed_bytes,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f'attachment; filename="{safe_filename}"',
+                "Content-Disposition": content_disposition("attachment", safe_filename),
                 "Content-Type": "application/pdf",
                 "Content-Length": str(len(seed_bytes)),
             },
@@ -455,7 +456,7 @@ async def download_material_pdf(
         content=fallback_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{safe_filename}"',
+            "Content-Disposition": content_disposition("attachment", safe_filename),
             "Content-Type": "application/pdf",
             "Content-Length": str(len(fallback_bytes)),
         },
