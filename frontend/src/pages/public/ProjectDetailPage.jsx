@@ -155,19 +155,19 @@ function ProjectHeroCanvas({ project }) {
 
       {/* Terminal / Browser Mockup Top Bar */}
       <div className="relative z-10 flex items-center justify-between border-b border-white/10 pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
           </div>
-          <div className="ml-3 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[11px] font-mono text-slate-300">
+          <div className="ml-3 min-w-0 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[11px] font-mono text-slate-300">
             <Code2 className={`w-3 h-3 ${theme.accent}`} />
-            <span>{project?.slug || 'project'}.blueprint</span>
+            <span className="truncate">{project?.slug || 'project'}.blueprint</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="hidden sm:flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             Verified Showcase
@@ -652,7 +652,7 @@ export default function ProjectDetailPage() {
             </div>
 
             {/* Top Action CTAs */}
-            <div className="flex flex-row lg:flex-col gap-2.5 shrink-0">
+            <div className="flex flex-wrap lg:flex-col lg:flex-nowrap gap-2.5 w-full lg:w-auto shrink-0">
               {/* Star Button with Gold Accent */}
               <button
                 type="button"
@@ -697,7 +697,7 @@ export default function ProjectDetailPage() {
               </button>
 
               {/* Resource & Link Buttons */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                 {hasValidZip && (
                   <a
                     href={project.zip_download_url}
@@ -1054,10 +1054,10 @@ export default function ProjectDetailPage() {
                     placeholder="What did the contributors do well?"
                     rows={3}
                     maxLength={1000}
-                    className="w-full resize-y rounded-2xl border border-brand-border bg-slate-50/60 px-4 py-3 text-sm text-brand-text placeholder:text-slate-400 outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
+                    className="w-full resize-y rounded-2xl border border-brand-border bg-slate-50/60 px-4 py-3 text-sm text-brand-text placeholder:text-slate-500 outline-none transition focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/15"
                   />
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[11px] text-slate-400">{commentText.length}/1000</span>
+                    <span className="text-[11px] text-slate-500">{commentText.length}/1000</span>
                     <Button
                       type="submit"
                       variant="primary"
@@ -1093,7 +1093,7 @@ export default function ProjectDetailPage() {
                   <div className="rounded-2xl border border-dashed border-brand-border py-8 text-center">
                     <MessageCircle className="w-7 h-7 text-slate-300 mx-auto mb-2" />
                     <p className="text-sm font-semibold text-slate-600">No comments yet</p>
-                    <p className="text-xs text-slate-400 mt-1">Be the first to recognize the contributors' work.</p>
+                    <p className="text-xs text-slate-500 mt-1">Be the first to recognize the contributors' work.</p>
                   </div>
                 ) : comments.map((comment) => {
                   const initials = comment.author_name
@@ -1112,7 +1112,7 @@ export default function ProjectDetailPage() {
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
                               <span className="text-sm font-semibold text-brand-text">{comment.author_name}</span>
-                              <span className="text-[11px] text-slate-400 ml-2">
+                              <span className="text-[11px] text-slate-500 ml-2">
                                 {new Date(comment.created_at).toLocaleDateString(undefined, {
                                   year: 'numeric', month: 'short', day: 'numeric',
                                 })}
@@ -1122,7 +1122,7 @@ export default function ProjectDetailPage() {
                               <button
                                 type="button"
                                 onClick={() => handleCommentDelete(comment.id)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                                 title="Delete comment"
                                 aria-label={`Delete comment by ${comment.author_name}`}
                               >
@@ -1259,7 +1259,7 @@ export default function ProjectDetailPage() {
               <div className="p-4 rounded-2xl bg-slate-50 border border-brand-border/60 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-700">Repository / Codebase</span>
-                  <span className="text-emerald-600 font-medium">Verified Active</span>
+                  <span className="text-emerald-700 font-medium">Verified Active</span>
                 </div>
                 <p className="text-[11px] text-brand-muted">
                   Includes frontend React components, FastAPI backend endpoints, and schema definitions.
@@ -1309,7 +1309,7 @@ export default function ProjectDetailPage() {
                 </Button>
               )}
 
-              <div className="text-[11px] text-center text-slate-400">
+              <div className="text-[11px] text-center text-slate-500">
                 100% free and open-source for verified students.
               </div>
 
