@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
   Shield,
@@ -14,10 +14,17 @@ import {
   Megaphone,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
+import PageSkeleton from '@/components/common/PageSkeleton';
+import { prefetchOnIdle } from '@/utils/prefetch';
+import { adminPageImports } from '@/routes/pageImports';
 
 export default function AdminLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    prefetchOnIdle(adminPageImports);
+  }, []);
 
   useEffect(() => {
     if (!mobileSidebarOpen) return undefined;
@@ -168,7 +175,9 @@ export default function AdminLayout() {
           tabIndex="-1"
           className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto outline-none"
         >
-          <Outlet />
+          <Suspense key={location.pathname} fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

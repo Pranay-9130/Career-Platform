@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/common';
 
 // Layouts
 import PublicLayout from './layouts/PublicLayout';
+import { publicPageImports, studentPageImports, adminPageImports } from './routes/pageImports';
 
 // Resilient dynamic chunk loader to prevent deployment stale-chunk errors
 function lazyWithRetry(componentImport) {
@@ -41,51 +42,51 @@ const AdminLayout = lazyWithRetry(() => import('./layouts/AdminLayout'));
 import HomePage from './pages/public/HomePage';
 
 // Lazy Loaded Secondary Public Pages
-const AboutPage = lazyWithRetry(() => import('./pages/public/AboutPage'));
-const ProjectsPage = lazyWithRetry(() => import('./pages/public/ProjectsPage'));
-const ProjectDetailPage = lazyWithRetry(() => import('./pages/public/ProjectDetailPage'));
-const JobsPage = lazyWithRetry(() => import('./pages/public/JobsPage'));
-const JobDetailPage = lazyWithRetry(() => import('./pages/public/JobDetailPage'));
-const TemplatesPage = lazyWithRetry(() => import('./pages/public/TemplatesPage'));
-const ContactPage = lazyWithRetry(() => import('./pages/public/ContactPage'));
-const DownloadAppPage = lazyWithRetry(() => import('./pages/public/DownloadAppPage'));
-const DesignSystemShowcasePage = lazyWithRetry(() => import('./pages/public/DesignSystemShowcasePage'));
-const SubmissionGuidelinesPage = lazyWithRetry(() => import('./pages/public/SubmissionGuidelinesPage'));
-const TermsPage = lazyWithRetry(() => import('./pages/public/TermsPage'));
-const PrivacyPage = lazyWithRetry(() => import('./pages/public/PrivacyPage'));
-const PublicProfilePage = lazyWithRetry(() => import('./pages/public/PublicProfilePage'));
-const PublicAtsAnalyzerPage = lazyWithRetry(() => import('./pages/public/features/PublicAtsAnalyzerPage'));
-const PublicSkillIntelligencePage = lazyWithRetry(() => import('./pages/public/features/PublicSkillIntelligencePage'));
-const PublicPlacementPrepPage = lazyWithRetry(() => import('./pages/public/features/PublicPlacementPrepPage'));
-const PublicCollegeSurvivalKitPage = lazyWithRetry(() => import('./pages/public/features/PublicCollegeSurvivalKitPage'));
-const CollegeSurvivalKitPage = lazyWithRetry(() => import('./pages/public/CollegeSurvivalKitPage'));
-const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
+const AboutPage = lazyWithRetry(publicPageImports.AboutPage);
+const ProjectsPage = lazyWithRetry(publicPageImports.ProjectsPage);
+const ProjectDetailPage = lazyWithRetry(publicPageImports.ProjectDetailPage);
+const JobsPage = lazyWithRetry(publicPageImports.JobsPage);
+const JobDetailPage = lazyWithRetry(publicPageImports.JobDetailPage);
+const TemplatesPage = lazyWithRetry(publicPageImports.TemplatesPage);
+const ContactPage = lazyWithRetry(publicPageImports.ContactPage);
+const DownloadAppPage = lazyWithRetry(publicPageImports.DownloadAppPage);
+const DesignSystemShowcasePage = lazyWithRetry(publicPageImports.DesignSystemShowcasePage);
+const SubmissionGuidelinesPage = lazyWithRetry(publicPageImports.SubmissionGuidelinesPage);
+const TermsPage = lazyWithRetry(publicPageImports.TermsPage);
+const PrivacyPage = lazyWithRetry(publicPageImports.PrivacyPage);
+const PublicProfilePage = lazyWithRetry(publicPageImports.PublicProfilePage);
+const PublicAtsAnalyzerPage = lazyWithRetry(publicPageImports.PublicAtsAnalyzerPage);
+const PublicSkillIntelligencePage = lazyWithRetry(publicPageImports.PublicSkillIntelligencePage);
+const PublicPlacementPrepPage = lazyWithRetry(publicPageImports.PublicPlacementPrepPage);
+const PublicCollegeSurvivalKitPage = lazyWithRetry(publicPageImports.PublicCollegeSurvivalKitPage);
+const CollegeSurvivalKitPage = lazyWithRetry(publicPageImports.CollegeSurvivalKitPage);
+const NotFoundPage = lazyWithRetry(publicPageImports.NotFoundPage);
 
 // Lazy Loaded Auth Pages
-const LoginPage = lazyWithRetry(() => import('./pages/auth/LoginPage'));
-const RegisterPage = lazyWithRetry(() => import('./pages/auth/RegisterPage'));
-const ForgotPasswordPage = lazyWithRetry(() => import('./pages/auth/ForgotPasswordPage'));
-const ResetPasswordPage = lazyWithRetry(() => import('./pages/auth/ResetPasswordPage'));
+const LoginPage = lazyWithRetry(publicPageImports.LoginPage);
+const RegisterPage = lazyWithRetry(publicPageImports.RegisterPage);
+const ForgotPasswordPage = lazyWithRetry(publicPageImports.ForgotPasswordPage);
+const ResetPasswordPage = lazyWithRetry(publicPageImports.ResetPasswordPage);
 
 // Lazy Loaded Student Workspace Pages
-const DashboardPage = lazyWithRetry(() => import('./pages/student/DashboardPage'));
-const ProfilePage = lazyWithRetry(() => import('./pages/student/ProfilePage'));
-const ProjectSubmissionPage = lazyWithRetry(() => import('./pages/student/ProjectSubmissionPage'));
-const MyProjectsPage = lazyWithRetry(() => import('./pages/student/MyProjectsPage'));
-const ApplicationsPage = lazyWithRetry(() => import('./pages/student/ApplicationsPage'));
-const SavedWorkspacePage = lazyWithRetry(() => import('./pages/student/SavedWorkspacePage'));
-const AtsAnalyzerPage = lazyWithRetry(() => import('./pages/student/AtsAnalyzerPage'));
-const ResumeListPage = lazyWithRetry(() => import('./pages/student/resumeBuilder/ResumeListPage'));
-const ResumeEditorPage = lazyWithRetry(() => import('./pages/student/resumeBuilder/ResumeEditorPage'));
-const SkillIntelligencePage = lazyWithRetry(() => import('./pages/student/SkillIntelligencePage'));
-const CareerDiscoveryPage = lazyWithRetry(() => import('./pages/student/CareerDiscoveryPage'));
-const PlacementPrepLandingPage = lazyWithRetry(() => import('./pages/student/PlacementPrepLandingPage'));
-const PlacementPrepRolePage = lazyWithRetry(() => import('./pages/student/PlacementPrepRolePage'));
+const DashboardPage = lazyWithRetry(studentPageImports.DashboardPage);
+const ProfilePage = lazyWithRetry(studentPageImports.ProfilePage);
+const ProjectSubmissionPage = lazyWithRetry(studentPageImports.ProjectSubmissionPage);
+const MyProjectsPage = lazyWithRetry(studentPageImports.MyProjectsPage);
+const ApplicationsPage = lazyWithRetry(studentPageImports.ApplicationsPage);
+const SavedWorkspacePage = lazyWithRetry(studentPageImports.SavedWorkspacePage);
+const AtsAnalyzerPage = lazyWithRetry(studentPageImports.AtsAnalyzerPage);
+const ResumeListPage = lazyWithRetry(studentPageImports.ResumeListPage);
+const ResumeEditorPage = lazyWithRetry(studentPageImports.ResumeEditorPage);
+const SkillIntelligencePage = lazyWithRetry(studentPageImports.SkillIntelligencePage);
+const CareerDiscoveryPage = lazyWithRetry(studentPageImports.CareerDiscoveryPage);
+const PlacementPrepLandingPage = lazyWithRetry(studentPageImports.PlacementPrepLandingPage);
+const PlacementPrepRolePage = lazyWithRetry(studentPageImports.PlacementPrepRolePage);
 
 // Lazy Loaded Admin Pages
-const AdminDashboardPage = lazyWithRetry(() => import('./pages/admin/AdminDashboardPage'));
-const AdminPlacementPrepPage = lazyWithRetry(() => import('./pages/admin/AdminPlacementPrepPage'));
-const AdminAnnouncementsPage = lazyWithRetry(() => import('./pages/admin/AdminAnnouncementsPage'));
+const AdminDashboardPage = lazyWithRetry(adminPageImports.AdminDashboardPage);
+const AdminPlacementPrepPage = lazyWithRetry(adminPageImports.AdminPlacementPrepPage);
+const AdminAnnouncementsPage = lazyWithRetry(adminPageImports.AdminAnnouncementsPage);
 
 export default function App() {
   return (

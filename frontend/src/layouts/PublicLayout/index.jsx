@@ -1,10 +1,19 @@
-import React, { Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { Suspense, useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { PublicNavbar } from '@/components/navbar';
 import { PublicFooter } from '@/components/footer';
-import PageLoadingFallback from '@/components/common/PageLoadingFallback';
+import PageSkeleton from '@/components/common/PageSkeleton';
+import { prefetchOnIdle } from '@/utils/prefetch';
+import { publicPageImports } from '@/routes/pageImports';
 
 export default function PublicLayout() {
+  const location = useLocation();
+
+  // Load the other public pages' code in the background so nav clicks open at once.
+  useEffect(() => {
+    prefetchOnIdle(publicPageImports);
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text">
       {/* Accessible Skip Link */}
@@ -20,7 +29,7 @@ export default function PublicLayout() {
 
       {/* Main Routed Page Area */}
       <main id="main-content" tabIndex="-1" className="flex-1 outline-none">
-        <Suspense fallback={<PageLoadingFallback />}>
+        <Suspense key={location.pathname} fallback={<PageSkeleton padded />}>
           <Outlet />
         </Suspense>
       </main>

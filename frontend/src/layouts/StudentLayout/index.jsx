@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, useState, useEffect, useCallback } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -22,6 +22,9 @@ import { useAuth } from '@/context/AuthContext';
 import { StudentNavbar } from '@/components/navbar';
 import { dashboardService } from '@/services/dashboardService';
 import { FilePenLine } from 'lucide-react';
+import PageSkeleton from '@/components/common/PageSkeleton';
+import { prefetchOnIdle } from '@/utils/prefetch';
+import { studentPageImports, publicPageImports } from '@/routes/pageImports';
 
 export default function StudentLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -60,6 +63,12 @@ export default function StudentLayout() {
       window.removeEventListener('workspace-counts-updated', handleWorkspaceUpdate);
     };
   }, [fetchCounts]);
+
+  // Load the other pages' code in the background so sidebar clicks open at once.
+  useEffect(() => {
+    prefetchOnIdle(studentPageImports);
+    prefetchOnIdle(publicPageImports);
+  }, []);
 
   useEffect(() => {
     if (!mobileSidebarOpen) return undefined;
@@ -394,7 +403,9 @@ export default function StudentLayout() {
           tabIndex="-1"
           className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto outline-none"
         >
-          <Outlet context={{ refreshSidebarCounts: fetchCounts }} />
+          <Suspense key={location.pathname} fallback={<PageSkeleton />}>
+            <Outlet context={{ refreshSidebarCounts: fetchCounts }} />
+          </Suspense>
         </main>
       </div>
     </div>
