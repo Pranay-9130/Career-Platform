@@ -196,3 +196,66 @@ async def test_moderation_triggers_notification(client, db_session):
     assert len(notifs) >= 1
     assert "Project Approved" in notifs[0]["title"]
     assert notifs[0]["type"] == "SUCCESS"
+
+
+@pytest.mark.asyncio
+async def test_read_all_leaves_other_users_unread(client, db_session):
+    db_session.add_all([student_1, student_2])
+    mine = Notification(user_id=student_1.id, title="Mine", message="m", is_read=False)
+    theirs = Notification(user_id=student_2.id, title="Theirs", message="t", is_read=False)
+    db_session.add_all([mine, theirs])
+    await db_session.commit()
+
+    app.dependency_overrides[get_current_active_user] = lambda: student_1
+    assert (await client.put("/api/notifications/read-all")).status_code == 200
+
+    app.dependency_overrides[get_current_active_user] = lambda: student_2
+    count = await client.get("/api/notifications/unread-count")
+    assert count.json()["unread_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_unread_filter_and_limit(client, db_session):
+    db_session.add(student_1)
+    db_session.add_all(
+        [
+            Notification(user_id=student_1.id, title=f"Alert {i}", message="x", is_read=i % 2 == 0)
+            for i in range(6)
+        ]
+    )
+    await db_session.commit()
+    app.dependency_overrides[get_current_active_user] = lambda: student_1
+
+    unread = await client.get("/api/notifications", params={"unread_only": True})
+    assert unread.status_code == 200
+    assert len(unread.json()) == 3
+    assert all(item["is_read"] is False for item in unread.json())
+
+    limited = await client.get("/api/notifications", params={"limit": 2})
+    assert len(limited.json()) == 2
+
+    too_many = await client.get("/api/notifications", params={"limit": 500})
+    assert too_many.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_bad_or_missing_notification_ids_return_404(client, db_session):
+    db_session.add(student_1)
+    await db_session.commit()
+    app.dependency_overrides[get_current_active_user] = lambda: student_1
+
+    for path in ("not-a-uuid", str(uuid.uuid4())):
+        assert (await client.put(f"/api/notifications/{path}/read")).status_code == 404
+        assert (await client.delete(f"/api/notifications/{path}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_admin_can_clear_any_notification(client, db_session):
+    db_session.add_all([admin_user, student_1])
+    n = Notification(user_id=student_1.id, title="Stale", message="x", is_read=False)
+    db_session.add(n)
+    await db_session.commit()
+
+    app.dependency_overrides[get_current_active_user] = lambda: admin_user
+    assert (await client.put(f"/api/notifications/{n.id}/read")).json()["is_read"] is True
+    assert (await client.delete(f"/api/notifications/{n.id}")).status_code == 204
