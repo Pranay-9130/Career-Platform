@@ -4,6 +4,15 @@
 
 const BASE_URL = "https://aspirepath.vercel.app";
 
+// new Date("bad").toISOString() throws, which would take the whole page down.
+function toIsoDate(value, fallback) {
+  if (value) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+  }
+  return fallback.toISOString();
+}
+
 export function getWebsiteSchema() {
   return {
     "@context": "https://schema.org",
@@ -54,9 +63,7 @@ export function getBreadcrumbListSchema(crumbs = []) {
 export function getJobPostingSchema(job) {
   if (!job) return null;
 
-  const validThrough = job.deadline
-    ? new Date(job.deadline).toISOString()
-    : new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
+  const validThrough = toIsoDate(job.deadline, new Date(Date.now() + 60 * 24 * 60 * 60 * 1000));
 
   const isRemote = job.work_mode?.toLowerCase() === "remote";
 
@@ -70,7 +77,7 @@ export function getJobPostingSchema(job) {
       "name": job.company_name,
       "value": job.id
     },
-    "datePosted": job.created_at ? new Date(job.created_at).toISOString() : new Date().toISOString(),
+    "datePosted": toIsoDate(job.created_at, new Date()),
     "validThrough": validThrough,
     "employmentType": job.job_type === "Internship" ? "INTERN" : (job.job_type === "Part-time" ? "PART_TIME" : "FULL_TIME"),
     "hiringOrganization": {
@@ -116,13 +123,7 @@ export function getJobPostingSchema(job) {
 export function getProjectCreativeWorkSchema(project) {
   if (!project) return null;
 
-  let createdDate = new Date().toISOString();
-  if (project.created_at) {
-    const parsed = new Date(project.created_at);
-    if (!isNaN(parsed.getTime())) {
-      createdDate = parsed.toISOString();
-    }
-  }
+  const createdDate = toIsoDate(project.created_at, new Date());
 
   const techLanguage = Array.isArray(project.tech_stack)
     ? project.tech_stack.join(", ")
