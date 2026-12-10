@@ -338,6 +338,7 @@ export default function ApplicationsPage() {
           <div className="relative min-w-[240px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              aria-label="Search by company or role"
               type="text"
               placeholder="Search by company or role..."
               value={search}
@@ -441,6 +442,7 @@ export default function ApplicationsPage() {
                   {/* Quick Stage Transition Dropdown & Actions */}
                   <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
                     <select
+                      aria-label={`Stage for ${app.position_title} at ${app.company_name}`}
                       value={app.status}
                       onChange={(e) => handleStatusChange(app.id, e.target.value)}
                       className="text-xs font-semibold px-2.5 py-1.5 bg-slate-50 border border-brand-border rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-brand-primary"
@@ -504,8 +506,9 @@ export default function ApplicationsPage() {
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Company Name *</label>
+                  <label htmlFor="application-company-name" className="font-semibold text-slate-700 block mb-1">Company Name *</label>
                   <input
+                    id="application-company-name"
                     type="text"
                     required
                     placeholder="e.g. Google, Stripe"
@@ -518,8 +521,9 @@ export default function ApplicationsPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Position Title *</label>
+                  <label htmlFor="application-position-title" className="font-semibold text-slate-700 block mb-1">Position Title *</label>
                   <input
+                    id="application-position-title"
                     type="text"
                     required
                     placeholder="e.g. Software Engineer Intern"
@@ -534,8 +538,9 @@ export default function ApplicationsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Pipeline Status</label>
+                  <label htmlFor="application-pipeline-status" className="font-semibold text-slate-700 block mb-1">Pipeline Status</label>
                   <select
+                    id="application-pipeline-status"
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                     className="w-full p-2.5 bg-slate-50 border border-brand-border rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-primary font-medium"
@@ -549,8 +554,9 @@ export default function ApplicationsPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Work Mode</label>
+                  <label htmlFor="application-work-mode" className="font-semibold text-slate-700 block mb-1">Work Mode</label>
                   <select
+                    id="application-work-mode"
                     value={formData.work_mode}
                     onChange={(e) => setFormData({ ...formData, work_mode: e.target.value })}
                     className="w-full p-2.5 bg-slate-50 border border-brand-border rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-brand-primary font-medium"
@@ -564,8 +570,9 @@ export default function ApplicationsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Location</label>
+                  <label htmlFor="application-location" className="font-semibold text-slate-700 block mb-1">Location</label>
                   <input
+                    id="application-location"
                     type="text"
                     placeholder="e.g. San Francisco, CA / Remote"
                     value={formData.job_location}
@@ -577,8 +584,9 @@ export default function ApplicationsPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Compensation / Stipend</label>
+                  <label htmlFor="application-compensation-stipend" className="font-semibold text-slate-700 block mb-1">Compensation / Stipend</label>
                   <input
+                    id="application-compensation-stipend"
                     type="text"
                     placeholder="e.g. $45/hr or $110k/yr"
                     value={formData.salary_or_stipend}
@@ -592,8 +600,9 @@ export default function ApplicationsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Job URL / Portal</label>
+                  <label htmlFor="application-job-url-portal" className="font-semibold text-slate-700 block mb-1">Job URL / Portal</label>
                   <input
+                    id="application-job-url-portal"
                     type="url"
                     placeholder="https://careers.company.com/..."
                     value={formData.job_url}
@@ -603,8 +612,9 @@ export default function ApplicationsPage() {
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">Next Interview Date</label>
+                  <label htmlFor="application-next-interview-date" className="font-semibold text-slate-700 block mb-1">Next Interview Date</label>
                   <input
+                    id="application-next-interview-date"
                     type="date"
                     value={formData.next_interview_date}
                     onChange={(e) =>
@@ -616,8 +626,9 @@ export default function ApplicationsPage() {
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">Interview Notes & Recruiter Contacts</label>
+                <label htmlFor="application-interview-notes-and-recruiter-contacts" className="font-semibold text-slate-700 block mb-1">Interview Notes & Recruiter Contacts</label>
                 <textarea
+                  id="application-interview-notes-and-recruiter-contacts"
                   rows={3}
                   placeholder="Record referral contacts, interview stages, questions asked, or follow-up dates..."
                   value={formData.notes}
