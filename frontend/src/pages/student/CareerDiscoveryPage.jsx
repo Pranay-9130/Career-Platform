@@ -887,8 +887,9 @@ export default function CareerDiscoveryPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1 sm:col-span-2">
-                <label className="text-xs font-bold text-slate-700">College / University Name</label>
+                <label htmlFor="discovery-college" className="text-xs font-bold text-slate-700">College / University Name</label>
                 <input
+                  id="discovery-college"
                   type="text"
                   value={education.college_name}
                   onChange={(e) => setEducation({ ...education, college_name: e.target.value })}
@@ -898,8 +899,9 @@ export default function CareerDiscoveryPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Degree</label>
+                <label htmlFor="discovery-degree" className="text-xs font-bold text-slate-700">Degree</label>
                 <input
+                  id="discovery-degree"
                   type="text"
                   value={education.degree}
                   onChange={(e) => setEducation({ ...education, degree: e.target.value })}
@@ -909,8 +911,9 @@ export default function CareerDiscoveryPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Branch / Department</label>
+                <label htmlFor="discovery-branch-department" className="text-xs font-bold text-slate-700">Branch / Department</label>
                 <input
+                  id="discovery-branch-department"
                   type="text"
                   value={education.branch}
                   onChange={(e) => setEducation({ ...education, branch: e.target.value })}
@@ -920,8 +923,9 @@ export default function CareerDiscoveryPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Current Academic Year</label>
+                <label htmlFor="discovery-current-academic-year" className="text-xs font-bold text-slate-700">Current Academic Year</label>
                 <select
+                  id="discovery-current-academic-year"
                   value={education.current_year}
                   onChange={(e) => setEducation({ ...education, current_year: e.target.value })}
                   className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-white"
@@ -935,8 +939,9 @@ export default function CareerDiscoveryPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Graduation Year</label>
+                <label htmlFor="discovery-graduation-year" className="text-xs font-bold text-slate-700">Graduation Year</label>
                 <input
+                  id="discovery-graduation-year"
                   type="number"
                   value={education.graduation_year}
                   onChange={(e) => setEducation({ ...education, graduation_year: parseInt(e.target.value, 10) || 2026 })}
@@ -1021,9 +1026,10 @@ export default function CareerDiscoveryPage() {
 
             {/* Self-reported skills */}
             <div className="space-y-2 pt-2">
-              <label className="text-xs font-bold text-slate-700">Technologies and skills you have used:</label>
+              <label htmlFor="discovery-skills-used" className="text-xs font-bold text-slate-700">Technologies and skills you have used:</label>
               <div className="flex gap-2">
                 <input
+                  id="discovery-skills-used"
                   type="text"
                   value={newSkillInput}
                   onChange={(e) => setNewSkillInput(e.target.value)}
@@ -1090,8 +1096,9 @@ export default function CareerDiscoveryPage() {
 
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700">What is your primary current focus?</label>
+                <label htmlFor="discovery-current-focus" className="text-xs font-bold text-slate-700">What is your primary current focus?</label>
                 <select
+                  id="discovery-current-focus"
                   value={careerGoals.target_timing}
                   onChange={(e) => setCareerGoals({ ...careerGoals, target_timing: e.target.value })}
                   className="w-full mt-1 px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-brand-primary bg-white"
@@ -1160,8 +1167,9 @@ export default function CareerDiscoveryPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700">Available Weekly Commitment</label>
+                <label htmlFor="discovery-weekly-hours" className="text-xs font-bold text-slate-700">Available Weekly Commitment</label>
                 <select
+                  id="discovery-weekly-hours"
                   value={learningPrefs.weekly_hours}
                   onChange={(e) => setLearningPrefs({ ...learningPrefs, weekly_hours: e.target.value })}
                   className="w-full mt-1 px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-brand-primary bg-white"

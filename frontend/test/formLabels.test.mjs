@@ -15,6 +15,7 @@ const LABELED_FILES = [
   'src/pages/public/ProjectsPage.jsx',
   'src/pages/student/ApplicationsPage.jsx',
   'src/pages/student/AtsAnalyzerPage.jsx',
+  'src/pages/student/CareerDiscoveryPage.jsx',
   'src/pages/student/MyProjectsPage.jsx',
   'src/pages/student/PlacementPrepLandingPage.jsx',
   'src/pages/student/PlacementPrepRolePage.jsx',
