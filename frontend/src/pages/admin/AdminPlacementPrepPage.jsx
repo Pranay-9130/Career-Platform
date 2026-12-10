@@ -31,11 +31,14 @@ import {
   ChevronRight,
   CheckSquare,
   Cloud,
+  Archive,
+  ArchiveRestore,
 } from 'lucide-react';
 import { placementPrepService } from '@/services/placementPrepService';
 import PrepUsagePanel from '@/components/placement/PrepUsagePanel';
 import { DIFFICULTIES, moveItem } from '@/utils/placementAdmin';
 import { Button, Badge, Modal, Input, Alert, Spinner } from '@/components/common';
+import { useConfirmDialog } from '@/components/common/ConfirmDialog';
 
 export default function AdminPlacementPrepPage() {
   const [activeTab, setActiveTab] = useState('materials'); // 'materials' | 'roles'
@@ -49,6 +52,8 @@ export default function AdminPlacementPrepPage() {
   const [materialSearchQuery, setMaterialSearchQuery] = useState('');
   const [materialRoleFilter, setMaterialRoleFilter] = useState('all');
   const [materialPublishFilter, setMaterialPublishFilter] = useState('all');
+  const [showArchived, setShowArchived] = useState(false);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
   // Modals state
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
@@ -153,7 +158,7 @@ export default function AdminPlacementPrepPage() {
       }
 
       try {
-        materialsData = await placementPrepService.adminGetMaterials();
+        materialsData = await placementPrepService.adminGetMaterials({ show_archived: true });
       } catch (mErr) {
         console.error('adminGetMaterials error:', mErr);
         materialsData = [];
@@ -187,6 +192,7 @@ export default function AdminPlacementPrepPage() {
   // Filtered materials
   const filteredMaterials = useMemo(() => {
     return materials.filter((m) => {
+      if (!showArchived && m.archived_at) return false;
       if (materialRoleFilter !== 'all' && m.role_id !== materialRoleFilter) return false;
       if (materialPublishFilter !== 'all') {
         const isPub = materialPublishFilter === 'published';
@@ -202,7 +208,30 @@ export default function AdminPlacementPrepPage() {
       }
       return true;
     });
-  }, [materials, materialRoleFilter, materialPublishFilter, materialSearchQuery]);
+  }, [materials, materialRoleFilter, materialPublishFilter, materialSearchQuery, showArchived]);
+
+  const activeMaterialCount = useMemo(() => materials.filter((m) => !m.archived_at).length, [materials]);
+
+  const toggleArchive = async (material) => {
+    const restoring = Boolean(material.archived_at);
+    if (!restoring && !(await confirm({
+      title: `Archive "${material.title}"?`,
+      message: 'Students stop seeing it right away. It stays here under Show archived, and you can restore it at any time.',
+      confirmLabel: 'Archive',
+    }))) return;
+    try {
+      setError(null);
+      const updated = restoring
+        ? await placementPrepService.adminRestoreMaterial(material.id)
+        : await placementPrepService.adminArchiveMaterial(material.id);
+      setMaterials((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+      if (!restoring) setSuccessMsg(`"${updated.title}" was archived.`);
+      else if (updated.is_published) setSuccessMsg(`"${updated.title}" is back for students.`);
+      else setSuccessMsg(`"${updated.title}" was restored as a draft. Publish it when students should see it.`);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Could not change this guide.');
+    }
+  };
 
   // Selected role topics helper
   const uploadRoleTopics = useMemo(() => {
@@ -647,7 +676,7 @@ export default function AdminPlacementPrepPage() {
           }`}
         >
           <FileText className="w-4 h-4" />
-          <span>Uploaded PDF Materials ({materials.length})</span>
+          <span>Uploaded PDF Materials ({activeMaterialCount})</span>
         </button>
 
         <button
@@ -718,6 +747,16 @@ export default function AdminPlacementPrepPage() {
               <option value="published">Published</option>
               <option value="draft">Draft / Unpublished</option>
             </select>
+
+            <label className="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => setShowArchived(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Show archived
+            </label>
           </div>
 
           {/* Materials Table */}
@@ -787,7 +826,12 @@ export default function AdminPlacementPrepPage() {
                           </div>
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          {mat.is_published ? (
+                          {mat.archived_at ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                              <Archive className="w-3 h-3" aria-hidden="true" />
+                              Archived
+                            </span>
+                          ) : mat.is_published ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                               <CheckCircle2 className="w-3 h-3" />
                               Published
@@ -823,6 +867,14 @@ export default function AdminPlacementPrepPage() {
                               title="Replace PDF File"
                             >
                               <FileUp className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => toggleArchive(mat)}
+                              className="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100"
+                              title={mat.archived_at ? 'Restore Material' : 'Archive Material'}
+                              aria-label={mat.archived_at ? `Restore ${mat.title}` : `Archive ${mat.title}`}
+                            >
+                              {mat.archived_at ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
                             </button>
                             <button
                               onClick={() => confirmDelete('material', mat)}
@@ -1616,6 +1668,7 @@ export default function AdminPlacementPrepPage() {
           </div>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

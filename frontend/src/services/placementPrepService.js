@@ -199,6 +199,16 @@ export const placementPrepService = {
     const res = await api.delete(`/admin/placement-preparation/materials/${materialId}`);
     return res.data;
   },
+
+  adminArchiveMaterial: async (materialId) => {
+    const res = await api.post(`/admin/placement-preparation/materials/${materialId}/archive`);
+    return res.data;
+  },
+
+  adminRestoreMaterial: async (materialId) => {
+    const res = await api.post(`/admin/placement-preparation/materials/${materialId}/restore`);
+    return res.data;
+  },
 };
 
 export default placementPrepService;

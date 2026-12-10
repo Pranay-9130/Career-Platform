@@ -39,14 +39,20 @@ async def _count_download(db: AsyncSession, material_id: uuid.UUID, user: Option
     record_usage(db, "prep_download", user.id if user else None, str(material_id))
 
 
+def _student_visible():
+    """Guides students can see: published and not archived."""
+    return and_(PreparationMaterial.is_published == True, PreparationMaterial.archived_at.is_(None))
+
+
 async def _get_visible_material(
     material_id: uuid.UUID, db: AsyncSession, user: Optional[User]
 ) -> PreparationMaterial:
-    """Unpublished materials are only served to admins."""
+    """Unpublished and archived materials are only served to admins."""
     stmt = select(PreparationMaterial).where(PreparationMaterial.id == material_id)
     material = (await db.execute(stmt)).scalars().first()
     is_admin = user is not None and user.role == UserRole.ADMIN
-    if not material or (not material.is_published and not is_admin):
+    hidden = material is not None and (not material.is_published or material.archived_at is not None)
+    if not material or (hidden and not is_admin):
         raise HTTPException(status_code=404, detail="Preparation document not found.")
     return material
 
@@ -98,7 +104,7 @@ async def list_preparation_roles(
     # Get published materials count per role and per topic
     count_stmt = (
         select(PreparationMaterial.role_id, func.count(PreparationMaterial.id))
-        .where(PreparationMaterial.is_published == True)
+        .where(_student_visible())
         .group_by(PreparationMaterial.role_id)
     )
     count_res = await db.execute(count_stmt)
@@ -106,7 +112,7 @@ async def list_preparation_roles(
 
     topic_count_stmt = (
         select(PreparationMaterial.topic_id, func.count(PreparationMaterial.id))
-        .where(and_(PreparationMaterial.is_published == True, PreparationMaterial.topic_id.isnot(None)))
+        .where(and_(_student_visible(), PreparationMaterial.topic_id.isnot(None)))
         .group_by(PreparationMaterial.topic_id)
     )
     t_count_res = await db.execute(topic_count_stmt)
@@ -173,14 +179,14 @@ async def get_preparation_role_by_slug(
     # Role materials count
     count_stmt = (
         select(func.count(PreparationMaterial.id))
-        .where(and_(PreparationMaterial.role_id == role.id, PreparationMaterial.is_published == True))
+        .where(and_(PreparationMaterial.role_id == role.id, _student_visible()))
     )
     material_count = (await db.execute(count_stmt)).scalar() or 0
 
     # Topic counts
     topic_count_stmt = (
         select(PreparationMaterial.topic_id, func.count(PreparationMaterial.id))
-        .where(and_(PreparationMaterial.role_id == role.id, PreparationMaterial.is_published == True))
+        .where(and_(PreparationMaterial.role_id == role.id, _student_visible()))
         .group_by(PreparationMaterial.topic_id)
     )
     t_counts = dict((await db.execute(topic_count_stmt)).all())
@@ -237,7 +243,7 @@ async def list_role_materials(
         .where(
             and_(
                 PreparationMaterial.role_id == role.id,
-                PreparationMaterial.is_published == True,
+                _student_visible(),
             )
         )
         .options(selectinload(PreparationMaterial.topic))

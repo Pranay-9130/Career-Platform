@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Text, Boolean, Integer, ForeignKey, Uuid, LargeBinary
+from sqlalchemy import Column, String, Text, Boolean, Integer, ForeignKey, Uuid, LargeBinary, DateTime
 from sqlalchemy.orm import relationship
 from app.models.base import BaseUUIDModel
 
@@ -85,6 +85,8 @@ class PreparationMaterial(BaseUUIDModel):
     is_published = Column(Boolean, default=True, server_default="true", nullable=False, index=True)
     download_count = Column(Integer, default=0, server_default="0", nullable=False)
     difficulty = Column(String(20), nullable=True)
+    # Archived guides are kept but hidden from students and from the default admin list.
+    archived_at = Column(DateTime(timezone=True), nullable=True)
     uploaded_by_id = Column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),

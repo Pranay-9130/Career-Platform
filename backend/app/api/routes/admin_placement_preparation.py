@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Literal, Optional
 from fastapi import (
@@ -420,10 +421,11 @@ async def admin_list_materials(
     topic_id: Optional[uuid.UUID] = Query(None, description="Filter by topic ID"),
     is_published: Optional[bool] = Query(None, description="Filter by published status"),
     search: Optional[str] = Query(None, description="Search by title or description"),
+    show_archived: bool = Query(False, description="Include archived guides"),
     db: AsyncSession = Depends(get_db),
 ):
     """
-    List all uploaded preparation materials for administrative review.
+    List uploaded preparation materials for administrative review. Archived ones only when asked.
     """
     query = (
         select(PreparationMaterial)
@@ -439,6 +441,8 @@ async def admin_list_materials(
         query = query.where(PreparationMaterial.topic_id == topic_id)
     if is_published is not None:
         query = query.where(PreparationMaterial.is_published == is_published)
+    if not show_archived:
+        query = query.where(PreparationMaterial.archived_at.is_(None))
     if search and search.strip():
         term = f"%{search.strip()}%"
         query = query.where(
@@ -468,6 +472,7 @@ async def admin_list_materials(
             difficulty=m.difficulty,
             created_at=m.created_at,
             updated_at=m.updated_at,
+            archived_at=m.archived_at,
         )
         for m in materials
     ]
@@ -568,6 +573,7 @@ async def admin_upload_material(
         difficulty=material.difficulty,
         created_at=material.created_at,
         updated_at=material.updated_at,
+        archived_at=material.archived_at,
     )
 
 
@@ -641,6 +647,7 @@ async def admin_update_material(
         difficulty=material.difficulty,
         created_at=material.created_at,
         updated_at=material.updated_at,
+        archived_at=material.archived_at,
     )
 
 
@@ -721,7 +728,65 @@ async def admin_replace_material_pdf(
         difficulty=material.difficulty,
         created_at=material.created_at,
         updated_at=material.updated_at,
+        archived_at=material.archived_at,
     )
+
+
+async def _load_material(db: AsyncSession, material_id: uuid.UUID) -> PreparationMaterial:
+    stmt = (
+        select(PreparationMaterial)
+        .where(PreparationMaterial.id == material_id)
+        .options(selectinload(PreparationMaterial.role), selectinload(PreparationMaterial.topic))
+    )
+    material = (await db.execute(stmt)).scalars().first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Preparation document not found.")
+    return material
+
+
+def _material_read(material: PreparationMaterial) -> MaterialRead:
+    return MaterialRead(
+        id=material.id,
+        role_id=material.role_id,
+        role_name=material.role.name if material.role else None,
+        role_slug=material.role.slug if material.role else None,
+        topic_id=material.topic_id,
+        topic_name=material.topic.name if material.topic else None,
+        title=material.title,
+        description=material.description,
+        file_name=material.file_name,
+        file_size_bytes=material.file_size_bytes,
+        file_size_formatted=format_file_size(material.file_size_bytes),
+        page_count=material.page_count,
+        is_published=material.is_published,
+        download_count=material.download_count,
+        difficulty=material.difficulty,
+        created_at=material.created_at,
+        updated_at=material.updated_at,
+        archived_at=material.archived_at,
+    )
+
+
+@router.post("/materials/{material_id}/archive", response_model=MaterialRead)
+async def admin_archive_material(material_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """Hide a guide from students and from the default admin list without deleting it."""
+    material = await _load_material(db, material_id)
+    if material.archived_at is None:
+        material.archived_at = datetime.now(timezone.utc)
+        await db.commit()
+        invalidate_placement_roles_cache()
+    return _material_read(material)
+
+
+@router.post("/materials/{material_id}/restore", response_model=MaterialRead)
+async def admin_restore_material(material_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
+    """Bring an archived guide back. Students see it again only if it is published."""
+    material = await _load_material(db, material_id)
+    if material.archived_at is not None:
+        material.archived_at = None
+        await db.commit()
+        invalidate_placement_roles_cache()
+    return _material_read(material)
 
 
 @router.delete("/materials/{material_id}", status_code=status.HTTP_200_OK)

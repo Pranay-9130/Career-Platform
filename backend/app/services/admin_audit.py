@@ -50,6 +50,8 @@ ACTION_LABELS = {
     "PUT /api/admin/placement-preparation/materials/{material_id}": "Edited placement material",
     "DELETE /api/admin/placement-preparation/materials/{material_id}": "Deleted placement material",
     "POST /api/admin/placement-preparation/materials/{material_id}/replace": "Replaced a placement PDF",
+    "POST /api/admin/placement-preparation/materials/{material_id}/archive": "Archived placement material",
+    "POST /api/admin/placement-preparation/materials/{material_id}/restore": "Restored placement material",
     "POST /api/admin/announcements": "Added an announcement",
     "PUT /api/admin/announcements/{announcement_id}": "Edited an announcement",
     "DELETE /api/admin/announcements/{announcement_id}": "Deleted an announcement",
