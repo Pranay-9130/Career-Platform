@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
+import { useConfirmDialog } from '@/components/common/ConfirmDialog';
 import api from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -21,6 +22,7 @@ const fieldClass = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-s
 
 export default function AdminUsersPage() {
   const { user: me } = useAuth();
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [filters, setFilters] = useState({ search: '', role: '', status: 'all' });
   const [searchInput, setSearchInput] = useState('');
   const [page, setPage] = useState(0);
@@ -72,6 +74,32 @@ export default function AdminUsersPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const toggleActive = async (account) => {
+    if (account.is_active) {
+      const ok = await confirm({
+        title: 'Disable this account?',
+        message: `${account.email} is signed out everywhere and cannot sign in until you enable the account again.`,
+        confirmLabel: 'Disable',
+      });
+      if (!ok) return;
+    }
+    await update(account, { is_active: !account.is_active });
+  };
+
+  const changeRole = async (account, role) => {
+    if (role === account.role) return;
+    const ok = await confirm({
+      title: `Make this account ${roleLabel(role)}?`,
+      message: role === 'ADMIN'
+        ? `${account.email} gets full access to the admin portal, including every student's account.`
+        : `${account.email} changes from ${roleLabel(account.role)} to ${roleLabel(role)}.`,
+      confirmLabel: 'Change role',
+      tone: role === 'ADMIN' ? 'danger' : 'primary',
+    });
+    if (!ok) return;
+    await update(account, { role });
   };
 
   const exportCsv = async () => {
@@ -155,7 +183,7 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3">
                     <label htmlFor={`role-${account.id}`} className="sr-only">Role for {account.email}</label>
                     <select id={`role-${account.id}`} value={account.role} disabled={busy || isMe}
-                      onChange={(e) => update(account, { role: e.target.value })}
+                      onChange={(e) => changeRole(account, e.target.value)}
                       className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
                       {USER_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                     </select>
@@ -171,7 +199,7 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3 text-right">
                     {isMe ? null : (
                       <Button size="sm" variant={account.is_active ? 'destructive' : 'outline'} isLoading={busy}
-                        onClick={() => update(account, { is_active: !account.is_active })}>
+                        onClick={() => toggleActive(account)}>
                         {account.is_active ? 'Disable' : 'Enable'}
                       </Button>
                     )}
@@ -190,6 +218,8 @@ export default function AdminUsersPage() {
           <Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Next</Button>
         </div>
       </div>
+
+      {confirmDialog}
     </div>
   );
 }

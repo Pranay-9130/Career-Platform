@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
+import { useConfirmDialog } from '@/components/common/ConfirmDialog';
 import { projectReportService } from '@/services/projectReportService';
 import { REPORT_QUEUES, reasonLabel, reportErrorMessage } from '@/utils/projectReports';
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '');
 
 export default function AdminProjectReportsPage() {
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [queue, setQueue] = useState('open');
   const [page, setPage] = useState({ items: [], total: 0 });
   const [notes, setNotes] = useState({});
@@ -32,6 +34,14 @@ export default function AdminProjectReportsPage() {
   }, [load]);
 
   const act = async (report, action) => {
+    if (action === 'unpublish') {
+      const ok = await confirm({
+        title: 'Unpublish this project?',
+        message: 'It leaves the showcase right away and the owner is told the report reason. You can publish it again from Live Projects.',
+        confirmLabel: 'Unpublish',
+      });
+      if (!ok) return;
+    }
     setBusyId(report.id);
     setError('');
     try {
@@ -113,6 +123,8 @@ export default function AdminProjectReportsPage() {
       {page.total > page.items.length ? (
         <p className="text-xs text-slate-500">Showing {page.items.length} of {page.total}.</p>
       ) : null}
+
+      {confirmDialog}
     </div>
   );
 }
