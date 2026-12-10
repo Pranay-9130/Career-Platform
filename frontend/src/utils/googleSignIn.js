@@ -64,6 +64,17 @@ export function rememberClientId(clientId, storage = localStore()) {
   }
 }
 
+// Optional build-time copy of the same public ID (VITE_GOOGLE_CLIENT_ID), so a
+// first visit shows the button without waiting for a sleeping API.
+export function builtInClientId(env = import.meta.env) {
+  return googleClientIdFrom({ google_client_id: env?.VITE_GOOGLE_CLIENT_ID });
+}
+
+// The ID to draw with straight away: the API's last answer, else the build-time copy.
+export function initialClientId(storage = localStore(), env = import.meta.env) {
+  return readCachedClientId(storage) || builtInClientId(env);
+}
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // A cold API can take about a minute to answer, longer than one request timeout.
@@ -80,4 +91,48 @@ export async function fetchGoogleClientId(getConfig, { attempts = 4, delayMs = 3
     }
   }
   return '';
+}
+
+// Draws the button as early as possible. With a known client ID, Google's script
+// loads at once; without one it waits for the API. The API stays the source of
+// truth: when it answers with a different ID, the button is drawn again with it.
+// Returns a function that stops any later drawing (call it on unmount).
+export function startGoogleButton({ knownId, fetchClientId, loadScript, draw, onLoading, onUnavailable }) {
+  let active = true;
+  let drawnId = '';
+  let apiId = '';
+  const fresh = fetchClientId()
+    .catch(() => '')
+    .then((id) => {
+      apiId = id;
+      return id;
+    });
+
+  const drawWith = (gsi, clientId) => {
+    if (!active || !clientId || clientId === drawnId) return;
+    draw(gsi, clientId);
+    drawnId = clientId;
+  };
+
+  (async () => {
+    try {
+      const clientId = knownId || (await fresh);
+      if (!active) return;
+      if (!clientId) {
+        onUnavailable();
+        return;
+      }
+      if (!knownId) onLoading();
+      const gsi = await loadScript();
+      drawWith(gsi, apiId || clientId);
+      drawWith(gsi, await fresh);
+    } catch {
+      // Google sign-in is optional; email and password still work.
+      if (active && !drawnId) onUnavailable();
+    }
+  })();
+
+  return () => {
+    active = false;
+  };
 }

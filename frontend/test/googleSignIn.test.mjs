@@ -5,12 +5,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   GOOGLE_SCRIPT_SRC,
+  builtInClientId,
   googleButtonWidth,
   googleClientIdFrom,
+  initialClientId,
   loadGoogleScript,
   readCachedClientId,
   rememberClientId,
   fetchGoogleClientId,
+  startGoogleButton,
 } from '../src/utils/googleSignIn.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -102,4 +105,148 @@ test('the client ID request stops on a client error or when the server has no ID
   assert.equal(await fetchGoogleClientId(notFound, { attempts: 4, delayMs: 0 }), '');
   assert.equal(calls, 1);
   assert.equal(await fetchGoogleClientId(async () => ({ google_client_id: '' }), { attempts: 4, delayMs: 0 }), '');
+});
+
+const KNOWN = '111-known.apps.googleusercontent.com';
+const FROM_API = '222-api.apps.googleusercontent.com';
+const GSI = { id: 'gsi' };
+const memoryStorage = () => {
+  const store = new Map();
+  return { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+};
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+// Lets every pending promise step run before the test looks at the result.
+const settle = () => new Promise((r) => setImmediate(r));
+
+function recorder(overrides = {}) {
+  const events = [];
+  const options = {
+    knownId: KNOWN,
+    fetchClientId: async () => KNOWN,
+    loadScript: async () => {
+      events.push('script');
+      return GSI;
+    },
+    draw: (gsi, id) => {
+      assert.equal(gsi, GSI);
+      events.push(`draw ${id}`);
+    },
+    onLoading: () => events.push('loading'),
+    onUnavailable: () => events.push('hidden'),
+    ...overrides,
+  };
+  return { events, options };
+}
+
+test('a build-time client ID is used only when it is a real Google web client ID', () => {
+  assert.equal(builtInClientId({ VITE_GOOGLE_CLIENT_ID: ` ${KNOWN} ` }), KNOWN);
+  assert.equal(builtInClientId({ VITE_GOOGLE_CLIENT_ID: 'not-a-client-id' }), '');
+  assert.equal(builtInClientId({}), '');
+  assert.equal(builtInClientId(undefined), '');
+});
+
+test('the first ID to draw with is the API answer remembered last, then the build-time copy', () => {
+  const storage = memoryStorage();
+  const env = { VITE_GOOGLE_CLIENT_ID: KNOWN };
+  assert.equal(initialClientId(storage, env), KNOWN);
+  rememberClientId(FROM_API, storage);
+  assert.equal(initialClientId(storage, env), FROM_API);
+  assert.equal(initialClientId(null, {}), '');
+});
+
+test('with a known client ID the button is drawn while the API is still asleep', async () => {
+  const api = deferred();
+  const { events, options } = recorder({ fetchClientId: () => api.promise });
+  startGoogleButton(options);
+  await settle();
+  assert.deepEqual(events, ['script', `draw ${KNOWN}`]);
+  api.resolve(KNOWN);
+  await settle();
+  assert.deepEqual(events, ['script', `draw ${KNOWN}`], 'the same ID is not drawn twice');
+});
+
+test('the API answer replaces a stale known client ID', async () => {
+  const api = deferred();
+  const { events, options } = recorder({ fetchClientId: () => api.promise });
+  startGoogleButton(options);
+  await settle();
+  api.resolve(FROM_API);
+  await settle();
+  assert.deepEqual(events, ['script', `draw ${KNOWN}`, `draw ${FROM_API}`]);
+});
+
+test('an API answer that arrives before the script is used for the first drawing', async () => {
+  const script = deferred();
+  const { events, options } = recorder({ fetchClientId: async () => FROM_API, loadScript: () => script.promise });
+  startGoogleButton(options);
+  await settle();
+  script.resolve(GSI);
+  await settle();
+  assert.deepEqual(events, [`draw ${FROM_API}`]);
+});
+
+test('without a known client ID nothing loads from Google until the API answers', async () => {
+  const api = deferred();
+  const { events, options } = recorder({ knownId: '', fetchClientId: () => api.promise });
+  startGoogleButton(options);
+  await settle();
+  assert.deepEqual(events, []);
+  api.resolve(FROM_API);
+  await settle();
+  assert.deepEqual(events, ['loading', 'script', `draw ${FROM_API}`]);
+});
+
+test('the button hides when there is no client ID or Google cannot load', async () => {
+  const noId = recorder({ knownId: '', fetchClientId: async () => '' });
+  startGoogleButton(noId.options);
+  await settle();
+  assert.deepEqual(noId.events, ['hidden']);
+
+  const blocked = recorder({
+    loadScript: async () => {
+      throw new Error('blocked');
+    },
+  });
+  startGoogleButton(blocked.options);
+  await settle();
+  assert.deepEqual(blocked.events, ['hidden']);
+});
+
+test('a failing API request keeps the known button', async () => {
+  const { events, options } = recorder({
+    fetchClientId: async () => {
+      throw new Error('offline');
+    },
+  });
+  startGoogleButton(options);
+  await settle();
+  assert.deepEqual(events, ['script', `draw ${KNOWN}`]);
+});
+
+test('nothing is drawn after the page leaves', async () => {
+  const script = deferred();
+  const { events, options } = recorder({ loadScript: () => script.promise });
+  const stop = startGoogleButton(options);
+  stop();
+  script.resolve(GSI);
+  await settle();
+  assert.deepEqual(events, []);
+});
+
+test('the button keeps its place with a placeholder while it loads', () => {
+  const src = read('src', 'components', 'auth', 'GoogleSignInButton.jsx');
+  assert.match(src, /useState\(initialClientId\)/);
+  assert.match(src, /useState\(knownId \? 'loading' : 'hidden'\)/);
+  assert.match(src, /status === 'loading' \? \(\s*<div className="absolute inset-0 flex justify-center">\s*<Skeleton /);
+  assert.match(src, /startGoogleButton\(\{\s*knownId,/);
+});
+
+test('the frontend env example documents the build-time Google client ID', () => {
+  assert.match(read('.env.example'), /^VITE_GOOGLE_CLIENT_ID=/m);
 });

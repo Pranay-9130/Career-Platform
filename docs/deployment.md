@@ -170,6 +170,7 @@ Under the **Environment Variables** section, add:
 | :--- | :--- | :--- |
 | `VITE_API_BASE_URL` | `https://careerplatform-api-xxxx.onrender.com/api` | The actual temporary Render URL from Step 4 |
 | `VITE_APP_ENV` | `production` | Sets client environment to production |
+| `VITE_GOOGLE_CLIENT_ID` | `1234-abc.apps.googleusercontent.com` | Optional. Same value as `GOOGLE_CLIENT_ID` on Render. Shows the Google button at once instead of waiting for the API |
 
 ### 5.3. SPA Routing & Asset Caching (`vercel.json`)
 The repository includes `frontend/vercel.json` preconfigured with:
