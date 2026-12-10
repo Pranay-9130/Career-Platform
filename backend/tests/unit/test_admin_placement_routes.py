@@ -201,3 +201,25 @@ async def test_deleting_a_role_removes_its_topics_and_materials(client, db_sessi
     assert (await db_session.execute(select(PreparationRole))).scalars().all() == []
     assert (await db_session.execute(select(PreparationTopic))).scalars().all() == []
     assert (await db_session.execute(select(PreparationMaterial))).scalars().all() == []
+
+
+@pytest.mark.asyncio
+async def test_custom_slugs_are_normalized_so_students_can_open_the_role(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers, name="ML Engineer", slug="ML Engineer 2026")
+    assert role["slug"] == "ml-engineer-2026"
+    assert (await client.get("/api/placement-preparation/roles/ml-engineer-2026")).status_code == 200
+
+    topic = await client.post(
+        f"{BASE}/roles/{role['id']}/topics", json={"name": "Model Serving", "slug": "Model Serving"}, headers=headers
+    )
+    assert topic.json()["slug"] == "model-serving"
+
+
+@pytest.mark.asyncio
+async def test_names_without_letters_or_digits_are_rejected(client, db_session):
+    headers = await _headers(db_session)
+    resp = await client.post(f"{BASE}/roles", json={"name": "!!!"}, headers=headers)
+    assert resp.status_code == 400
+    blank = await client.post(f"{BASE}/roles", json={"name": "   "}, headers=headers)
+    assert blank.status_code in (400, 422)

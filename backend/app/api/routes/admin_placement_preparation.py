@@ -136,7 +136,12 @@ async def admin_create_role(
     """
     Create a new placement preparation role.
     """
-    role_slug = payload.slug or slugify(payload.name)
+    role_slug = slugify(payload.slug or payload.name)
+    if not role_slug:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Role name must contain letters or numbers.",
+        )
 
     # Check uniqueness
     existing_stmt = select(PreparationRole).where(PreparationRole.slug == role_slug)
@@ -303,7 +308,12 @@ async def admin_create_topic(
     if not role:
         raise HTTPException(status_code=404, detail="Preparation role not found.")
 
-    topic_slug = payload.slug or slugify(payload.name)
+    topic_slug = slugify(payload.slug or payload.name)
+    if not topic_slug:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Topic name must contain letters or numbers.",
+        )
     topic = PreparationTopic(
         role_id=role_id,
         name=payload.name.strip(),
