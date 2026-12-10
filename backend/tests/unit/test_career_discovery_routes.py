@@ -134,3 +134,15 @@ async def test_reset_clears_assessment_and_roadmap(client):
 
     summary = (await client.get("/api/career-discovery/summary")).json()
     assert summary["is_completed"] is False
+
+
+@pytest.mark.asyncio
+async def test_roadmap_rejects_unknown_status(client):
+    data = await complete_discovery(client)
+    stage_id = data["roadmap_progress"][0]["stage_id"]
+    resp = await client.post(
+        "/api/career-discovery/update-roadmap", json={"stage_id": stage_id, "status": "skipped"}
+    )
+    assert resp.status_code == 422
+    roadmap = (await client.get("/api/career-discovery")).json()["roadmap_progress"]
+    assert roadmap[0]["status"] != "skipped"

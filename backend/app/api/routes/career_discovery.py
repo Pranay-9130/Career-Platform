@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 import logging
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -37,7 +37,7 @@ class SaveAnswerRequest(BaseModel):
 
 class RoadmapUpdateRequest(BaseModel):
     stage_id: int
-    status: str  # 'pending', 'in_progress', 'completed'
+    status: Literal["pending", "in_progress", "completed"]
 
 
 @router.get("", response_model=Dict[str, Any])
