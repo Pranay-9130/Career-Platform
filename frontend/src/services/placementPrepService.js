@@ -225,36 +225,13 @@ ${480 + streamLen}
       }, 60000);
       return true;
     } catch (apiErr) {
-      console.warn('Direct download endpoint encountered an issue, engaging verified fallback:', apiErr.message);
-
-      // Resilient fallback: Try downloading bundled authentic seed PDF or synthesize verified PDF
-      try {
-        const fallbackBlob = await placementPrepService.getFallbackPdfBlob(materialId, fileName, title, topicName, description);
-        if (fallbackBlob && fallbackBlob.size > 0) {
-          const url = window.URL.createObjectURL(fallbackBlob);
-          const link = document.createElement('a');
-          link.style.display = 'none';
-          link.href = url;
-          const safeName = (fileName || 'AspirePath_Placement_Preparation_Guide.pdf').endsWith('.pdf')
-            ? fileName
-            : `${fileName}.pdf`;
-          link.setAttribute('download', safeName);
-          document.body.appendChild(link);
-          link.click();
-
-          setTimeout(() => {
-            if (link.parentNode) link.parentNode.removeChild(link);
-            window.URL.revokeObjectURL(url);
-          }, 60000);
-          return true;
-        }
-      } catch (fallbackErr) {
-        console.error('Fallback PDF recovery also failed:', fallbackErr);
-      }
-
+      // Never save a substitute file: the student would get the wrong guide
+      // under the name they asked for. Report the failure so they can retry.
       const status = apiErr.response?.status;
       if (status === 403 || status === 401) {
         throw new Error('Access denied. Please check your credentials.');
+      } else if (status === 404) {
+        throw new Error('This document is no longer available.');
       } else if (status >= 500) {
         throw new Error('Document server is temporarily unavailable. Please retry shortly.');
       }
