@@ -25,20 +25,8 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://aspirepath.vercel.app/ats-analyzer</loc>
-    <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
 
   <!-- Feature Landing & Explanatory Pages -->
-  <url>
-    <loc>https://aspirepath.vercel.app/features/career-discovery</loc>
-    <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
   <url>
     <loc>https://aspirepath.vercel.app/features/ats-analyzer</loc>
     <lastmod>2026-11-29</lastmod>
@@ -103,6 +91,18 @@
   </url>
 
   <!-- Informational & Legal Pages -->
+  <url>
+    <loc>https://aspirepath.vercel.app/submission-guidelines</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://aspirepath.vercel.app/download-app</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
   <url>
     <loc>https://aspirepath.vercel.app/about</loc>
     <lastmod>2026-11-29</lastmod>
