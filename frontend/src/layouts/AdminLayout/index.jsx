@@ -21,15 +21,26 @@ import {
   Settings,
   Activity,
   Compass,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
 import { prefetchOnIdle } from '@/utils/prefetch';
 import { adminPageImports } from '@/routes/pageImports';
+import { browserStorage, readSidebarCollapsed, writeSidebarCollapsed } from '@/utils/sidebarPreference';
 
 export default function AdminLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed(browserStorage()));
   const location = useLocation();
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      writeSidebarCollapsed(browserStorage(), !prev);
+      return !prev;
+    });
+  };
 
   useEffect(() => {
     prefetchOnIdle(adminPageImports);
@@ -82,11 +93,12 @@ export default function AdminLayout() {
     },
   ];
 
-  const renderNavLinks = () => (
-    <div className="p-3 space-y-5">
+  // compact: icons only (desktop sidebar folded); names stay for screen readers and tooltips.
+  const renderNavLinks = ({ compact }) => (
+    <div className={`${compact ? 'p-2' : 'p-3'} space-y-5`}>
       {navSections.map((section) => (
         <div key={section.title} className="space-y-1">
-          <div className="px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+          <div className={`${compact ? 'sr-only' : ''} px-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase`}>
             {section.title}
           </div>
           <nav className="space-y-0.5" aria-label={section.title}>
@@ -99,7 +111,10 @@ export default function AdminLayout() {
                   to={item.path}
                   onClick={() => setMobileSidebarOpen(false)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-all relative ${
+                  title={compact ? item.name : undefined}
+                  className={`flex items-center gap-3 py-2.5 rounded-xl text-xs transition-all relative ${
+                    compact ? 'justify-center px-0' : 'px-3'
+                  } ${
                     isActive
                       ? 'bg-brand-veryLight text-brand-primary font-bold shadow-xs border-l-4 border-brand-primary'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium border-l-4 border-transparent'
@@ -110,7 +125,7 @@ export default function AdminLayout() {
                       isActive ? 'text-brand-primary' : 'text-slate-400'
                     }`}
                   />
-                  <span>{item.name}</span>
+                  <span className={compact ? 'sr-only' : ''}>{item.name}</span>
                 </Link>
               );
             })}
@@ -130,17 +145,20 @@ export default function AdminLayout() {
         Skip to main content
       </a>
 
-      {/* Desktop Persistent Admin Sidebar */}
-      <aside className="hidden lg:flex w-64 border-r border-brand-border bg-white flex-col shrink-0 sticky top-0 h-screen">
-        <div className="h-16 flex items-center px-6 border-b border-brand-border">
+      {/* Desktop Persistent Admin Sidebar (folds down to icons) */}
+      <aside className="hidden lg:flex w-64 data-[collapsed=true]:w-16 transition-[width] duration-200 border-r border-brand-border bg-white flex-col shrink-0 sticky top-0 h-screen"
+        data-collapsed={collapsed ? 'true' : 'false'}
+      >
+        <div className={`h-16 flex items-center border-b border-brand-border ${collapsed ? 'justify-center px-2' : 'px-6'}`}>
           <Link
             to="/admin/dashboard"
+            title={collapsed ? 'Admin Console' : undefined}
             className="flex items-center gap-2.5 font-display font-extrabold text-base text-slate-900 group"
           >
-            <div className="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs font-bold shadow-sm">
+            <div className="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs font-bold shadow-sm shrink-0">
               <Shield className="w-4 h-4 text-brand-primary" />
             </div>
-            <div className="flex flex-col">
+            <div className={collapsed ? 'sr-only' : 'flex flex-col'}>
               <span className="tracking-tight leading-none font-bold text-slate-900">
                 Admin Console
               </span>
@@ -150,7 +168,22 @@ export default function AdminLayout() {
             </div>
           </Link>
         </div>
-        <div className="flex-1 overflow-y-auto py-2">{renderNavLinks()}</div>
+        <div id="admin-sidebar-nav" className="flex-1 overflow-y-auto overflow-x-hidden py-2">
+          {renderNavLinks({ compact: collapsed })}
+        </div>
+        <div className={`border-t border-brand-border p-2 flex ${collapsed ? 'justify-center' : 'justify-end'}`}>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-controls="admin-sidebar-nav"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-primary"
+          >
+            {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+          </button>
+        </div>
       </aside>
 
       {/* Mobile Drawer Backdrop & Sidebar */}
@@ -180,7 +213,7 @@ export default function AdminLayout() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">{renderNavLinks()}</div>
+            <div className="flex-1 overflow-y-auto">{renderNavLinks({ compact: false })}</div>
           </div>
         </div>
       )}
