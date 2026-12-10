@@ -204,8 +204,9 @@ Reference `.env.example` for the complete list of configuration parameters:
 - `DATABASE_URL`: PostgreSQL connection string.
 - `JWT_SECRET`: High-entropy key for signing access tokens.
 - `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`: Transactional email service credentials.
-- `GEMINI_API_KEY`: Google Gemini API key (strictly backend).
-- `STORAGE_PROVIDER`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`: Object storage configuration.
+- `GEMINI_API_KEY`, `GEMINI_API_KEYS`: Google Gemini key, plus optional extra keys (comma or newline separated) that are rotated when one hits its quota. Backend only.
+- `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`: Model tried first, then the fallbacks in order.
+- `STORAGE_PROVIDER`: Only `database` is implemented today. The bucket and key settings are reserved for object storage.
 
 ---
 
@@ -226,4 +227,4 @@ Development follows a structured **40-Day Development Plan** documented in detai
 
 ## 9. License
 
-Proprietary — All rights reserved.
+Proprietary. All rights reserved.
