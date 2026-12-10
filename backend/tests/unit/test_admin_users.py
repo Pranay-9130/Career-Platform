@@ -120,3 +120,91 @@ async def test_students_cannot_manage_users(client, db_session):
     act_as(student)
     assert (await client.get("/api/admin/users")).status_code == 403
     assert (await client.patch(f"/api/admin/users/{student.id}", json={"role": "ADMIN"})).status_code == 403
+
+
+async def test_admin_sees_a_student_profile_and_activity(client, db_session):
+    from app.models.ats_analysis import AtsAnalysis
+    from app.models.career_discovery import StudentCareerDiscovery
+    from app.models.job import Job
+    from app.models.job_application import JobApplication
+    from app.models.profile import Profile
+    from app.models.project import Project
+    from app.models.resume import Resume
+    from app.models.skill_intelligence import StudentSkill, StudentTargetRole
+    from app.models.usage_event import UsageEvent
+
+    admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
+    student = await make_user(db_session, "asha@example.com", name="Asha Rao")
+    other = await make_user(db_session, "ben@example.com", name="Ben")
+    db_session.add(Profile(user_id=student.id, username="asha", university="Example University",
+                           degree="B.Tech", graduation_year=2026, github_url="https://github.com/asha"))
+    job = Job(title="Intern", company_name="Example Labs", description="Build things.",
+              location="Remote", job_type="Internship", work_mode="Remote", application_method="INTERNAL")
+    db_session.add(job)
+    await db_session.flush()
+    db_session.add_all([
+        Project(owner_id=student.id, title="Weather App", slug="weather-app", status="Published"),
+        Project(owner_id=student.id, title="Todo App", slug="todo-app", status="Submitted"),
+        Project(owner_id=other.id, title="Other", slug="other", status="Published"),
+        JobApplication(user_id=student.id, job_id=job.id, company_name="Example Labs", position_title="Intern",
+                       status="Interviewing"),
+        JobApplication(user_id=student.id, company_name="Elsewhere", position_title="Analyst", status="Applied"),
+        Resume(user_id=student.id, title="Main", template_id="classic"),
+        AtsAnalysis(user_id=student.id, analysis_mode="general", score=71, result={"secret": "resume text"}),
+        AtsAnalysis(user_id=other.id, analysis_mode="general", score=40, result={}),
+        UsageEvent(kind="prep_download", user_id=student.id, subject="m1"),
+        UsageEvent(kind="prep_download", user_id=other.id, subject="m1"),
+        UsageEvent(kind="template_download", user_id=student.id, subject="t1"),
+        StudentCareerDiscovery(user_id=student.id, status="completed", assessment_answers={"q1": "B"}),
+        StudentTargetRole(user_id=student.id, target_role="Data Analyst"),
+        StudentSkill(user_id=student.id, skill_name="SQL", normalized_name="sql"),
+        StudentSkill(user_id=student.id, skill_name="Excel", normalized_name="excel"),
+    ])
+    await db_session.commit()
+    act_as(admin)
+
+    res = await client.get(f"/api/admin/users/{student.id}")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["email"] == "asha@example.com" and body["full_name"] == "Asha Rao"
+    assert body["profile"]["university"] == "Example University"
+    assert body["profile"]["graduation_year"] == 2026
+    assert body["profile"]["username"] == "asha"
+    activity = body["activity"]
+    assert activity["projects_total"] == 2
+    assert activity["projects_by_status"] == {"Published": 1, "Submitted": 1}
+    assert activity["applications_total"] == 2 and activity["internal_applications"] == 1
+    assert activity["resumes"] == 1
+    assert activity["ats_scans"] == 1 and activity["last_ats_score"] == 71
+    assert activity["placement_downloads"] == 1
+    assert activity["career_discovery_status"] == "completed"
+    assert activity["target_role"] == "Data Analyst"
+    assert activity["skills_tracked"] == 2
+    assert [p["title"] for p in body["recent_projects"]] and len(body["recent_projects"]) == 2
+    internal = {a["company_name"]: a["internal"] for a in body["recent_applications"]}
+    assert internal == {"Example Labs": True, "Elsewhere": False}
+
+    # Counts and statuses only: nothing private leaks into the admin view.
+    text = res.text
+    for private in ("hashed_password", "resume text", "assessment_answers", "StrongPass"):
+        assert private not in text
+
+
+async def test_profile_view_handles_missing_and_new_users(client, db_session):
+    admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
+    fresh = await make_user(db_session, "new@example.com", name="New Person")
+    act_as(admin)
+
+    body = (await client.get(f"/api/admin/users/{fresh.id}")).json()
+    assert body["profile"] is None
+    assert body["activity"]["projects_total"] == 0
+    assert body["activity"]["career_discovery_status"] == "not_started"
+    assert body["activity"]["last_ats_score"] is None
+    assert body["recent_projects"] == [] and body["recent_applications"] == []
+
+    missing = await client.get("/api/admin/users/00000000-0000-0000-0000-000000000000")
+    assert missing.status_code == 404
+
+    student = await make_user(db_session, "s@example.com")
+    act_as(student)
+    assert (await client.get(f"/api/admin/users/{fresh.id}")).status_code == 403

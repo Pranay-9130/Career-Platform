@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
 import { useConfirmDialog } from '@/components/common/ConfirmDialog';
+import UserDetailModal from '@/components/admin/UserDetailModal';
 import api from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -23,6 +24,7 @@ const fieldClass = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-s
 export default function AdminUsersPage() {
   const { user: me } = useAuth();
   const { confirm, confirmDialog } = useConfirmDialog();
+  const [viewingId, setViewingId] = useState(null);
   const [filters, setFilters] = useState({ search: '', role: '', status: 'all' });
   const [searchInput, setSearchInput] = useState('');
   const [page, setPage] = useState(0);
@@ -128,7 +130,7 @@ export default function AdminUsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">User accounts</h1>
-          <p className="text-sm text-slate-600 mt-1">Disable an account to sign it out everywhere and block sign-in.</p>
+          <p className="text-sm text-slate-600 mt-1">Click a name to see the profile and activity. Disable an account to sign it out everywhere and block sign-in.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" leftIcon={RefreshCw} onClick={load}>Refresh</Button>
@@ -177,7 +179,10 @@ export default function AdminUsersPage() {
               return (
                 <tr key={account.id}>
                   <td className="px-4 py-3">
-                    <p className="font-medium text-slate-900">{account.full_name}{isMe ? ' (you)' : ''}</p>
+                    <button type="button" onClick={() => setViewingId(account.id)} aria-haspopup="dialog"
+                      className="text-left font-medium text-slate-900 hover:text-brand-primary hover:underline focus:outline-none focus:ring-2 focus:ring-brand-primary rounded">
+                      {account.full_name}{isMe ? ' (you)' : ''}
+                    </button>
                     <p className="text-xs text-slate-500">{account.email}</p>
                   </td>
                   <td className="px-4 py-3">
@@ -219,6 +224,7 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      <UserDetailModal userId={viewingId} onClose={() => setViewingId(null)} />
       {confirmDialog}
     </div>
   );

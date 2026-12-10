@@ -30,3 +30,52 @@ export function exportFileName(disposition, fallback = 'aspirepath-users.csv') {
   const match = /filename="?([^";]+)"?/i.exec(disposition || '');
   return match ? match[1] : fallback;
 }
+
+const DISCOVERY_LABELS = {
+  not_started: 'Not started',
+  questionnaire_in_progress: 'In progress',
+  assessment_ready: 'Assessment ready',
+  completed: 'Completed',
+};
+
+export function discoveryLabel(status) {
+  return DISCOVERY_LABELS[status] || DISCOVERY_LABELS.not_started;
+}
+
+const PROJECT_STATUS_WORDS = {
+  Published: 'published',
+  Submitted: 'waiting for review',
+  'Changes Requested': 'needing changes',
+  Rejected: 'rejected',
+  Draft: 'draft',
+  Unpublished: 'unpublished',
+};
+
+function projectBreakdown(byStatus = {}) {
+  const parts = Object.entries(byStatus)
+    .filter(([, count]) => count > 0)
+    .map(([status, count]) => `${count} ${PROJECT_STATUS_WORDS[status] || status.toLowerCase()}`);
+  return parts.length ? ` (${parts.join(', ')})` : '';
+}
+
+/** Label and value pairs for the admin profile panel. */
+export function activityRows(activity = {}) {
+  const n = (value) => Number(value) || 0;
+  const projects = n(activity.projects_total);
+  const applications = n(activity.applications_total);
+  const internal = n(activity.internal_applications);
+  const scans = n(activity.ats_scans);
+  return [
+    { label: 'Projects', value: `${projects}${projects ? projectBreakdown(activity.projects_by_status) : ''}` },
+    { label: 'Job applications', value: `${applications}${internal ? ` (${internal} through AspirePath)` : ''}` },
+    { label: 'Resumes', value: String(n(activity.resumes)) },
+    {
+      label: 'ATS checks',
+      value: `${scans}${scans && activity.last_ats_score != null ? `, last score ${activity.last_ats_score}` : ''}`,
+    },
+    { label: 'Placement downloads', value: String(n(activity.placement_downloads)) },
+    { label: 'Career Discovery', value: discoveryLabel(activity.career_discovery_status) },
+    { label: 'Target role', value: activity.target_role || 'Not set' },
+    { label: 'Skills tracked', value: String(n(activity.skills_tracked)) },
+  ];
+}
