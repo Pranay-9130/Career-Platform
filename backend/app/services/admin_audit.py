@@ -30,6 +30,7 @@ ACTION_LABELS = {
     "PUT /api/admin/jobs/{identifier}": "Edited a job",
     "DELETE /api/admin/jobs/{identifier}": "Deleted a job",
     "PATCH /api/admin/jobs/{identifier}/toggle-status": "Opened or closed a job",
+    "PATCH /api/admin/job-applications/{application_id}": "Changed a job application status",
     "POST /api/admin/templates": "Added a resume template",
     "PUT /api/admin/templates/{template_id}": "Edited a resume template",
     "DELETE /api/admin/templates/{template_id}": "Deleted a resume template",

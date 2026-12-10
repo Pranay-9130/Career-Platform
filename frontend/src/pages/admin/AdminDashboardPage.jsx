@@ -41,6 +41,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
+import { jobApplicantService } from '../../services/jobApplicantService';
 import { Button, Badge, Modal, Input, Alert } from '@/components/common';
 import {
   formatSalary,
@@ -106,6 +107,7 @@ export default function AdminDashboardPage() {
 
   // 2. Jobs Management State
   const [jobsList, setJobsList] = useState([]);
+  const [applicantCounts, setApplicantCounts] = useState({});
   const [loadingJobs, setLoadingJobs] = useState(false);
   const [jobSearchQuery, setJobSearchQuery] = useState('');
   const [jobSearchInput, setJobSearchInput] = useState('');
@@ -227,11 +229,15 @@ export default function AdminDashboardPage() {
   const fetchJobs = useCallback(async () => {
     try {
       setLoadingJobs(true);
-      const data = await adminService.getJobs({
-        search: jobSearchQuery,
-        status: jobStatusFilter,
-      });
+      const [data, counts] = await Promise.all([
+        adminService.getJobs({
+          search: jobSearchQuery,
+          status: jobStatusFilter,
+        }),
+        jobApplicantService.counts().catch(() => ({})),
+      ]);
       setJobsList(data || []);
+      setApplicantCounts(counts);
     } catch (err) {
       console.error('Failed to load admin jobs:', err);
     } finally {
@@ -1411,6 +1417,16 @@ export default function AdminDashboardPage() {
                         </td>
                         <td className="px-5 py-4 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+                            <Link
+                              to={`/admin/jobs/${job.id}/applicants`}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:text-brand-primary hover:border-brand-primary/40 transition"
+                              title="See who applied through AspirePath"
+                            >
+                              <Users className="w-4 h-4" aria-hidden="true" />
+                              {applicantCounts[job.id] || 0}
+                              <span className="sr-only"> applicants</span>
+                            </Link>
+
                             {/* Toggle Publish / Unpublish */}
                             <button
                               type="button"

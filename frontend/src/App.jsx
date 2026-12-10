@@ -96,6 +96,7 @@ const AdminUsersPage = lazyWithRetry(() => import('./pages/admin/AdminUsersPage'
 const AdminProjectCatalogPage = lazyWithRetry(() => import('./pages/admin/AdminProjectCatalogPage'));
 const AdminSettingsPage = lazyWithRetry(() => import('./pages/admin/AdminSettingsPage'));
 const AdminMonitoringPage = lazyWithRetry(() => import('./pages/admin/AdminMonitoringPage'));
+const AdminJobApplicantsPage = lazyWithRetry(() => import('./pages/admin/AdminJobApplicantsPage'));
 
 export default function App() {
   return (
@@ -213,6 +214,7 @@ export default function App() {
                   <Route path="insights" element={<AdminInsightsPage />} />
                   <Route path="projects" element={<AdminDashboardPage />} />
                   <Route path="jobs" element={<AdminDashboardPage />} />
+                  <Route path="jobs/:jobId/applicants" element={<AdminJobApplicantsPage />} />
                   <Route path="students" element={<AdminDashboardPage />} />
                   <Route path="users" element={<AdminUsersPage />} />
                   <Route path="templates" element={<AdminDashboardPage />} />
