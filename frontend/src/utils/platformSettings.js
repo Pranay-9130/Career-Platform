@@ -1,4 +1,5 @@
 import { PROJECT_CATEGORIES } from '../constants/projectCategories.js';
+import { RESUME_FORMAT_TEXT } from '../constants/resumeFormats.js';
 
 export const SURVIVAL_TOOL_IDS = ['attendance', 'cgpa', 'placement-eligibility', 'salary', 'marks'];
 export const RESUME_FORMAT_IDS = ['classic', 'modern', 'technical'];
@@ -15,6 +16,7 @@ export const SURVIVAL_TOOL_LABELS = {
 export const DEFAULT_SETTINGS = {
   survival_tools: Object.fromEntries(SURVIVAL_TOOL_IDS.map((id) => [id, true])),
   resume_formats: [...RESUME_FORMAT_IDS],
+  resume_format_details: Object.fromEntries(RESUME_FORMAT_IDS.map((id) => [id, { ...RESUME_FORMAT_TEXT[id] }])),
   upload_limits: { project_zip_mb: 50, project_image_mb: 5 },
   grading_scales: [...DEFAULT_GRADING_SCALES],
   project_categories: [...PROJECT_CATEGORIES],
@@ -59,6 +61,20 @@ export function enabledTools(tools, settings = DEFAULT_SETTINGS) {
 export function enabledFormats(settings = DEFAULT_SETTINGS) {
   const formats = (settings?.resume_formats || []).filter((id) => RESUME_FORMAT_IDS.includes(id));
   return formats.length ? formats : [...RESUME_FORMAT_IDS];
+}
+
+/** Name and description students see for a format: the admin's text, else the built-in one. */
+export function formatDetail(id, settings = DEFAULT_SETTINGS) {
+  const saved = settings?.resume_format_details?.[id] || {};
+  const base = RESUME_FORMAT_TEXT[id] || { name: id, description: '' };
+  const pick = (value, fallback) => (typeof value === 'string' && value.trim() ? value.trim() : fallback);
+  return { name: pick(saved.name, base.name), description: pick(saved.description, base.description) };
+}
+
+export function formatUsageText(usage) {
+  if (!usage) return '';
+  const resumes = usage.resumes === 1 ? '1 resume' : `${usage.resumes || 0} resumes`;
+  return `${resumes}, ${usage.pdf_exports || 0} PDF and ${usage.docx_exports || 0} Word downloads`;
 }
 
 export function pickFormat(preferred, formats) {

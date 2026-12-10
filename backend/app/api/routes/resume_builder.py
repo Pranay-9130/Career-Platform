@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.services.platform_settings import check_resume_format
+from app.services.usage_events import record_usage
 from app.api.dependencies.auth import get_current_active_user
 from app.core.database import get_db
 from app.core.http_headers import content_disposition
@@ -354,6 +355,9 @@ async def export_builder_resume(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Could not create the file. Please try again.",
         )
+    # Counted per format for the admin settings page; no user is stored.
+    record_usage(db, "resume_export", None, f"{resolve_template(resume.template_id)}/{format}")
+    await db.commit()
     media_type = (
         "application/pdf"
         if format == "pdf"

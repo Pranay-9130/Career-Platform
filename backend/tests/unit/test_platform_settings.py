@@ -116,3 +116,63 @@ async def test_upload_limit_lowers_the_cap(client, db_session):
     act_as(await make_user(db_session, "s@example.com"))
     resp = await client.post("/api/projects/upload-zip", files={"file": ("p.zip", buffer.getvalue(), "application/zip")})
     assert resp.status_code == 400 and "1 MB" in resp.json()["detail"]
+
+
+async def test_format_names_and_descriptions_can_be_changed(client, db_session):
+    details = (await client.get("/api/settings")).json()["resume_format_details"]
+    assert details["classic"] == {
+        "name": "Classic ATS",
+        "description": "Single column, serif type, no graphics. Reads cleanly in any ATS.",
+    }
+    assert details["technical"]["name"] == "Technical"
+
+    act_as(await make_user(db_session, "admin@example.com", role=UserRole.ADMIN))
+    body = default_body(resume_format_details={
+        "classic": {"name": "  Campus   Classic ", "description": " Plain and safe. "},
+        "modern": {"name": "Modern", "description": "   "},
+    })
+    resp = await client.put("/api/admin/settings", json=body)
+    assert resp.status_code == 200, resp.text
+    saved = (await client.get("/api/settings")).json()["resume_format_details"]
+    assert saved["classic"] == {"name": "Campus Classic", "description": "Plain and safe."}
+    # A blank description and a format left out keep the built-in text.
+    assert saved["modern"] == {"name": "Modern", "description": details["modern"]["description"]}
+    assert saved["technical"] == details["technical"]
+    assert list(saved) == ["classic", "modern", "technical"]
+
+
+async def test_bad_format_details_are_rejected(client, db_session):
+    act_as(await make_user(db_session, "admin@example.com", role=UserRole.ADMIN))
+    bad = [
+        {"fancy": {"name": "Fancy", "description": ""}},
+        {"classic": {"name": " ", "description": ""}},
+        {"classic": {"name": "x" * 41, "description": ""}},
+        {"classic": {"name": "Classic", "description": "d" * 201}},
+        {"classic": {"name": "Same", "description": ""}, "modern": {"name": "same", "description": ""}},
+    ]
+    for details in bad:
+        resp = await client.put("/api/admin/settings", json=default_body(resume_format_details=details))
+        assert resp.status_code == 422, details
+
+
+async def test_format_usage_counts_resumes_and_exports(client, db_session):
+    from app.models.resume import Resume
+    from app.services.usage_events import record_usage
+
+    student = await make_user(db_session, "student@example.com")
+    # Older rows use template aliases; they count toward the format they open in.
+    for template_id in ("classic", "classic-tech", "template-2", "modern", "technical"):
+        db_session.add(Resume(user_id=student.id, title="Resume", template_id=template_id))
+    for subject in ("modern/pdf", "modern/docx", "classic/pdf", "classic/pdf"):
+        record_usage(db_session, "resume_export", None, subject)
+    await db_session.commit()
+
+    act_as(student)
+    assert (await client.get("/api/admin/settings/resume-format-usage")).status_code == 403
+    act_as(await make_user(db_session, "admin@example.com", role=UserRole.ADMIN))
+    usage = (await client.get("/api/admin/settings/resume-format-usage")).json()
+    assert usage == {
+        "classic": {"resumes": 2, "pdf_exports": 2, "docx_exports": 0},
+        "modern": {"resumes": 2, "pdf_exports": 1, "docx_exports": 1},
+        "technical": {"resumes": 1, "pdf_exports": 0, "docx_exports": 0},
+    }

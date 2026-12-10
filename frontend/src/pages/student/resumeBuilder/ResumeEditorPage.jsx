@@ -5,6 +5,8 @@ import { Alert, Button, Skeleton } from '@/components/common';
 import { apiErrorMessage, resumeBuilderService } from '@/services/resumeBuilderService';
 import { createAutosave, saveStatusLabel } from '@/utils/autosave';
 import { LIMITS, TEMPLATES, normalizeResume, resumeHints, switchTemplate, toPayload } from '@/utils/resumeDocument';
+import usePlatformSettings from '@/hooks/usePlatformSettings';
+import { enabledFormats, formatDetail } from '@/utils/platformSettings';
 import ResumePreview from './ResumePreview';
 import ImportModal from './ImportModal';
 import { ContactEditor, SectionEditor } from './SectionEditors';
@@ -32,10 +34,18 @@ function SaveStatus({ state, onRetry }) {
   );
 }
 
+const PICKER_COLUMNS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' };
+
 function TemplatePicker({ value, onChange }) {
+  const settings = usePlatformSettings();
+  const formats = enabledFormats(settings);
+  // Formats the admin turned off stay hidden, except the one this resume already uses.
+  const shown = Object.keys(TEMPLATES).filter((id) => formats.includes(id) || id === value);
   return (
-    <div role="radiogroup" aria-label="Template" className="grid grid-cols-3 gap-2">
-      {Object.entries(TEMPLATES).map(([id, t]) => {
+    <div role="radiogroup" aria-label="Template" className={`grid gap-2 ${PICKER_COLUMNS[shown.length] || 'grid-cols-3'}`}>
+      {shown.map((id) => {
+        const t = TEMPLATES[id];
+        const { name, description } = formatDetail(id, settings);
         const active = value === id;
         return (
           <button
@@ -52,9 +62,9 @@ function TemplatePicker({ value, onChange }) {
               className={`block text-sm font-semibold ${active ? 'text-brand-primary' : 'text-slate-900'}`}
               style={{ fontFamily: t.serif ? '"Times New Roman", Times, serif' : undefined }}
             >
-              {t.name}
+              {name}
             </span>
-            <span className="mt-0.5 hidden text-xs leading-snug text-slate-500 sm:block">{t.description}</span>
+            <span className="mt-0.5 hidden text-xs leading-snug text-slate-500 sm:block">{description}</span>
           </button>
         );
       })}

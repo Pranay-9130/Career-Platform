@@ -1899,6 +1899,7 @@ export default function AdminDashboardPage() {
                         <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-veryLight text-brand-primary border border-brand-border">
                           {tpl.badge || 'Professional'}
                         </span>
+                        <span className="ml-2 text-xs text-slate-500">{tpl.download_count ?? 0} {tpl.download_count === 1 ? 'download' : 'downloads'}</span>
                       </div>
                       <p className="mt-2 text-xs text-slate-500 leading-relaxed line-clamp-2">
                         {tpl.description || 'Ready-to-use professional resume format'}

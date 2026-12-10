@@ -5,7 +5,7 @@ import { Alert, Button, Input, Modal, Skeleton } from '@/components/common';
 import { apiErrorMessage, resumeBuilderService } from '@/services/resumeBuilderService';
 import { DEFAULT_TEMPLATE, LIMITS, TEMPLATES, resolveTemplate, templateSectionOrder } from '@/utils/resumeDocument';
 import usePlatformSettings from '@/hooks/usePlatformSettings';
-import { enabledFormats, pickFormat } from '@/utils/platformSettings';
+import { enabledFormats, formatDetail, pickFormat } from '@/utils/platformSettings';
 
 function formatDate(value) {
   if (!value) return '';
@@ -20,8 +20,8 @@ function ScoreText({ score }) {
   return <span className={`font-semibold ${color}`}>ATS {score}/100</span>;
 }
 
-function ResumeCard({ item, onRename, onDuplicate, onDelete, disabled }) {
-  const template = TEMPLATES[resolveTemplate(item.template_id)];
+function ResumeCard({ item, settings, onRename, onDuplicate, onDelete, disabled }) {
+  const formatName = formatDetail(resolveTemplate(item.template_id), settings).name;
   return (
     <li className="flex flex-col rounded-card border border-slate-200 bg-white transition-shadow hover:shadow-card-hover">
       <Link to={`/resume-builder/${item.id}`} className="block flex-1 p-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/40 rounded-t-card">
@@ -32,7 +32,7 @@ function ResumeCard({ item, onRename, onDuplicate, onDelete, disabled }) {
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold text-slate-900">{item.title}</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              {template.name} template
+              {formatName} template
               {item.is_primary ? ' | Default for ATS checks' : ''}
             </p>
           </div>
@@ -74,7 +74,8 @@ export default function ResumeListPage() {
   const [deleting, setDeleting] = useState(null);
   const [choosing, setChoosing] = useState(false);
   const [format, setFormat] = useState(DEFAULT_TEMPLATE);
-  const formats = enabledFormats(usePlatformSettings());
+  const settings = usePlatformSettings();
+  const formats = enabledFormats(settings);
 
   const load = async () => {
     setError('');
@@ -205,6 +206,7 @@ export default function ResumeListPage() {
             <ResumeCard
               key={item.id}
               item={item}
+              settings={settings}
               disabled={busy}
               onRename={(r) => {
                 setNewTitle(r.title);
@@ -264,8 +266,9 @@ export default function ResumeListPage() {
         }
       >
         <div role="radiogroup" aria-label="Resume format" className="grid gap-2">
-          {Object.entries(TEMPLATES).filter(([id]) => formats.includes(id)).map(([id, t]) => {
+          {Object.keys(TEMPLATES).filter((id) => formats.includes(id)).map((id) => {
             const active = format === id;
+            const t = formatDetail(id, settings);
             return (
               <button
                 key={id}

@@ -7,12 +7,13 @@ import {
   RESUME_FORMAT_IDS,
   SURVIVAL_TOOL_IDS,
   SURVIVAL_TOOL_LABELS as TOOL_LABELS,
+  formatDetail,
+  formatUsageText,
   gradingScales,
   parseCategoryLines,
   parseScaleList,
   projectCategories,
 } from '@/utils/platformSettings';
-const FORMAT_LABELS = { classic: 'Classic ATS', modern: 'Modern Professional', technical: 'Technical' };
 
 function errorText(err) {
   const detail = err?.response?.data?.detail;
@@ -29,6 +30,7 @@ export default function AdminSettingsPage() {
   const [error, setError] = useState('');
   const [scaleText, setScaleText] = useState(gradingScales(DEFAULT_SETTINGS).join(', '));
   const [categoryText, setCategoryText] = useState(projectCategories(DEFAULT_SETTINGS).join('\n'));
+  const [formatUsage, setFormatUsage] = useState(null);
 
   const applyLoaded = (data) => {
     setForm(data);
@@ -41,6 +43,10 @@ export default function AdminSettingsPage() {
       .then((response) => applyLoaded(response.data))
       .catch(() => setError('Could not load settings.'))
       .finally(() => setLoading(false));
+    // Usage is a nice to have; the form works without it.
+    api.get('/admin/settings/resume-format-usage')
+      .then((response) => setFormatUsage(response.data))
+      .catch(() => setFormatUsage(null));
   }, []);
 
   const toggleTool = (id) => setForm((prev) => ({
@@ -51,6 +57,14 @@ export default function AdminSettingsPage() {
     resume_formats: prev.resume_formats.includes(id)
       ? prev.resume_formats.filter((f) => f !== id)
       : [...prev.resume_formats, id],
+  }));
+  const setFormatDetail = (id, key, value) => setForm((prev) => ({
+    ...prev,
+    resume_format_details: {
+      ...prev.resume_format_details,
+      // Raw text while typing; the server tidies spaces and fills a blank description.
+      [id]: { ...(prev.resume_format_details?.[id] || formatDetail(id, prev)), [key]: value },
+    },
   }));
   const setLimit = (key, value) => setForm((prev) => ({
     ...prev, upload_limits: { ...prev.upload_limits, [key]: value === '' ? '' : Number(value) },
@@ -99,13 +113,38 @@ export default function AdminSettingsPage() {
 
       <fieldset className={box} disabled={loading}>
         <legend className="text-sm font-semibold text-slate-800 px-1">Resume builder formats</legend>
-        <p className="text-xs text-slate-500">Turning a format off hides it for new resumes. Existing resumes keep working.</p>
-        {RESUME_FORMAT_IDS.map((id) => (
-          <label key={id} className="flex items-center gap-3 text-sm text-slate-700">
-            <input type="checkbox" checked={form.resume_formats.includes(id)} onChange={() => toggleFormat(id)} />
-            {FORMAT_LABELS[id]}
-          </label>
-        ))}
+        <p className="text-xs text-slate-500">
+          Turning a format off hides it for new resumes. Existing resumes keep working. Students see the name and
+          description below when they pick a format; a blank description shows the built-in one.
+        </p>
+        {RESUME_FORMAT_IDS.map((id) => {
+          const detail = form.resume_format_details?.[id] || formatDetail(id, form);
+          return (
+            <div key={id} className="rounded-xl border border-slate-100 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-3 text-sm font-medium text-slate-800">
+                  <input type="checkbox" checked={form.resume_formats.includes(id)} onChange={() => toggleFormat(id)} />
+                  {formatDetail(id, form).name}
+                </label>
+                {formatUsage?.[id] ? <span className="text-xs text-slate-500">{formatUsageText(formatUsage[id])}</span> : null}
+              </div>
+              <div className="grid sm:grid-cols-3 gap-2">
+                <label className="text-xs text-slate-600 space-y-1">
+                  <span className="block">Name</span>
+                  <input type="text" required minLength={2} maxLength={40} value={detail.name}
+                    onChange={(e) => setFormatDetail(id, 'name', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                </label>
+                <label className="text-xs text-slate-600 space-y-1 sm:col-span-2">
+                  <span className="block">Description</span>
+                  <input type="text" maxLength={200} value={detail.description}
+                    onChange={(e) => setFormatDetail(id, 'description', e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                </label>
+              </div>
+            </div>
+          );
+        })}
       </fieldset>
 
       <fieldset className={box} disabled={loading}>

@@ -7,6 +7,7 @@
  * and its expected text so a drift fails a test.
  */
 import { categorizeSkills } from './skillCategorizer.js';
+import { RESUME_FORMAT_TEXT } from '../constants/resumeFormats.js';
 
 export const SECTION_KEYS = [
   'summary',
@@ -37,8 +38,7 @@ export const DEFAULT_TEMPLATE = 'classic';
 // Sizes in points, shared with the server renderer.
 export const TEMPLATES = {
   classic: {
-    name: 'Classic ATS',
-    description: 'Single column, serif type, no graphics. Reads cleanly in any ATS.',
+    ...RESUME_FORMAT_TEXT.classic,
     serif: true,
     align: 'center',
     margin: 0.6,
@@ -53,8 +53,7 @@ export const TEMPLATES = {
     entryGap: 6,
   },
   modern: {
-    name: 'Modern Professional',
-    description: 'Sans serif with blue section headings and clear structure.',
+    ...RESUME_FORMAT_TEXT.modern,
     serif: false,
     align: 'left',
     margin: 0.6,
@@ -69,8 +68,7 @@ export const TEMPLATES = {
     entryGap: 6,
   },
   technical: {
-    name: 'Technical',
-    description: 'Puts skills, projects, internships and certifications first.',
+    ...RESUME_FORMAT_TEXT.technical,
     sectionOrder: ['summary', 'skills', 'projects', 'internships', 'experience', 'certifications', 'education', 'achievements'],
     serif: false,
     align: 'left',

@@ -12,6 +12,14 @@ from app.models.platform_settings import PlatformSettings
 SETTINGS_KEY = "general"
 SURVIVAL_TOOLS = ("attendance", "cgpa", "placement-eligibility", "salary", "marks")
 RESUME_FORMATS = ("classic", "modern", "technical")
+# What students see for each format unless the admin renames it. Matches the builder's own text.
+DEFAULT_FORMAT_DETAILS = {
+    "classic": ("Classic ATS", "Single column, serif type, no graphics. Reads cleanly in any ATS."),
+    "modern": ("Modern Professional", "Sans serif with blue section headings and clear structure."),
+    "technical": ("Technical", "Puts skills, projects, internships and certifications first."),
+}
+FORMAT_NAME_CHARS = (2, 40)
+MAX_FORMAT_DESCRIPTION_CHARS = 200
 # Hard caps from the upload code; settings can only lower them.
 MAX_PROJECT_ZIP_MB = 50
 MAX_PROJECT_IMAGE_MB = 5
@@ -25,9 +33,19 @@ class UploadLimits(BaseModel):
     project_image_mb: int = Field(MAX_PROJECT_IMAGE_MB, ge=1, le=MAX_PROJECT_IMAGE_MB)
 
 
+class FormatDetail(BaseModel):
+    name: str
+    description: str = ""
+
+
+def _default_format_details() -> Dict[str, FormatDetail]:
+    return {f: FormatDetail(name=n, description=d) for f, (n, d) in DEFAULT_FORMAT_DETAILS.items()}
+
+
 class GeneralSettings(BaseModel):
     survival_tools: Dict[str, bool] = Field(default_factory=lambda: {t: True for t in SURVIVAL_TOOLS})
     resume_formats: List[str] = Field(default_factory=lambda: list(RESUME_FORMATS))
+    resume_format_details: Dict[str, FormatDetail] = Field(default_factory=_default_format_details)
     upload_limits: UploadLimits = Field(default_factory=UploadLimits)
     # Maximum grade point of each scale the SGPA and CGPA calculators offer, first one preselected.
     grading_scales: List[float] = Field(default_factory=lambda: list(DEFAULT_GRADING_SCALES))
@@ -68,6 +86,28 @@ class GeneralSettings(BaseModel):
         if not any(tools.values()):
             raise ValueError("Keep at least one survival kit tool on.")
         return tools
+
+    @field_validator("resume_format_details")
+    @classmethod
+    def valid_format_details(cls, value):
+        unknown = set(value) - set(RESUME_FORMATS)
+        if unknown:
+            raise ValueError(f"Unknown formats: {', '.join(sorted(unknown))}")
+        low, high = FORMAT_NAME_CHARS
+        details = {}
+        for fmt in RESUME_FORMATS:
+            default_name, default_description = DEFAULT_FORMAT_DETAILS[fmt]
+            given = value.get(fmt)
+            name = " ".join((given.name if given else default_name).split())
+            description = " ".join((given.description if given else "").split())
+            if not low <= len(name) <= high:
+                raise ValueError(f"Each format name must be {low} to {high} characters.")
+            if len(description) > MAX_FORMAT_DESCRIPTION_CHARS:
+                raise ValueError(f"Each format description must be {MAX_FORMAT_DESCRIPTION_CHARS} characters or fewer.")
+            details[fmt] = FormatDetail(name=name, description=description or default_description)
+        if len({d.name.lower() for d in details.values()}) != len(details):
+            raise ValueError("Format names must be different from each other.")
+        return details
 
     @field_validator("resume_formats")
     @classmethod

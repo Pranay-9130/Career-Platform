@@ -17,6 +17,7 @@ from app.models.profile import Profile
 from app.models.job import Job
 from app.models.notification import Notification
 from app.models.stored_archive import StoredArchive
+from app.models.usage_event import UsageEvent
 from app.schemas.project import ProjectDetailRead
 from app.schemas.job import JobRead, JobCreate, JobUpdate
 from app.schemas.admin import (
@@ -641,7 +642,29 @@ async def get_admin_templates(db: AsyncSession = Depends(get_db)):
     Retrieve all ATS resume templates in the catalog for administration.
     """
     await ensure_templates_catalog_loaded(db)
-    return [t for t in AVAILABLE_TEMPLATES if t.get("id") not in DEFAULT_EXCLUDED_TEMPLATE_IDS]
+    downloads = dict((await db.execute(
+        select(UsageEvent.subject, func.count(UsageEvent.id))
+        .where(UsageEvent.kind == "template_download")
+        .group_by(UsageEvent.subject)
+    )).all())
+    templates = []
+    for template in AVAILABLE_TEMPLATES:
+        if template.get("id") in DEFAULT_EXCLUDED_TEMPLATE_IDS:
+            continue
+        keys = {_template_file_key(template.get(field)) for field in ("download_url", "docx_download_url")} - {None}
+        # A copy, so the shared catalog never stores the counts.
+        templates.append({**template, "download_count": sum(downloads.get(key, 0) for key in keys)})
+    return templates
+
+
+TEMPLATE_FILE_PREFIX = "/api/resumes/templates/file/"
+
+
+def _template_file_key(url: Any) -> Optional[str]:
+    """The stored file key behind a template download link, as the download counter records it."""
+    if isinstance(url, str) and url.startswith(TEMPLATE_FILE_PREFIX):
+        return url[len(TEMPLATE_FILE_PREFIX):].split("?", 1)[0] or None
+    return None
 
 
 @router.post(

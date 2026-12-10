@@ -410,7 +410,7 @@ async def test_resume_count_is_capped(client, db_session):
 
 
 @pytest.mark.asyncio
-async def test_export_pdf_and_docx(client):
+async def test_export_pdf_and_docx(client, db_session):
     rid = (await client.post(BASE, json={**SAMPLE, "template_id": "modern"})).json()["id"]
 
     pdf = await client.get(f"{BASE}/{rid}/export", params={"format": "pdf"})
@@ -426,6 +426,14 @@ async def test_export_pdf_and_docx(client):
     assert zipfile.is_zipfile(io.BytesIO(word.content))
 
     assert (await client.get(f"{BASE}/{rid}/export", params={"format": "exe"})).status_code == 422
+
+    # Each export is counted per format for the admin settings page.
+    from sqlalchemy import select
+    from app.models.usage_event import UsageEvent
+
+    events = (await db_session.execute(select(UsageEvent).where(UsageEvent.kind == "resume_export"))).scalars().all()
+    assert sorted(e.subject for e in events) == ["modern/docx", "modern/pdf"]
+    assert all(e.user_id is None for e in events)
 
 
 @pytest.mark.asyncio
