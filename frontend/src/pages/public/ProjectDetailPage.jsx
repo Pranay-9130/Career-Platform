@@ -617,6 +617,9 @@ export default function ProjectDetailPage() {
                 <Badge variant={difficultyVariant} size="sm">
                   {project.difficulty}
                 </Badge>
+                <Badge variant="free" size="sm" title="Free to view and download">
+                  Free access
+                </Badge>
                 {project.status === 'Published' && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" />
@@ -1324,7 +1327,7 @@ export default function ProjectDetailPage() {
               )}
 
               <div className="text-[11px] text-center text-slate-500">
-                100% free and open-source for verified students.
+                Free for every signed-in student.
               </div>
 
               <div className="pt-2 border-t border-brand-border/60 text-center">

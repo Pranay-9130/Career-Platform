@@ -23,6 +23,7 @@ export default function Badge({
     primary: 'bg-brand-veryLight text-brand-primary border-brand-border',
     cyan: 'bg-cyan-50 text-cyan-800 border-cyan-200',
     neutral: 'bg-slate-50 text-slate-600 border-slate-200',
+    free: 'bg-white text-emerald-700 border-emerald-300',
   };
 
   const dotColors = {
@@ -35,6 +36,7 @@ export default function Badge({
     primary: 'bg-brand-primary',
     cyan: 'bg-cyan-500',
     neutral: 'bg-slate-400',
+    free: 'bg-emerald-500',
   };
 
   return (

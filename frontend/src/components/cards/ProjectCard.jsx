@@ -109,6 +109,11 @@ export default function ProjectCard({
           <Bookmark className={`w-4 h-4 ${saved ? 'fill-brand-primary text-brand-primary' : ''}`} />
         </button>
 
+        {/* Every project in the catalog is free to view and download. */}
+        <Badge variant="free" size="sm" className="absolute bottom-3 left-3 shadow-sm" title="Free to view and download">
+          Free
+        </Badge>
+
         {/* Duration Chip */}
         <div className="absolute bottom-3 right-3 px-2 py-0.5 rounded-full bg-white/90 backdrop-blur text-[11px] font-medium text-slate-600 flex items-center gap-1 shadow-sm">
           <Clock className="w-3 h-3 text-slate-400" />
