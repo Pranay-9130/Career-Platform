@@ -1,10 +1,19 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
-Disallow: /resumes/builder/
+Disallow: /admin
 Disallow: /dashboard
-Disallow: /workspace
+Disallow: /career-discovery
+Disallow: /my-projects
+Disallow: /resume-builder
+Disallow: /ats-analyzer
+Disallow: /skill-intelligence
+Disallow: /placement-preparation
+Disallow: /applications
+Disallow: /saved
+Disallow: /profile$
 Disallow: /settings
+Disallow: /projects/submit
+Disallow: /reset-password
 Disallow: /api/
 
 Sitemap: https://aspirepath.vercel.app/sitemap.xml

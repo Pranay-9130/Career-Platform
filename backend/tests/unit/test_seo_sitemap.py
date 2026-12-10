@@ -165,9 +165,11 @@ async def test_robots_txt_endpoint(client):
 
     assert "User-agent: *" in content
     assert "Allow: /" in content
-    assert "Disallow: /admin/" in content
-    assert "Disallow: /workspace" in content
+    assert "Disallow: /admin" in content
     assert "Disallow: /dashboard" in content
+    assert "Disallow: /resume-builder" in content
+    assert "Disallow: /profile$" in content
+    assert "/workspace" not in content
     base_url = settings.FRONTEND_URL.rstrip("/")
     assert f"Sitemap: {base_url}/sitemap.xml" in content
 
@@ -181,3 +183,14 @@ async def test_sitemap_lists_only_pages_signed_out_visitors_can_open(client):
         assert f"<loc>{base_url}{private_or_missing}</loc>" not in response.text
     for public in ("/privacy", "/terms", "/download-app", "/features/placement-preparation"):
         assert f"<loc>{base_url}{public}</loc>" in response.text
+
+
+def test_static_robots_file_matches_the_api_version():
+    """The Vercel-served robots.txt and the API one must not drift apart."""
+    from pathlib import Path
+    from app.api.routes.seo import generate_robots_txt
+
+    static = Path(__file__).resolve().parents[3] / "frontend" / "public" / "robots.txt"
+    if not static.exists():
+        pytest.skip("frontend folder not present")
+    assert static.read_text(encoding="utf-8") == generate_robots_txt("https://aspirepath.vercel.app")

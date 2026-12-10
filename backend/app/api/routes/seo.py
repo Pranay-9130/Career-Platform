@@ -116,22 +116,34 @@ async def generate_sitemap_xml(db: AsyncSession, base_url: str) -> str:
     return xml_content
 
 
+# Signed-in pages. "/profile$" blocks only the settings page, not the public
+# portfolios at /profile/<username>.
+PRIVATE_PATHS = (
+    "/admin",
+    "/dashboard",
+    "/career-discovery",
+    "/my-projects",
+    "/resume-builder",
+    "/ats-analyzer",
+    "/skill-intelligence",
+    "/placement-preparation",
+    "/applications",
+    "/saved",
+    "/profile$",
+    "/settings",
+    "/projects/submit",
+    "/reset-password",
+    "/api/",
+)
+
+
 def generate_robots_txt(base_url: str) -> str:
     """
-    Builds standard robots.txt permitting public crawling of project showcases
-    and jobs while excluding sensitive internal user workspaces and dashboards.
+    Builds robots.txt that lets crawlers index public pages and keeps them out
+    of the signed-in student workspace, the admin console and the API.
     """
-    return (
-        "User-agent: *\n"
-        "Allow: /\n"
-        "Disallow: /admin/\n"
-        "Disallow: /resumes/builder/\n"
-        "Disallow: /dashboard\n"
-        "Disallow: /workspace\n"
-        "Disallow: /settings\n"
-        "Disallow: /api/\n\n"
-        f"Sitemap: {base_url}/sitemap.xml\n"
-    )
+    disallow = "".join(f"Disallow: {path}\n" for path in PRIVATE_PATHS)
+    return f"User-agent: *\nAllow: /\n{disallow}\nSitemap: {base_url}/sitemap.xml\n"
 
 
 @router.get("/sitemap.xml", response_class=Response)
