@@ -19,11 +19,6 @@ export const announcementService = {
     return res.data;
   },
 
-  listAllForAdmin: async () => {
-    const res = await api.get('/admin/announcements');
-    return res.data;
-  },
-
   createAnnouncement: async (payload) => {
     const res = await api.post('/admin/announcements', payload);
     return res.data;
