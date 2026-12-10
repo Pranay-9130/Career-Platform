@@ -165,3 +165,30 @@ async def test_non_ascii_file_names_do_not_break_the_response(client, db_session
     disposition = resp.headers["content-disposition"]
     assert "filename*=UTF-8''SQL%20%E0%A4%97" in disposition
     disposition.encode("latin-1")
+
+
+@pytest.mark.asyncio
+async def test_download_count_is_incremented_in_sql(client, db_session):
+    """A stale in-memory count must not overwrite downloads counted elsewhere."""
+    from sqlalchemy import update
+
+    data = await _catalog(db_session)
+    material_id = data["joins"].id
+    # Another worker already counted 5 downloads; this session still holds 0.
+    await db_session.execute(
+        update(PreparationMaterial)
+        .where(PreparationMaterial.id == material_id)
+        .values(download_count=5)
+        .execution_options(synchronize_session=False)
+    )
+    await db_session.commit()
+
+    resp = await client.get(f"/api/placement-preparation/materials/{material_id}/download")
+    assert resp.status_code == 200
+
+    count = (
+        await db_session.execute(
+            select(PreparationMaterial.download_count).where(PreparationMaterial.id == material_id)
+        )
+    ).scalar_one()
+    assert count == 6
