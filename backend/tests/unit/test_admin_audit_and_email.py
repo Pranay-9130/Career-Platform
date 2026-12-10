@@ -304,3 +304,51 @@ async def test_account_purge_removes_opt_out(db_session):
     await anonymize_user(db_session, student)
     await db_session.commit()
     assert (await db_session.execute(select(EmailOptOut))).scalars().all() == []
+
+
+# ---------------------------------------------------------------- duplicate sends
+
+@pytest.mark.asyncio
+async def test_same_email_to_same_students_is_not_sent_twice(client, db_session):
+    admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
+    await make_user(db_session, "a@example.com", grad_year=2026)
+    await make_user(db_session, "b@example.com", grad_year=2027)
+    act_as(admin)
+    email = {"subject": "Drive on Friday", "body": "Apply by Thursday.", "audience": {}}
+
+    assert (await client.post("/api/admin/emails", json=email)).status_code == 202
+    again = await client.post("/api/admin/emails", json={**email, "subject": " Drive on Friday "})
+    assert again.status_code == 409
+    assert "already" in again.json()["detail"]
+
+    # Different text or a different audience is a new email.
+    assert (await client.post("/api/admin/emails", json={**email, "body": "Apply by Wednesday."})).status_code == 202
+    other_batch = {**email, "audience": {"graduation_year": 2027}}
+    assert (await client.post("/api/admin/emails", json=other_batch)).status_code == 202
+
+    rows = (await db_session.execute(select(AdminEmailCampaign))).scalars().all()
+    assert len(rows) == 3
+    assert len(client.scheduled) == 3
+
+
+@pytest.mark.asyncio
+async def test_resend_is_allowed_after_the_window_but_not_while_sending(client, db_session):
+    import uuid
+    from datetime import datetime, timedelta, timezone
+
+    admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
+    await make_user(db_session, "a@example.com")
+    act_as(admin)
+    email = {"subject": "Reminder", "body": "Fill the form.", "audience": {}}
+    first = (await client.post("/api/admin/emails", json=email)).json()
+
+    campaign = await db_session.get(AdminEmailCampaign, uuid.UUID(first["id"]))
+    campaign.created_at = datetime.now(timezone.utc) - bulk_email.DUPLICATE_WINDOW - timedelta(minutes=1)
+    campaign.status = "sending"
+    await db_session.commit()
+    # Still going out, so a copy would reach the same students twice.
+    assert (await client.post("/api/admin/emails", json=email)).status_code == 409
+
+    campaign.status = "sent"
+    await db_session.commit()
+    assert (await client.post("/api/admin/emails", json=email)).status_code == 202

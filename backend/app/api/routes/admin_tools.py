@@ -144,6 +144,15 @@ async def create_email_campaign(
     if not payload.subject.strip() or not payload.body.strip():
         raise HTTPException(status_code=422, detail="Subject and message cannot be blank.")
     audience = payload.audience.model_dump(exclude_none=True)
+    duplicate = await bulk_email.find_duplicate(db, payload.subject, payload.body, audience)
+    if duplicate is not None:
+        detail = (
+            "This email is already on its way to these students."
+            if duplicate.status in ("queued", "sending")
+            else "This email was already sent to these students in the last "
+            f"{int(bulk_email.DUPLICATE_WINDOW.total_seconds() // 60)} minutes."
+        )
+        raise HTTPException(status_code=409, detail=detail)
     campaign = await bulk_email.create_campaign(db, admin, payload.subject, payload.body, audience)
     if campaign.total == 0:
         await db.rollback()

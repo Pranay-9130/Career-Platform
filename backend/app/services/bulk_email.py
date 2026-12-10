@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import logging
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from sqlalchemy import select
@@ -22,6 +23,8 @@ MAX_BODY_CHARS = 5000
 BATCH_SIZE = 20
 BATCH_PAUSE_SECONDS = 2.0
 DELETED_EMAIL_SUFFIX = "@deleted.example.com"
+# The same email to the same students is refused for this long, and while a copy is still going out.
+DUPLICATE_WINDOW = timedelta(minutes=30)
 
 
 def recipients_query(audience: Optional[dict[str, Any]] = None):
@@ -78,6 +81,25 @@ def render_email(subject: str, body: str, user_id: uuid.UUID) -> str:
         f"To stop these emails, open {_unsubscribe_url(user_id)} or turn them off in your profile."
     )
     return EmailService._plain_notice(subject, paragraphs)
+
+
+async def find_duplicate(
+    db: AsyncSession, subject: str, body: str, audience: Optional[dict[str, Any]]
+) -> Optional[AdminEmailCampaign]:
+    """An earlier campaign with the same text and audience that is still sending or was created recently."""
+    since = datetime.now(timezone.utc) - DUPLICATE_WINDOW
+    candidates = (await db.execute(
+        select(AdminEmailCampaign).where(AdminEmailCampaign.subject == subject.strip())
+    )).scalars().all()
+    for campaign in candidates:
+        created = campaign.created_at
+        if created is not None and created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        recent = created is not None and created >= since
+        if (campaign.status in ("queued", "sending") or recent) \
+                and campaign.body == body.strip() and (campaign.audience or {}) == (audience or {}):
+            return campaign
+    return None
 
 
 async def create_campaign(
