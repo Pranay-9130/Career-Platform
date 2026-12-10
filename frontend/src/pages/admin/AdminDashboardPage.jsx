@@ -1141,6 +1141,7 @@ export default function AdminDashboardPage() {
               <div className="relative min-w-[200px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  aria-label="Search submissions"
                   type="text"
                   placeholder="Search submissions..."
                   value={projectSearchQuery}
@@ -1279,6 +1280,7 @@ export default function AdminDashboardPage() {
             <div className="relative w-full sm:w-72">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
+                aria-label="Search jobs"
                 type="text"
                 placeholder="Search jobs by title or company..."
                 value={jobSearchInput}
@@ -1477,6 +1479,7 @@ export default function AdminDashboardPage() {
             <div className="relative w-full sm:w-72">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
+                aria-label="Search students"
                 type="text"
                 placeholder="Search by student name, email, university..."
                 value={studentSearchInput}
@@ -1708,6 +1711,7 @@ export default function AdminDashboardPage() {
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
+                aria-label="Search templates"
                 type="text"
                 value={templateSearchQuery}
                 onChange={(e) => setTemplateSearchQuery(e.target.value)}
@@ -2020,7 +2024,7 @@ export default function AdminDashboardPage() {
             {/* Reviewer Comments & Feedback (REQUIRED FOR REJECTION) */}
             <div className="space-y-2 pt-3 border-t border-slate-200">
               <div className="flex items-center justify-between">
-                <label className="block font-bold text-slate-900 text-sm">
+                <label htmlFor="admin-review-feedback" className="block font-bold text-slate-900 text-sm">
                   Reviewer Feedback / Rejection Comments
                 </label>
                 <span className="text-[11px] text-amber-700 font-medium">
@@ -2028,6 +2032,7 @@ export default function AdminDashboardPage() {
                 </span>
               </div>
               <textarea
+                id="admin-review-feedback"
                 rows={4}
                 value={reviewerNotes}
                 onChange={(e) => setReviewerNotes(e.target.value)}
@@ -2098,8 +2103,9 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Job Title *</label>
+                <label htmlFor="admin-job-title" className="block font-semibold text-slate-700 mb-1">Job Title *</label>
                 <input
+                  id="admin-job-title"
                   type="text"
                   required
                   value={jobFormData.title}
@@ -2110,8 +2116,9 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Company Name *</label>
+                <label htmlFor="admin-company-name" className="block font-semibold text-slate-700 mb-1">Company Name *</label>
                 <input
+                  id="admin-company-name"
                   type="text"
                   required
                   value={jobFormData.company_name}
@@ -2124,8 +2131,9 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Domain</label>
+                <label htmlFor="admin-domain" className="block font-semibold text-slate-700 mb-1">Domain</label>
                 <input
+                  id="admin-domain"
                   type="text"
                   value={jobFormData.domain}
                   onChange={(e) => setJobFormData({ ...jobFormData, domain: e.target.value })}
@@ -2135,8 +2143,9 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Job Type</label>
+                <label htmlFor="admin-job-type" className="block font-semibold text-slate-700 mb-1">Job Type</label>
                 <select
+                  id="admin-job-type"
                   value={jobFormData.job_type}
                   onChange={(e) => setJobFormData({ ...jobFormData, job_type: e.target.value })}
                   className="w-full text-xs p-2.5 border border-slate-200 rounded-lg bg-white"
@@ -2149,8 +2158,9 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Work Mode</label>
+                <label htmlFor="admin-work-mode" className="block font-semibold text-slate-700 mb-1">Work Mode</label>
                 <select
+                  id="admin-work-mode"
                   value={jobFormData.work_mode}
                   onChange={(e) => setJobFormData({ ...jobFormData, work_mode: e.target.value })}
                   className="w-full text-xs p-2.5 border border-slate-200 rounded-lg bg-white"
@@ -2164,8 +2174,9 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Location</label>
+                <label htmlFor="admin-location" className="block font-semibold text-slate-700 mb-1">Location</label>
                 <input
+                  id="admin-location"
                   type="text"
                   value={jobFormData.location}
                   onChange={(e) => setJobFormData({ ...jobFormData, location: e.target.value })}
@@ -2200,6 +2211,7 @@ export default function AdminDashboardPage() {
                         ₹
                       </span>
                       <input
+                        aria-label="Stipend or salary"
                         type="text"
                         value={jobFormData.stipend_or_salary}
                         onChange={(e) => setJobFormData({ ...jobFormData, stipend_or_salary: e.target.value })}
@@ -2227,8 +2239,9 @@ export default function AdminDashboardPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Skills Required (Comma separated)</label>
+              <label htmlFor="admin-job-skills" className="block font-semibold text-slate-700 mb-1">Skills Required (Comma separated)</label>
               <input
+                id="admin-job-skills"
                 type="text"
                 value={jobFormData.skills_required}
                 onChange={(e) => setJobFormData({ ...jobFormData, skills_required: e.target.value })}
@@ -2238,8 +2251,9 @@ export default function AdminDashboardPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Job Description *</label>
+              <label htmlFor="admin-job-description" className="block font-semibold text-slate-700 mb-1">Job Description *</label>
               <textarea
+                id="admin-job-description"
                 rows={4}
                 required
                 value={jobFormData.description}
@@ -2251,8 +2265,9 @@ export default function AdminDashboardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Responsibilities (One per line)</label>
+                <label htmlFor="admin-job-responsibilities" className="block font-semibold text-slate-700 mb-1">Responsibilities (One per line)</label>
                 <textarea
+                  id="admin-job-responsibilities"
                   rows={4}
                   value={jobFormData.responsibilities}
                   onChange={(e) => setJobFormData({ ...jobFormData, responsibilities: e.target.value })}
@@ -2262,8 +2277,9 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Requirements (One per line)</label>
+                <label htmlFor="admin-job-requirements" className="block font-semibold text-slate-700 mb-1">Requirements (One per line)</label>
                 <textarea
+                  id="admin-job-requirements"
                   rows={4}
                   value={jobFormData.requirements}
                   onChange={(e) => setJobFormData({ ...jobFormData, requirements: e.target.value })}
@@ -2504,10 +2520,11 @@ export default function AdminDashboardPage() {
                   <div className="mt-2.5 p-3 rounded-xl bg-slate-100/70 border border-slate-200 space-y-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        <label htmlFor="admin-min-experience" className="block text-[11px] font-medium text-slate-700 mb-1">
                           Minimum Experience (Years) <span className="text-red-500">*</span>
                         </label>
                         <input
+                          id="admin-min-experience"
                           type="number"
                           min="0"
                           step="1"
@@ -2520,7 +2537,7 @@ export default function AdminDashboardPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                        <label htmlFor="admin-max-experience" className="block text-[11px] font-medium text-slate-700 mb-1">
                           Maximum Experience (Years){' '}
                           <span className="text-slate-500 font-normal">
                             (Leave blank for{' '}
@@ -2531,6 +2548,7 @@ export default function AdminDashboardPage() {
                           </span>
                         </label>
                         <input
+                          id="admin-max-experience"
                           type="number"
                           min="0"
                           step="1"
@@ -2623,10 +2641,11 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="admin-application-method" className="block font-semibold text-slate-700 mb-1">
                   Application Method
                 </label>
                 <select
+                  id="admin-application-method"
                   value={jobFormData.application_method}
                   onChange={(e) =>
                     setJobFormData({
@@ -2660,10 +2679,11 @@ export default function AdminDashboardPage() {
               {jobFormData.application_method === 'GOOGLE_FORM' && (
                 <div className="space-y-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="admin-google-form-url" className="block font-semibold text-slate-700 mb-1">
                       Google Form URL *
                     </label>
                     <input
+                      id="admin-google-form-url"
                       type="url"
                       required
                       value={jobFormData.application_url}
@@ -2688,10 +2708,11 @@ export default function AdminDashboardPage() {
               {jobFormData.application_method === 'EMAIL' && (
                 <div className="space-y-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="admin-recruiter-email" className="block font-semibold text-slate-700 mb-1">
                       Recruiter Email *
                     </label>
                     <input
+                      id="admin-recruiter-email"
                       type="email"
                       required
                       value={jobFormData.recruiter_email}
@@ -2716,10 +2737,11 @@ export default function AdminDashboardPage() {
               {jobFormData.application_method === 'EXTERNAL_URL' && (
                 <div className="space-y-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label htmlFor="admin-application-url" className="block font-semibold text-slate-700 mb-1">
                       Application URL *
                     </label>
                     <input
+                      id="admin-application-url"
                       type="url"
                       required
                       value={jobFormData.application_url}
@@ -2742,10 +2764,11 @@ export default function AdminDashboardPage() {
 
               {/* APPLICATION INSTRUCTIONS */}
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="admin-application-instructions" className="block font-semibold text-slate-700 mb-1">
                   Application Instructions <span className="font-normal text-slate-500">(Optional)</span>
                 </label>
                 <textarea
+                  id="admin-application-instructions"
                   rows={2}
                   value={jobFormData.application_instructions}
                   onChange={(e) =>
@@ -2811,6 +2834,7 @@ export default function AdminDashboardPage() {
                 ) : (
                   <div>
                     <input
+                      aria-label="Application start date"
                       type="date"
                       value={jobFormData.application_start_date}
                       onChange={(e) =>
@@ -2860,6 +2884,7 @@ export default function AdminDashboardPage() {
                 ) : (
                   <div>
                     <input
+                      aria-label="Application deadline"
                       type="date"
                       value={jobFormData.deadline}
                       onChange={(e) => setJobFormData({ ...jobFormData, deadline: e.target.value })}
@@ -2973,7 +2998,7 @@ export default function AdminDashboardPage() {
                 {/* 1. Resume Template File (Direct Upload) - FIRST SECTION */}
                 <div className="bg-blue-50/80 p-4 rounded-2xl border-2 border-dashed border-brand-primary/40 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <label className="block font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                    <label htmlFor="admin-template-file" className="block font-bold text-slate-900 text-sm flex items-center gap-1.5">
                       <Upload className="w-4 h-4 text-brand-primary" />
                       <span>1. Resume Template File (Upload to Publish)</span>
                     </label>
@@ -3053,6 +3078,7 @@ export default function AdminDashboardPage() {
                       Or paste an external file download URL (optional):
                     </span>
                     <input
+                      id="admin-template-file"
                       type="url"
                       value={templateFormData.download_url}
                       onChange={(e) =>
@@ -3071,12 +3097,13 @@ export default function AdminDashboardPage() {
                 {/* 2. Template Title */}
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="block font-bold text-slate-800">
+                    <label htmlFor="admin-template-title" className="block font-bold text-slate-800">
                       2. Template Title <span className="text-slate-500 font-normal">(Auto-filled from file name)</span>
                     </label>
                     <span className="text-[10px] text-slate-500">Card headline</span>
                   </div>
                   <input
+                    id="admin-template-title"
                     type="text"
                     value={templateFormData.name}
                     onChange={(e) => setTemplateFormData({ ...templateFormData, name: e.target.value })}
@@ -3088,12 +3115,13 @@ export default function AdminDashboardPage() {
                 {/* 3. Category Badge Tag */}
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="block font-bold text-slate-800">
+                    <label htmlFor="admin-template-badge" className="block font-bold text-slate-800">
                       3. Category Badge <span className="text-slate-500 font-normal">(Auto-selected)</span>
                     </label>
                     <span className="text-[10px] text-slate-500">Pill tag under title</span>
                   </div>
                   <input
+                    id="admin-template-badge"
                     type="text"
                     value={templateFormData.badge}
                     onChange={(e) => setTemplateFormData({ ...templateFormData, badge: e.target.value })}
@@ -3120,12 +3148,13 @@ export default function AdminDashboardPage() {
                 {/* 4. Short Description */}
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="block font-bold text-slate-800">
+                    <label htmlFor="admin-template-description" className="block font-bold text-slate-800">
                       4. Short Description <span className="text-slate-500 font-normal">(Auto-generated or custom)</span>
                     </label>
                     <span className="text-[10px] text-slate-500">Card description</span>
                   </div>
                   <textarea
+                    id="admin-template-description"
                     rows={2}
                     value={templateFormData.description}
                     onChange={(e) => setTemplateFormData({ ...templateFormData, description: e.target.value })}
@@ -3145,7 +3174,7 @@ export default function AdminDashboardPage() {
 
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <label className="cursor-pointer px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition inline-flex items-center gap-1.5 border border-slate-200">
+                      <label htmlFor="admin-template-screenshot" className="cursor-pointer px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition inline-flex items-center gap-1.5 border border-slate-200">
                         <Palette className="w-3.5 h-3.5 text-brand-primary" />
                         <span>Upload Screenshot Image</span>
                         <input
@@ -3159,6 +3188,7 @@ export default function AdminDashboardPage() {
                     </div>
 
                     <input
+                      id="admin-template-screenshot"
                       type="url"
                       value={templateFormData.preview_image_url}
                       onChange={(e) => setTemplateFormData({ ...templateFormData, preview_image_url: e.target.value })}
@@ -3190,10 +3220,11 @@ export default function AdminDashboardPage() {
 
                 {/* 6. Template Machine Key */}
                 <div>
-                  <label className="block font-bold text-slate-800">
+                  <label htmlFor="admin-template-slug" className="block font-bold text-slate-800">
                     6. Machine Key / Slug ID (Optional)
                   </label>
                   <input
+                    id="admin-template-slug"
                     type="text"
                     value={templateFormData.id}
                     onChange={(e) => setTemplateFormData({ ...templateFormData, id: e.target.value })}
