@@ -86,6 +86,27 @@ async def test_students_cannot_manage_announcements(client):
 
 
 @pytest.mark.asyncio
+async def test_drafts_stay_hidden_until_published(client):
+    draft = await create(client, title="Mock interviews", status="DRAFT")
+    assert draft["published_at"] is None
+
+    act_as(student)
+    active = (await client.get("/api/announcements/active")).json()
+    assert active["announcements"] == []
+    track = await client.post(f"/api/announcements/{draft['id']}/track", json={"status": "SEEN"})
+    assert track.status_code == 404
+
+    act_as(admin)
+    published = await client.put(f"/api/admin/announcements/{draft['id']}", json={"status": "PUBLISHED"})
+    assert published.json()["published_at"] is not None
+
+    act_as(student)
+    active = (await client.get("/api/announcements/active")).json()
+    assert [a["title"] for a in active["announcements"]] == ["Mock interviews"]
+    assert len(active["pending_popup_announcements"]) == 1
+
+
+@pytest.mark.asyncio
 async def test_tracking_updates_counts_per_student(client):
     ann = await create(client)
 

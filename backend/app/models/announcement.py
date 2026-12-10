@@ -17,12 +17,8 @@ class FeatureAnnouncement(BaseUUIDModel, TimestampMixin):
     link_url = Column(String(255), nullable=True)      # e.g. /career-discovery
     link_label = Column(String(100), nullable=False, default="Explore Feature")
     status = Column(String(50), nullable=False, default="PUBLISHED")  # 'DRAFT' | 'PUBLISHED'
-    published_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        nullable=True,
-        index=True,
-    )
+    # Set by the service when an announcement is published; drafts keep None.
+    published_at = Column(DateTime(timezone=True), nullable=True, index=True)
 
     # Relationships
     tracking_records = relationship(
