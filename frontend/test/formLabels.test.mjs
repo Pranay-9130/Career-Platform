@@ -20,6 +20,7 @@ const LABELED_FILES = [
   'src/pages/student/PlacementPrepLandingPage.jsx',
   'src/pages/student/PlacementPrepRolePage.jsx',
   'src/pages/student/SavedWorkspacePage.jsx',
+  'src/pages/student/SkillIntelligencePage.jsx',
 ];
 
 for (const file of LABELED_FILES) {
