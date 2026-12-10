@@ -129,8 +129,8 @@ database migrations, persistent ZIP storage, and revocable authentication sessio
 
 ### 1. Clone the repository
 ```bash
-git clone <repo-url>
-cd HIRING
+git clone https://github.com/Pranay-9130/Career-Platform.git
+cd Career-Platform
 ```
 
 ### 2. Configure Environment Variables
@@ -220,7 +220,7 @@ Reference `.env.example` for the complete list of configuration parameters:
 
 ## 8. Development Roadmap
 
-Development follows a structured **40-Day Development Plan** documented in detail in [`progress/development-roadmap.md`](file:///c:/Users/PRANAY/Desktop/HIRING/progress/development-roadmap.md). Each development day is executed sequentially with strict acceptance criteria and regression verification.
+Development follows a structured **40-Day Development Plan** documented in detail in [`progress/development-roadmap.md`](progress/development-roadmap.md). Each development day is executed sequentially with strict acceptance criteria and regression verification.
 
 ---
 
