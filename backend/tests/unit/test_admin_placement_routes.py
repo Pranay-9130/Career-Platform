@@ -1,0 +1,203 @@
+"""Admin management of placement preparation roles, topics and PDF materials."""
+import pytest
+import pytest_asyncio
+from httpx import AsyncClient, ASGITransport
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+
+from app.main import app
+from app.api.routes import admin_placement_preparation as admin_routes
+from app.core.database import Base, get_db
+from app.core.security import create_access_token, get_password_hash
+from app.models.placement_preparation import PreparationRole, PreparationTopic, PreparationMaterial
+from app.models.user import User, UserRole
+
+PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+BASE = "/api/admin/placement-preparation"
+
+
+@pytest_asyncio.fixture(scope="function")
+async def db_session():
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
+    async with factory() as session:
+        yield session
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def client(db_session, monkeypatch, tmp_path):
+    async def override_get_db():
+        yield db_session
+
+    monkeypatch.setattr(admin_routes, "get_upload_dir", lambda: tmp_path)
+    app.dependency_overrides[get_db] = override_get_db
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+async def _headers(db, role=UserRole.ADMIN, email="admin.qa@example.com"):
+    user = User(
+        email=email,
+        hashed_password=get_password_hash("StrongPass123!"),
+        full_name="Placement Admin",
+        role=role,
+        is_active=True,
+        is_verified=True,
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role.value})
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def _role(client, headers, **overrides):
+    body = {"name": "Data Analyst", "description": "SQL and dashboards", **overrides}
+    resp = await client.post(f"{BASE}/roles", json=body, headers=headers)
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def _upload(client, headers, role_id, topic_id=None, title="SQL Guide", published=True):
+    data = {"role_id": role_id, "title": title, "is_published": str(published).lower()}
+    if topic_id:
+        data["topic_id"] = topic_id
+    return await client.post(
+        f"{BASE}/materials/upload",
+        data=data,
+        files={"file": ("sql-guide.pdf", PDF, "application/pdf")},
+        headers=headers,
+    )
+
+
+@pytest.mark.asyncio
+async def test_students_cannot_use_admin_routes(client, db_session):
+    headers = await _headers(db_session, role=UserRole.STUDENT, email="student.qa@example.com")
+    assert (await client.get(f"{BASE}/roles", headers=headers)).status_code == 403
+    assert (await client.post(f"{BASE}/roles", json={"name": "X"}, headers=headers)).status_code == 403
+    assert (await client.get(f"{BASE}/roles")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_create_update_and_list_roles_including_inactive(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    assert role["slug"] == "data-analyst"
+
+    duplicate = await client.post(f"{BASE}/roles", json={"name": "Data Analyst"}, headers=headers)
+    assert duplicate.status_code == 400
+
+    updated = await client.put(
+        f"{BASE}/roles/{role['id']}",
+        json={"name": "Data Analyst Intern", "slug": "Data Analyst Intern", "is_active": False},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["slug"] == "data-analyst-intern"
+    assert updated.json()["is_active"] is False
+
+    listed = await client.get(f"{BASE}/roles", headers=headers)
+    assert "data-analyst-intern" in {r["slug"] for r in listed.json()}
+
+    other = await _role(client, headers, name="Backend Developer")
+    clash = await client.put(f"{BASE}/roles/{other['id']}", json={"slug": "data-analyst-intern"}, headers=headers)
+    assert clash.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_topic_crud(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    created = await client.post(f"{BASE}/roles/{role['id']}/topics", json={"name": "Window Functions"}, headers=headers)
+    assert created.status_code == 201
+    topic = created.json()
+    assert topic["slug"] == "window-functions"
+
+    renamed = await client.put(f"{BASE}/topics/{topic['id']}", json={"name": "Windows", "slug": "Windows"}, headers=headers)
+    assert renamed.json()["slug"] == "windows"
+
+    deleted = await client.delete(f"{BASE}/topics/{topic['id']}", headers=headers)
+    assert deleted.status_code == 200
+    assert (await client.delete(f"{BASE}/topics/{topic['id']}", headers=headers)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_upload_list_update_and_delete_material(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    topic = (await client.post(f"{BASE}/roles/{role['id']}/topics", json={"name": "SQL"}, headers=headers)).json()
+
+    uploaded = await _upload(client, headers, role["id"], topic["id"], published=False)
+    assert uploaded.status_code == 201, uploaded.text
+    material = uploaded.json()
+    assert material["file_name"] == "sql-guide.pdf"
+    assert material["is_published"] is False
+
+    drafts = await client.get(f"{BASE}/materials", params={"is_published": "false"}, headers=headers)
+    assert [m["id"] for m in drafts.json()] == [material["id"]]
+    by_search = await client.get(f"{BASE}/materials", params={"search": "sql guide"}, headers=headers)
+    assert len(by_search.json()) == 1
+
+    published = await client.put(
+        f"{BASE}/materials/{material['id']}", json={"is_published": True, "title": " SQL Guide v2 "}, headers=headers
+    )
+    assert published.status_code == 200
+    assert published.json()["title"] == "SQL Guide v2"
+    assert published.json()["is_published"] is True
+
+    removed = await client.delete(f"{BASE}/materials/{material['id']}", headers=headers)
+    assert removed.status_code == 200
+    assert (await db_session.execute(select(PreparationMaterial))).scalars().all() == []
+
+
+@pytest.mark.asyncio
+async def test_upload_rejects_non_pdf_and_unknown_role(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    not_pdf = await client.post(
+        f"{BASE}/materials/upload",
+        data={"role_id": role["id"], "title": "Fake"},
+        files={"file": ("fake.pdf", b"MZ not a pdf", "application/pdf")},
+        headers=headers,
+    )
+    assert not_pdf.status_code == 400
+
+    unknown = await _upload(client, headers, "00000000-0000-0000-0000-000000000000")
+    assert unknown.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_replace_swaps_the_pdf(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    material = (await _upload(client, headers, role["id"])).json()
+    new_pdf = PDF.replace(b"1.4", b"1.7")
+    replaced = await client.post(
+        f"{BASE}/materials/{material['id']}/replace",
+        files={"file": ("sql-guide-v2.pdf", new_pdf, "application/pdf")},
+        headers=headers,
+    )
+    assert replaced.status_code == 200, replaced.text
+    stored = (
+        await db_session.execute(select(PreparationMaterial).where(PreparationMaterial.title == "SQL Guide"))
+    ).scalar_one()
+    await db_session.refresh(stored)
+    assert stored.file_content == new_pdf
+
+
+@pytest.mark.asyncio
+async def test_deleting_a_role_removes_its_topics_and_materials(client, db_session):
+    headers = await _headers(db_session)
+    role = await _role(client, headers)
+    topic = (await client.post(f"{BASE}/roles/{role['id']}/topics", json={"name": "SQL"}, headers=headers)).json()
+    await _upload(client, headers, role["id"], topic["id"])
+
+    resp = await client.delete(f"{BASE}/roles/{role['id']}", headers=headers)
+    assert resp.status_code == 200
+    assert (await db_session.execute(select(PreparationRole))).scalars().all() == []
+    assert (await db_session.execute(select(PreparationTopic))).scalars().all() == []
+    assert (await db_session.execute(select(PreparationMaterial))).scalars().all() == []
