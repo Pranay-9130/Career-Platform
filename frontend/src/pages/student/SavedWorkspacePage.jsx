@@ -159,6 +159,7 @@ export default function SavedWorkspacePage() {
         <div className="relative w-full min-w-0 md:w-auto md:min-w-[260px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
+            aria-label={`Search saved ${activeTab}`}
             type="text"
             placeholder={`Search saved ${activeTab}...`}
             value={searchQuery}

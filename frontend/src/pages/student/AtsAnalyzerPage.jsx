@@ -761,6 +761,7 @@ export default function AtsAnalyzerPage() {
                     </button>
                   </div>
                   <select
+                    aria-label="Saved resume"
                     value={selectedResumeId}
                     onChange={(e) => setSelectedResumeId(e.target.value)}
                     className="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl p-3 focus:outline-none focus:ring-1 focus:ring-brand-primary"
@@ -798,6 +799,7 @@ export default function AtsAnalyzerPage() {
                   </div>
 
                   <textarea
+                    aria-label="Resume text"
                     rows={analysisMode === 'health_check' ? 10 : 8}
                     value={pastedResumeText}
                     onChange={(e) => setPastedResumeText(e.target.value)}
@@ -840,6 +842,7 @@ export default function AtsAnalyzerPage() {
                   </p>
 
                   <textarea
+                    aria-label="Job description"
                     rows={8}
                     value={pastedJobDescription}
                     onChange={(e) => setPastedJobDescription(e.target.value)}

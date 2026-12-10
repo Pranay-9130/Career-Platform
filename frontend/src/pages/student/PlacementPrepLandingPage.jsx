@@ -128,6 +128,7 @@ export default function PlacementPrepLandingPage() {
           <div className="mt-8 relative max-w-xl">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
+              aria-label="Search roles or topics"
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

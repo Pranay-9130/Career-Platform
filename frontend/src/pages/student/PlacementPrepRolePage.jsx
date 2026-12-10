@@ -274,6 +274,7 @@ export default function PlacementPrepRolePage() {
               <div className="relative min-w-[280px]">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
+                  aria-label="Filter documents in this track"
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}

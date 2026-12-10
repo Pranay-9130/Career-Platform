@@ -245,6 +245,7 @@ export default function MyProjectsPage() {
         <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400 pointer-events-none" />
           <input
+            aria-label="Search my projects"
             type="text"
             placeholder="Search my projects..."
             value={searchQuery}

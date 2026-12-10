@@ -13,6 +13,11 @@ const LABELED_FILES = [
   'src/components/discovery/ProjectFilterSidebar.jsx',
   'src/pages/public/JobsPage.jsx',
   'src/pages/public/ProjectsPage.jsx',
+  'src/pages/student/AtsAnalyzerPage.jsx',
+  'src/pages/student/MyProjectsPage.jsx',
+  'src/pages/student/PlacementPrepLandingPage.jsx',
+  'src/pages/student/PlacementPrepRolePage.jsx',
+  'src/pages/student/SavedWorkspacePage.jsx',
 ];
 
 for (const file of LABELED_FILES) {
