@@ -16,6 +16,35 @@ from app.api.dependencies.auth import get_current_active_user
 router = APIRouter(prefix="/notifications", tags=["In-App Notifications"])
 
 
+async def _get_notification_for(
+    db: AsyncSession, identifier: str, user: User, action: str
+) -> Notification:
+    """Load a notification the user owns (admins may touch any), else 404/403."""
+    try:
+        notif_uuid = uuid.UUID(identifier)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Invalid notification identifier: '{identifier}'",
+        )
+
+    notif = (
+        await db.execute(select(Notification).where(Notification.id == notif_uuid))
+    ).scalar_one_or_none()
+    if not notif:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Notification '{identifier}' not found.",
+        )
+
+    if notif.user_id != user.id and user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"You do not have permission to {action} this notification.",
+        )
+    return notif
+
+
 @router.get("/unread-count", response_model=UnreadCountResponse)
 async def get_unread_count(
     db: AsyncSession = Depends(get_db),
@@ -84,27 +113,7 @@ async def mark_notification_as_read(
     """
     Mark a single notification as read.
     """
-    try:
-        notif_uuid = uuid.UUID(identifier)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Invalid notification identifier: '{identifier}'",
-        )
-
-    stmt = select(Notification).where(Notification.id == notif_uuid)
-    notif = (await db.execute(stmt)).scalar_one_or_none()
-    if not notif:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Notification '{identifier}' not found.",
-        )
-
-    if notif.user_id != current_user.id and current_user.role != UserRole.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to modify this notification.",
-        )
+    notif = await _get_notification_for(db, identifier, current_user, "modify")
 
     notif.is_read = True
     await db.commit()
@@ -121,27 +130,7 @@ async def delete_notification(
     """
     Dismiss or delete a notification.
     """
-    try:
-        notif_uuid = uuid.UUID(identifier)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Invalid notification identifier: '{identifier}'",
-        )
-
-    stmt = select(Notification).where(Notification.id == notif_uuid)
-    notif = (await db.execute(stmt)).scalar_one_or_none()
-    if not notif:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Notification '{identifier}' not found.",
-        )
-
-    if notif.user_id != current_user.id and current_user.role != UserRole.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to delete this notification.",
-        )
+    notif = await _get_notification_for(db, identifier, current_user, "delete")
 
     await db.delete(notif)
     await db.commit()
