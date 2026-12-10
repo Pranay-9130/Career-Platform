@@ -60,6 +60,32 @@ export function getBreadcrumbListSchema(crumbs = []) {
   };
 }
 
+// Jobs on AspirePath show pay in rupees, e.g. "₹45,000/mo" or
+// "₹12,00,000 - ₹15,00,000/yr" or "8-12 LPA". Return a schema.org amount, or
+// null when the text has no number we can trust.
+export function parseSalary(text) {
+  if (!text || typeof text !== "string") return null;
+  const lower = text.toLowerCase();
+  const isLpa = /\blpa\b|\blakhs?\b/.test(lower);
+  const numbers = (text.match(/\d[\d,]*(?:\.\d+)?/g) || [])
+    .map((n) => Number(n.replace(/,/g, "")))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .map((n) => (isLpa ? n * 100000 : n));
+  if (numbers.length === 0) return null;
+
+  let unitText = "YEAR";
+  if (/\/\s*mo|month/.test(lower)) unitText = "MONTH";
+  else if (/\/\s*h(ou)?r|hour/.test(lower)) unitText = "HOUR";
+
+  const currency = /\$|usd/.test(lower) && !/₹|inr|rs\.?\s/.test(lower) ? "USD" : "INR";
+  const [first, second] = numbers;
+  const value =
+    second !== undefined
+      ? { "@type": "QuantitativeValue", minValue: Math.min(first, second), maxValue: Math.max(first, second), unitText }
+      : { "@type": "QuantitativeValue", value: first, unitText };
+  return { "@type": "MonetaryAmount", currency, value };
+}
+
 export function getJobPostingSchema(job) {
   if (!job) return null;
 
@@ -86,35 +112,17 @@ export function getJobPostingSchema(job) {
       "sameAs": job.company_website || undefined,
       "logo": job.company_logo_url || undefined
     },
-    "jobLocation": {
-      "@type": "Place",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": job.location || "San Francisco",
-        "addressRegion": "CA",
-        "addressCountry": "US"
-      }
-    },
-    ...(isRemote
+    "jobLocation": job.location
       ? {
-          "jobLocationType": "TELECOMMUTE",
-          "applicantLocationRequirements": {
-            "@type": "Country",
-            "name": "United States"
-          }
-        }
-      : {}),
-    "baseSalary": job.stipend_or_salary
-      ? {
-          "@type": "MonetaryAmount",
-          "currency": "USD",
-          "value": {
-            "@type": "QuantitativeValue",
-            "unitText": "YEAR",
-            "value": job.stipend_or_salary
+          "@type": "Place",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": job.location
           }
         }
       : undefined,
+    ...(isRemote ? { "jobLocationType": "TELECOMMUTE" } : {}),
+    "baseSalary": parseSalary(job.stipend_or_salary) || undefined,
     "skills": Array.isArray(job.skills_required) ? job.skills_required.join(", ") : job.skills_required,
     "directApply": Boolean(job.apply_url)
   };

@@ -7,6 +7,7 @@ import {
   getJobPostingSchema,
   getProjectCreativeWorkSchema,
   getSoftwareApplicationSchema,
+  parseSalary,
 } from '../src/utils/seoSchemas.js';
 
 const job = {
@@ -71,4 +72,46 @@ test('web application schema is free', () => {
   const schema = getSoftwareApplicationSchema('ATS Analyzer', 'Check a resume', '/features/ats-analyzer');
   assert.equal(schema.url, 'https://aspirepath.vercel.app/features/ats-analyzer');
   assert.equal(schema.offers.price, '0');
+});
+
+test('job location is the real city with no invented US address', () => {
+  const schema = getJobPostingSchema(job);
+  assert.deepEqual(schema.jobLocation.address, { '@type': 'PostalAddress', addressLocality: 'Bengaluru' });
+  const remote = getJobPostingSchema({ ...job, location: '', work_mode: 'Remote' });
+  assert.equal(remote.jobLocation, undefined);
+  assert.equal(remote.jobLocationType, 'TELECOMMUTE');
+  assert.equal(remote.applicantLocationRequirements, undefined);
+  assert.doesNotMatch(JSON.stringify(schema), /San Francisco|United States|"CA"/);
+});
+
+test('rupee stipends become monthly INR amounts', () => {
+  assert.deepEqual(parseSalary('₹45,000/mo'), {
+    '@type': 'MonetaryAmount',
+    currency: 'INR',
+    value: { '@type': 'QuantitativeValue', value: 45000, unitText: 'MONTH' },
+  });
+});
+
+test('salary ranges and LPA are read as yearly INR ranges', () => {
+  assert.deepEqual(parseSalary('₹12,00,000 - ₹15,00,000/yr').value, {
+    '@type': 'QuantitativeValue',
+    minValue: 1200000,
+    maxValue: 1500000,
+    unitText: 'YEAR',
+  });
+  assert.deepEqual(parseSalary('8 - 12 LPA').value, {
+    '@type': 'QuantitativeValue',
+    minValue: 800000,
+    maxValue: 1200000,
+    unitText: 'YEAR',
+  });
+  assert.equal(parseSalary('$140,000/yr').currency, 'USD');
+});
+
+test('unpaid or vague pay leaves the salary out', () => {
+  assert.equal(parseSalary(''), null);
+  assert.equal(parseSalary('Unpaid'), null);
+  assert.equal(parseSalary('Competitive'), null);
+  assert.equal(getJobPostingSchema({ ...job, stipend_or_salary: 'Negotiable' }).baseSalary, undefined);
+  assert.equal(getJobPostingSchema({ ...job, stipend_or_salary: '₹30,000/month' }).baseSalary.value.value, 30000);
 });
