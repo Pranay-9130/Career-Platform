@@ -1,4 +1,5 @@
 import api from './api';
+import { DEFAULT_EXCLUDED_TEMPLATE_IDS } from './resumeService';
 
 export const adminService = {
   /**
@@ -101,17 +102,8 @@ export const adminService = {
    */
   async getTemplates() {
     const response = await api.get('/admin/templates');
-    const excluded = new Set([
-      'classic-tech',
-      'modern-minimal',
-      'research-academic',
-      'compact-dense',
-      'template-1',
-      'template-2',
-      'template-3',
-    ]);
     const list = Array.isArray(response.data) ? response.data : [];
-    return list.filter((t) => !excluded.has(t.id));
+    return list.filter((t) => !DEFAULT_EXCLUDED_TEMPLATE_IDS.has(t.id));
   },
 
   /**
