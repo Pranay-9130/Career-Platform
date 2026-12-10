@@ -249,3 +249,28 @@ async def test_material_topic_must_belong_to_its_role(client, db_session):
         headers=headers,
     )
     assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_admin_changes_clear_the_student_roles_cache(client, db_session):
+    """Students should see a new or hidden role at once, not after the 60 second cache."""
+    from app.api.routes import placement_preparation as student_routes
+
+    headers = await _headers(db_session)
+
+    def prime_cache():
+        student_routes._ROLES_CACHE["data"] = ["stale"]
+        student_routes._ROLES_CACHE["expires_at"] = float("inf")
+
+    prime_cache()
+    role = await _role(client, headers)
+    assert student_routes._ROLES_CACHE["data"] is None
+
+    prime_cache()
+    await client.put(f"{BASE}/roles/{role['id']}", json={"is_active": False}, headers=headers)
+    assert student_routes._ROLES_CACHE["data"] is None
+
+    prime_cache()
+    await _upload(client, headers, role["id"])
+    assert student_routes._ROLES_CACHE["data"] is None
+    student_routes.invalidate_placement_roles_cache()

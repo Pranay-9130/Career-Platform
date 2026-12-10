@@ -16,6 +16,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.api.routes.placement_preparation import invalidate_placement_roles_cache
 from app.api.dependencies.auth import require_role, get_current_active_user
 from app.models.user import User, UserRole
 from app.models.placement_preparation import (
@@ -161,6 +162,7 @@ async def admin_create_role(
     )
     db.add(role)
     await db.commit()
+    invalidate_placement_roles_cache()
     await db.refresh(role)
 
     return RoleRead(
@@ -224,6 +226,7 @@ async def admin_update_role(
         role.display_order = payload.display_order
 
     await db.commit()
+    invalidate_placement_roles_cache()
     await db.refresh(role)
 
     count_stmt = select(func.count(PreparationMaterial.id)).where(PreparationMaterial.role_id == role.id)
@@ -288,6 +291,7 @@ async def admin_delete_role(
 
     await db.delete(role)
     await db.commit()
+    invalidate_placement_roles_cache()
     return {"message": f"Preparation role '{role.name}' and all associated materials deleted successfully."}
 
 
@@ -323,6 +327,7 @@ async def admin_create_topic(
     )
     db.add(topic)
     await db.commit()
+    invalidate_placement_roles_cache()
     await db.refresh(topic)
 
     return TopicRead(
@@ -361,6 +366,7 @@ async def admin_update_topic(
         topic.display_order = payload.display_order
 
     await db.commit()
+    invalidate_placement_roles_cache()
     await db.refresh(topic)
 
     m_count = (
@@ -396,6 +402,7 @@ async def admin_delete_topic(
 
     await db.delete(topic)
     await db.commit()
+    invalidate_placement_roles_cache()
     return {"message": f"Topic '{topic.name}' deleted successfully."}
 
 
@@ -530,6 +537,7 @@ async def admin_upload_material(
     )
     db.add(material)
     await db.commit()
+    invalidate_placement_roles_cache()
     await db.refresh(material)
 
     return MaterialRead(
@@ -590,6 +598,7 @@ async def admin_update_material(
         material.is_published = payload.is_published
 
     await db.commit()
+    invalidate_placement_roles_cache()
     await db.refresh(material)
 
     # Re-fetch topic if changed
@@ -677,6 +686,7 @@ async def admin_replace_material_pdf(
     material.page_count = page_count
 
     await db.commit()
+    invalidate_placement_roles_cache()
     await db.refresh(material)
 
     return MaterialRead(
@@ -721,5 +731,6 @@ async def admin_delete_material(
 
     await db.delete(material)
     await db.commit()
+    invalidate_placement_roles_cache()
     return {"message": f"Document '{material.title}' deleted successfully."}
 
