@@ -223,3 +223,29 @@ async def test_names_without_letters_or_digits_are_rejected(client, db_session):
     assert resp.status_code == 400
     blank = await client.post(f"{BASE}/roles", json={"name": "   "}, headers=headers)
     assert blank.status_code in (400, 422)
+
+
+@pytest.mark.asyncio
+async def test_material_topic_must_belong_to_its_role(client, db_session):
+    headers = await _headers(db_session)
+    analyst = await _role(client, headers)
+    backend = await _role(client, headers, name="Backend Developer")
+    analyst_topic = (
+        await client.post(f"{BASE}/roles/{analyst['id']}/topics", json={"name": "SQL"}, headers=headers)
+    ).json()
+
+    wrong_role = await _upload(client, headers, backend["id"], analyst_topic["id"])
+    assert wrong_role.status_code == 400
+
+    material = (await _upload(client, headers, backend["id"])).json()
+    moved = await client.put(
+        f"{BASE}/materials/{material['id']}", json={"topic_id": analyst_topic["id"]}, headers=headers
+    )
+    assert moved.status_code == 400
+
+    missing = await client.put(
+        f"{BASE}/materials/{material['id']}",
+        json={"topic_id": "00000000-0000-0000-0000-000000000000"},
+        headers=headers,
+    )
+    assert missing.status_code == 404

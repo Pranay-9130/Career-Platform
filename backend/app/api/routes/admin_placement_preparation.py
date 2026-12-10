@@ -487,6 +487,8 @@ async def admin_upload_material(
         topic = (await db.execute(select(PreparationTopic).where(PreparationTopic.id == topic_id))).scalars().first()
         if not topic:
             raise HTTPException(status_code=404, detail="Selected topic not found.")
+        if topic.role_id != role_id:
+            raise HTTPException(status_code=400, detail="Selected topic belongs to a different role.")
 
     # Read and validate PDF file
     file_bytes = await file.read(MAX_FILE_SIZE + 1)
@@ -576,6 +578,13 @@ async def admin_update_material(
     if payload.description is not None:
         material.description = payload.description.strip() if payload.description else None
     if payload.topic_id is not None:
+        new_topic = (
+            await db.execute(select(PreparationTopic).where(PreparationTopic.id == payload.topic_id))
+        ).scalars().first()
+        if not new_topic:
+            raise HTTPException(status_code=404, detail="Selected topic not found.")
+        if new_topic.role_id != material.role_id:
+            raise HTTPException(status_code=400, detail="Selected topic belongs to a different role.")
         material.topic_id = payload.topic_id
     if payload.is_published is not None:
         material.is_published = payload.is_published
