@@ -107,9 +107,11 @@
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/applications` | Auth | List all tracked student job applications |
+| `GET` | `/api/applications` | Auth | List your tracked applications. Query: `status_filter`, `search`, `job_id` |
+| `GET` | `/api/applications/stats` | Auth | Counts per status for the tracker header |
+| `GET` | `/api/applications/:id` | Auth (Owner) | Get one tracked application |
 | `POST` | `/api/applications` | Auth | Create a new tracked application record |
-| `PUT` | `/api/applications/:id` | Auth (Owner) | Update status (`Applied`, `Interview`, etc.) and notes |
+| `PUT` | `/api/applications/:id` | Auth (Owner) | Update status (`Applied`, `Interviewing`, etc.) and notes |
 | `DELETE`| `/api/applications/:id` | Auth (Owner) | Remove an application from tracker |
 
 ---
@@ -142,9 +144,11 @@
 
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/notifications` | Auth | Get student notifications list |
-| `PATCH` | `/api/notifications/:id/read`| Auth | Mark single notification as read |
-| `POST` | `/api/notifications/read-all`| Auth | Mark all unread notifications as read |
+| `GET` | `/api/notifications` | Auth | List notifications, newest first. Query: `unread_only`, `limit` (1 to 100, default 30) |
+| `GET` | `/api/notifications/unread-count` | Auth | Number of unread notifications |
+| `PUT` | `/api/notifications/:id/read` | Auth (Owner or Admin) | Mark one notification as read |
+| `PUT` | `/api/notifications/read-all` | Auth | Mark all of your unread notifications as read |
+| `DELETE` | `/api/notifications/:id` | Auth (Owner or Admin) | Dismiss a notification (`204`) |
 
 ---
 
