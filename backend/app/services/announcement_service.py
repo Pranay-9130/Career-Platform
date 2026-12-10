@@ -165,22 +165,22 @@ class AnnouncementService:
         stmt = select(FeatureAnnouncement).order_by(desc(FeatureAnnouncement.created_at))
         announcements = (await db.scalars(stmt)).all()
 
+        # One grouped query for every announcement instead of two per row.
+        counts_stmt = select(
+            UserAnnouncementTracking.announcement_id,
+            UserAnnouncementTracking.status,
+            func.count(UserAnnouncementTracking.id),
+        ).group_by(UserAnnouncementTracking.announcement_id, UserAnnouncementTracking.status)
+        counts: Dict[uuid.UUID, Dict[str, int]] = {}
+        for announcement_id, track_status, total in (await db.execute(counts_stmt)).all():
+            counts.setdefault(announcement_id, {})[track_status] = total
+
         results = []
         for ann in announcements:
-            seen_stmt = select(func.count(UserAnnouncementTracking.id)).where(
-                UserAnnouncementTracking.announcement_id == ann.id,
-                UserAnnouncementTracking.status == "SEEN",
-            )
-            dismissed_stmt = select(func.count(UserAnnouncementTracking.id)).where(
-                UserAnnouncementTracking.announcement_id == ann.id,
-                UserAnnouncementTracking.status.in_(["DISMISSED", "DEFERRED"]),
-            )
-            seen_count = (await db.execute(seen_stmt)).scalar() or 0
-            dismissed_count = (await db.execute(dismissed_stmt)).scalar() or 0
-
+            by_status = counts.get(ann.id, {})
             d = ann.to_dict()
-            d["seen_count"] = seen_count
-            d["dismissed_count"] = dismissed_count
+            d["seen_count"] = by_status.get("SEEN", 0)
+            d["dismissed_count"] = by_status.get("DISMISSED", 0) + by_status.get("DEFERRED", 0)
             results.append(d)
 
         return results
