@@ -1,4 +1,4 @@
-"""Admins see and manage applications students send through AspirePath (jobs that take internal applications)."""
+"""Admins see and manage applications students send through AspirePath, and tell students about new jobs."""
 import csv
 import io
 from datetime import datetime, timezone
@@ -7,17 +7,22 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies.auth import require_role
+from app.api.routes.admin_tools import schedule_campaign
 from app.core.database import get_db
+from app.models.admin_tools import AdminEmailCampaign
 from app.models.job import Job
+from app.models.job_announcement import JobAnnouncement
 from app.models.job_application import JobApplication
 from app.models.notification import Notification
 from app.models.profile import Profile
 from app.models.user import User, UserRole
+from app.services import bulk_email, job_announcements
 from app.services.admin_audit import audit_admin_writes
 
 # "Saved" is a student's own reminder to apply later, so it is never shown as an application.
@@ -25,10 +30,11 @@ ApplicantStatus = Literal["Applied", "Interviewing", "Offer", "Rejected"]
 APPLICANT_STATUSES = ("Applied", "Interviewing", "Offer", "Rejected")
 EXPORT_LIMIT = 5000
 
+require_admin = require_role(UserRole.ADMIN)
 router = APIRouter(
     prefix="/admin",
     tags=["Admin job applicants"],
-    dependencies=[Depends(require_role(UserRole.ADMIN)), Depends(audit_admin_writes, scope="function")],
+    dependencies=[Depends(require_admin), Depends(audit_admin_writes, scope="function")],
 )
 
 
@@ -224,3 +230,148 @@ async def update_applicant(application_id: UUID, payload: ApplicantUpdate, db: A
     user = await db.get(User, application.user_id)
     profile = (await db.execute(select(Profile).where(Profile.user_id == application.user_id))).scalar_one_or_none()
     return _to_applicant(application, user, profile)
+
+
+
+class AnnouncementRequest(BaseModel):
+    in_app: bool = True
+    email: bool = True
+    eligible_only: bool = True
+
+    @model_validator(mode="after")
+    def _needs_a_channel(self):
+        if not (self.in_app or self.email):
+            raise ValueError("Choose in-app, email or both.")
+        return self
+
+
+class AnnouncementEmail(BaseModel):
+    status: str
+    total: int
+    sent: int
+    failed: int
+
+
+class AnnouncementRead(BaseModel):
+    id: UUID
+    in_app: bool
+    in_app_count: int
+    email: Optional[AnnouncementEmail] = None
+    batches: List[int]
+    sent_by: Optional[str] = None
+    created_at: datetime
+
+
+class AnnouncementState(BaseModel):
+    announcement: Optional[AnnouncementRead] = None
+    can_announce: bool
+    reason: Optional[str] = None
+    batches: List[int]
+    recipients: Dict[str, int]
+
+
+ALREADY_ANNOUNCED = "Students were already told about this job."
+
+
+async def _announcement_read(db: AsyncSession, row: JobAnnouncement) -> AnnouncementRead:
+    campaign = await db.get(AdminEmailCampaign, row.email_campaign_id) if row.email_campaign_id else None
+    sender = await db.get(User, row.sent_by) if row.sent_by else None
+    return AnnouncementRead(
+        id=row.id,
+        in_app=row.in_app,
+        in_app_count=row.in_app_count,
+        email=AnnouncementEmail(
+            status=campaign.status, total=campaign.total, sent=campaign.sent, failed=campaign.failed
+        ) if campaign else None,
+        batches=list(row.batches or []),
+        sent_by=sender.full_name if sender else None,
+        created_at=row.created_at,
+    )
+
+
+async def _find_announcement(db: AsyncSession, job_id: UUID) -> Optional[JobAnnouncement]:
+    return (await db.execute(
+        select(JobAnnouncement).where(JobAnnouncement.job_id == job_id)
+    )).scalar_one_or_none()
+
+
+@router.get("/jobs/{job_id}/announcement", response_model=AnnouncementState)
+async def announcement_state(
+    job_id: UUID,
+    eligible_only: bool = Query(True),
+    db: AsyncSession = Depends(get_db),
+):
+    """Whether students can be told about this job, how many would hear, and what was sent before."""
+    job = await _get_job(db, job_id)
+    row = await _find_announcement(db, job_id)
+    reason = (
+        f"{ALREADY_ANNOUNCED[:-1]} on {row.created_at.strftime('%d %b %Y')}." if row is not None
+        else job_announcements.closed_reason(job)
+    )
+    audience = job_announcements.audience_for(job, eligible_only)
+    return AnnouncementState(
+        announcement=await _announcement_read(db, row) if row is not None else None,
+        can_announce=reason is None,
+        reason=reason,
+        batches=job_announcements.job_batches(job),
+        recipients={
+            "in_app": await bulk_email.count_recipients(db, audience, include_opted_out=True),
+            "email": await bulk_email.count_recipients(db, audience),
+        },
+    )
+
+
+@router.post("/jobs/{job_id}/announcement", response_model=AnnouncementRead, status_code=status.HTTP_201_CREATED)
+async def announce_job(
+    job_id: UUID,
+    payload: AnnouncementRequest,
+    db: AsyncSession = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    """Tell students about a job once: in-app to everyone in the audience, email to those who allow it."""
+    job = await _get_job(db, job_id)
+    if await _find_announcement(db, job_id) is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALREADY_ANNOUNCED)
+    reason = job_announcements.closed_reason(job)
+    if reason:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=reason)
+
+    audience = job_announcements.audience_for(job, payload.eligible_only)
+    in_app_ids = [
+        user_id for user_id, _email, _name in
+        (await db.execute(bulk_email.recipients_query(audience, include_opted_out=True))).all()
+    ] if payload.in_app else []
+    email_total = await bulk_email.count_recipients(db, audience) if payload.email else 0
+    if not in_app_ids and not email_total:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No students match this choice.")
+
+    row = JobAnnouncement(
+        job_id=job.id,
+        sent_by=admin.id,
+        in_app=payload.in_app,
+        in_app_count=len(in_app_ids),
+        batches=audience.get("graduation_years", []),
+    )
+    db.add(row)
+    try:
+        await db.flush()  # Claims the job first, so two admins cannot both announce it.
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ALREADY_ANNOUNCED)
+
+    if in_app_ids:
+        title, message = job_announcements.notification_text(job)
+        db.add_all([
+            Notification(user_id=user_id, title=title, message=message, type="APPLICATION",
+                         link_url=f"/jobs/{job.id}", is_read=False)
+            for user_id in in_app_ids
+        ])
+    campaign = None
+    if email_total:
+        subject, body = job_announcements.email_text(job)
+        campaign = await bulk_email.create_campaign(db, admin, subject, body, audience)
+        row.email_campaign_id = campaign.id
+    await db.commit()
+    if campaign is not None:
+        schedule_campaign(campaign.id)
+    return await _announcement_read(db, row)

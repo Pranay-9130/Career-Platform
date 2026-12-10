@@ -4,6 +4,7 @@ import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
 import Badge from '@/components/common/Badge';
 import { useConfirmDialog } from '@/components/common/ConfirmDialog';
+import JobAnnouncementCard from '@/components/admin/JobAnnouncementCard';
 import { jobApplicantService } from '@/services/jobApplicantService';
 import {
   APPLICANT_PAGE_SIZE,
@@ -136,6 +137,8 @@ export default function AdminJobApplicantsPage() {
           </Button>
         </div>
       </div>
+
+      <JobAnnouncementCard jobId={jobId} />
 
       {job && job.application_method !== 'INTERNAL' ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

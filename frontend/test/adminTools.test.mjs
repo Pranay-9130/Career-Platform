@@ -67,6 +67,8 @@ test('audience keeps only a sensible graduation year', () => {
   assert.deepEqual(audiencePayload({ graduationYear: '20' }), { verified_only: false });
   assert.equal(describeAudience({ verified_only: true, graduation_year: 2026 }), 'Verified students, graduating in 2026');
   assert.equal(describeAudience({}), 'All students');
+  // Job announcements send to the job's batches.
+  assert.equal(describeAudience({ graduation_years: [2025, 2026] }), 'All students, graduating in 2025, 2026');
 });
 
 test('campaign labels and progress read plainly', () => {

@@ -27,30 +27,37 @@ DELETED_EMAIL_SUFFIX = "@deleted.example.com"
 DUPLICATE_WINDOW = timedelta(minutes=30)
 
 
-def recipients_query(audience: Optional[dict[str, Any]] = None):
-    """Active students who have not opted out, narrowed by the audience filter."""
+def recipients_query(audience: Optional[dict[str, Any]] = None, include_opted_out: bool = False):
+    """Active students narrowed by the audience filter.
+
+    Students who turned off admin emails are left out, unless include_opted_out is set for in-app notices.
+    """
     audience = audience or {}
-    opted_out = select(EmailOptOut.user_id)
-    stmt = (
-        select(User.id, User.email, User.full_name)
-        .where(
-            User.role == UserRole.STUDENT,
-            User.is_active.is_(True),
-            ~User.email.endswith(DELETED_EMAIL_SUFFIX),
-            User.id.not_in(opted_out),
-        )
-        .order_by(User.created_at, User.id)
-    )
+    conditions = [
+        User.role == UserRole.STUDENT,
+        User.is_active.is_(True),
+        ~User.email.endswith(DELETED_EMAIL_SUFFIX),
+    ]
+    if not include_opted_out:
+        conditions.append(User.id.not_in(select(EmailOptOut.user_id)))
+    stmt = select(User.id, User.email, User.full_name).where(*conditions).order_by(User.created_at, User.id)
     if audience.get("verified_only"):
         stmt = stmt.where(User.is_verified.is_(True))
     year = audience.get("graduation_year")
     if year:
         stmt = stmt.where(User.id.in_(select(Profile.user_id).where(Profile.graduation_year == int(year))))
+    years = audience.get("graduation_years")
+    if years:
+        stmt = stmt.where(User.id.in_(
+            select(Profile.user_id).where(Profile.graduation_year.in_([int(y) for y in years]))
+        ))
     return stmt
 
 
-async def count_recipients(db: AsyncSession, audience: Optional[dict[str, Any]] = None) -> int:
-    rows = (await db.execute(recipients_query(audience))).all()
+async def count_recipients(
+    db: AsyncSession, audience: Optional[dict[str, Any]] = None, include_opted_out: bool = False
+) -> int:
+    rows = (await db.execute(recipients_query(audience, include_opted_out))).all()
     return len(rows)
 
 

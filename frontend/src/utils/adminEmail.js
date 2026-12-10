@@ -20,6 +20,7 @@ export function audiencePayload({ verifiedOnly = false, graduationYear = '' } = 
 export function describeAudience(audience = {}) {
   const parts = [audience.verified_only ? 'Verified students' : 'All students'];
   if (audience.graduation_year) parts.push(`graduating in ${audience.graduation_year}`);
+  if (audience.graduation_years?.length) parts.push(`graduating in ${audience.graduation_years.join(', ')}`);
   return parts.join(', ');
 }
 

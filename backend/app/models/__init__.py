@@ -13,6 +13,7 @@ from app.models.password_reset import PasswordResetToken, PasswordResetOTP
 from app.models.job import Job
 from app.models.job_application import JobApplication
 from app.models.job_bookmark import JobBookmark
+from app.models.job_announcement import JobAnnouncement
 from app.models.notification import Notification
 from app.models.resume import Resume
 from app.models.auth_session import AuthSession
@@ -55,6 +56,7 @@ __all__ = [
     "Job",
     "JobApplication",
     "JobBookmark",
+    "JobAnnouncement",
     "Notification",
     "Resume",
     "AuthSession",

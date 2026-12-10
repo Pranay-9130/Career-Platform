@@ -20,4 +20,18 @@ export const jobApplicantService = {
   async exportCsv(jobId, params = {}) {
     return api.get(`/admin/jobs/${jobId}/applicants/export`, { params, responseType: 'blob' });
   },
+
+  async announcement(jobId, eligibleOnly, signal) {
+    const response = await api.get(`/admin/jobs/${jobId}/announcement`, {
+      params: { eligible_only: eligibleOnly }, signal,
+    });
+    return response.data;
+  },
+
+  async announce(jobId, { inApp, email, eligibleOnly }) {
+    const response = await api.post(`/admin/jobs/${jobId}/announcement`, {
+      in_app: inApp, email, eligible_only: eligibleOnly,
+    });
+    return response.data;
+  },
 };
