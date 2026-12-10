@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.database import get_db
+from app.core.http_headers import content_disposition
 from app.core.profile_links import clean_social_profile_url
 from app.models.resume import Resume
 from app.models.user import User
@@ -470,7 +471,7 @@ async def export_resume_pdf(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": content_disposition("attachment", filename),
             "Access-Control-Expose-Headers": "Content-Disposition",
         },
     )

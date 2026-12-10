@@ -396,3 +396,16 @@ async def test_import_returns_profile_and_own_projects_only(client, db_session):
     assert [p["name"] for p in data["projects"]] == ["Campus Connect"]
     assert data["projects"][0]["tech_stack"] == "React, FastAPI"
     assert data["projects"][0]["bullets"] == ["Student portal.", "Chat", "Events"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fmt", ["pdf", "docx"])
+async def test_export_with_non_latin_name_downloads(client, fmt):
+    payload = {**SAMPLE, "personal_info": {**SAMPLE["personal_info"], "full_name": "राहुल शर्मा"}}
+    rid = (await client.post(BASE, json=payload)).json()["id"]
+    resp = await client.get(f"{BASE}/{rid}/export", params={"format": fmt})
+    assert resp.status_code == 200
+    disposition = resp.headers["content-disposition"]
+    disposition.encode("latin-1")
+    assert f"filename*=UTF-8''" in disposition
+    assert disposition.endswith(f"_Resume.{fmt}")

@@ -210,3 +210,29 @@ async def test_preview_pdf_endpoint(client, db_session):
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content.startswith(b"%PDF-")
+
+
+@pytest.mark.asyncio
+async def test_export_pdf_with_non_latin_name(client, db_session):
+    """A Devanagari name must not turn the export into a server error."""
+    app.dependency_overrides[get_current_active_user] = lambda: student_1
+    db_session.add(student_1)
+    resume = Resume(
+        user_id=student_1.id,
+        title="Main",
+        template_id="classic-tech",
+        personal_info={"full_name": "राहुल शर्मा", "email": "rahul@university.edu"},
+        summary="Backend developer.",
+        skills=["Python"],
+        is_primary=True,
+    )
+    db_session.add(resume)
+    await db_session.commit()
+    await db_session.refresh(resume)
+
+    resp = await client.get(f"/api/resumes/{resume.id}/export-pdf")
+    assert resp.status_code == 200
+    disposition = resp.headers["content-disposition"]
+    disposition.encode("latin-1")
+    assert "filename*=UTF-8''" in disposition
+    assert resp.content.startswith(b"%PDF-")

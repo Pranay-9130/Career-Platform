@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api.dependencies.auth import get_current_active_user
 from app.core.database import get_db
+from app.core.http_headers import content_disposition
 from app.core.profile_links import clean_social_profile_url
 from app.models.profile import Profile
 from app.models.project import Project
@@ -344,7 +345,7 @@ async def export_builder_resume(
         content=content,
         media_type=media_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": content_disposition("attachment", filename),
             "Access-Control-Expose-Headers": "Content-Disposition",
             "Cache-Control": "no-store",
         },
