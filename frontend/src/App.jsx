@@ -87,16 +87,16 @@ const PlacementPrepRolePage = lazyWithRetry(studentPageImports.PlacementPrepRole
 const AdminDashboardPage = lazyWithRetry(adminPageImports.AdminDashboardPage);
 const AdminPlacementPrepPage = lazyWithRetry(adminPageImports.AdminPlacementPrepPage);
 const AdminAnnouncementsPage = lazyWithRetry(adminPageImports.AdminAnnouncementsPage);
-const AdminEmailPage = lazyWithRetry(() => import('./pages/admin/AdminEmailPage'));
-const AdminAuditLogPage = lazyWithRetry(() => import('./pages/admin/AdminAuditLogPage'));
-const AdminProjectReportsPage = lazyWithRetry(() => import('./pages/admin/AdminProjectReportsPage'));
-const AdminMetricsPage = lazyWithRetry(() => import('./pages/admin/AdminMetricsPage'));
-const AdminInsightsPage = lazyWithRetry(() => import('./pages/admin/AdminInsightsPage'));
-const AdminUsersPage = lazyWithRetry(() => import('./pages/admin/AdminUsersPage'));
-const AdminProjectCatalogPage = lazyWithRetry(() => import('./pages/admin/AdminProjectCatalogPage'));
-const AdminSettingsPage = lazyWithRetry(() => import('./pages/admin/AdminSettingsPage'));
-const AdminMonitoringPage = lazyWithRetry(() => import('./pages/admin/AdminMonitoringPage'));
-const AdminJobApplicantsPage = lazyWithRetry(() => import('./pages/admin/AdminJobApplicantsPage'));
+const AdminEmailPage = lazyWithRetry(adminPageImports.AdminEmailPage);
+const AdminAuditLogPage = lazyWithRetry(adminPageImports.AdminAuditLogPage);
+const AdminProjectReportsPage = lazyWithRetry(adminPageImports.AdminProjectReportsPage);
+const AdminMetricsPage = lazyWithRetry(adminPageImports.AdminMetricsPage);
+const AdminInsightsPage = lazyWithRetry(adminPageImports.AdminInsightsPage);
+const AdminUsersPage = lazyWithRetry(adminPageImports.AdminUsersPage);
+const AdminProjectCatalogPage = lazyWithRetry(adminPageImports.AdminProjectCatalogPage);
+const AdminSettingsPage = lazyWithRetry(adminPageImports.AdminSettingsPage);
+const AdminMonitoringPage = lazyWithRetry(adminPageImports.AdminMonitoringPage);
+const AdminJobApplicantsPage = lazyWithRetry(adminPageImports.AdminJobApplicantsPage);
 
 export default function App() {
   return (
