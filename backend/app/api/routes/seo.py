@@ -42,15 +42,29 @@ async def generate_sitemap_xml(db: AsyncSession, base_url: str) -> str:
 
     today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-    # Static high-priority indexable routes
+    # Public pages a signed-out visitor can open. Signed-in tools such as the
+    # ATS analyzer redirect crawlers to the login page, so they are left out.
     static_routes = [
         {"path": "", "priority": "1.0", "changefreq": "daily"},
         {"path": "/projects", "priority": "0.9", "changefreq": "daily"},
         {"path": "/jobs", "priority": "0.9", "changefreq": "daily"},
-        {"path": "/ats-analyzer", "priority": "0.8", "changefreq": "weekly"},
-        {"path": "/resumes", "priority": "0.8", "changefreq": "weekly"},
+        {"path": "/templates", "priority": "0.8", "changefreq": "weekly"},
+        {"path": "/features/ats-analyzer", "priority": "0.8", "changefreq": "monthly"},
+        {"path": "/features/skill-intelligence", "priority": "0.7", "changefreq": "monthly"},
+        {"path": "/features/placement-preparation", "priority": "0.7", "changefreq": "monthly"},
+        {"path": "/features/college-survival-kit", "priority": "0.6", "changefreq": "monthly"},
+        {"path": "/college-survival-kit", "priority": "0.6", "changefreq": "monthly"},
+        {"path": "/college-survival-kit/attendance", "priority": "0.5", "changefreq": "monthly"},
+        {"path": "/college-survival-kit/cgpa", "priority": "0.5", "changefreq": "monthly"},
+        {"path": "/college-survival-kit/placement-eligibility", "priority": "0.5", "changefreq": "monthly"},
+        {"path": "/college-survival-kit/salary", "priority": "0.5", "changefreq": "monthly"},
+        {"path": "/college-survival-kit/marks", "priority": "0.5", "changefreq": "monthly"},
+        {"path": "/submission-guidelines", "priority": "0.5", "changefreq": "monthly"},
+        {"path": "/download-app", "priority": "0.5", "changefreq": "monthly"},
         {"path": "/about", "priority": "0.6", "changefreq": "monthly"},
         {"path": "/contact", "priority": "0.6", "changefreq": "monthly"},
+        {"path": "/terms", "priority": "0.3", "changefreq": "yearly"},
+        {"path": "/privacy", "priority": "0.3", "changefreq": "yearly"},
     ]
 
     urls_xml = []

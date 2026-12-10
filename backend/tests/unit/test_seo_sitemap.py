@@ -66,8 +66,8 @@ async def test_sitemap_xml_returns_valid_xml_structure(client):
     assert f"<loc>{base_url}</loc>" in content
     assert f"<loc>{base_url}/projects</loc>" in content
     assert f"<loc>{base_url}/jobs</loc>" in content
-    assert f"<loc>{base_url}/ats-analyzer</loc>" in content
-    assert f"<loc>{base_url}/resumes</loc>" in content
+    assert f"<loc>{base_url}/templates</loc>" in content
+    assert f"<loc>{base_url}/features/ats-analyzer</loc>" in content
     assert f"<loc>{base_url}/about</loc>" in content
     assert f"<loc>{base_url}/contact</loc>" in content
 
@@ -170,3 +170,14 @@ async def test_robots_txt_endpoint(client):
     assert "Disallow: /dashboard" in content
     base_url = settings.FRONTEND_URL.rstrip("/")
     assert f"Sitemap: {base_url}/sitemap.xml" in content
+
+
+@pytest.mark.asyncio
+async def test_sitemap_lists_only_pages_signed_out_visitors_can_open(client):
+    """Login-only tools and paths with no page would show crawlers a redirect or a 404."""
+    response = await client.get("/sitemap.xml")
+    base_url = settings.FRONTEND_URL.rstrip("/")
+    for private_or_missing in ("/ats-analyzer", "/resumes", "/dashboard", "/skill-intelligence"):
+        assert f"<loc>{base_url}{private_or_missing}</loc>" not in response.text
+    for public in ("/privacy", "/terms", "/download-app", "/features/placement-preparation"):
+        assert f"<loc>{base_url}{public}</loc>" in response.text
