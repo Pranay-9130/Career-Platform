@@ -164,6 +164,22 @@ npm run dev
 ```
 Frontend development server will be available at `http://localhost:5173`.
 
+### 5. Run the tests
+Backend tests use an in-memory SQLite database and the console email provider,
+so they need no PostgreSQL or API keys:
+```bash
+cd backend
+pip install -r requirements.txt
+python -m pytest -q
+```
+
+Frontend tests use the built-in Node test runner, then check the production build:
+```bash
+cd frontend
+npm test
+npm run build
+```
+
 ### Authentication workflow
 
 Public registration creates students only. Demo login accounts are not seeded.
