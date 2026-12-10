@@ -252,6 +252,7 @@ export default function MarksCalculator() {
                 </label>
                 <div className="relative">
                   <input
+                    aria-label="Total Marks Obtained"
                     type="number"
                     min="0"
                     value={singleObtained}
@@ -275,6 +276,7 @@ export default function MarksCalculator() {
                 </label>
                 <div className="relative">
                   <input
+                    aria-label="Maximum / Total Marks"
                     type="number"
                     min="1"
                     value={singleMax}
@@ -460,6 +462,7 @@ export default function MarksCalculator() {
                     </span>
                     <div className="flex-1">
                       <input
+                        aria-label="Course name"
                         type="text"
                         value={sub.name}
                         onChange={(e) => handleUpdateSubject(sub.id, 'name', e.target.value)}
@@ -471,6 +474,7 @@ export default function MarksCalculator() {
                       <div className="w-24">
                         <div className="relative">
                           <input
+                            aria-label="Marks obtained"
                             type="number"
                             min="0"
                             value={sub.obtained}
@@ -486,6 +490,7 @@ export default function MarksCalculator() {
                       <span className="text-xs text-slate-500 font-semibold">/</span>
                       <div className="w-20">
                         <input
+                          aria-label="Maximum marks"
                           type="number"
                           min="1"
                           value={sub.max}
@@ -613,6 +618,7 @@ export default function MarksCalculator() {
                     Internal Obtained
                   </label>
                   <input
+                    aria-label="Internal Obtained"
                     type="number"
                     min="0"
                     value={internalObtained}
@@ -626,6 +632,7 @@ export default function MarksCalculator() {
                     Internal Max
                   </label>
                   <input
+                    aria-label="Internal Max"
                     type="number"
                     min="1"
                     value={internalMax}
@@ -641,6 +648,7 @@ export default function MarksCalculator() {
                   End-Sem / External Max Marks
                 </label>
                 <input
+                  aria-label="End-Sem / External Max Marks"
                   type="number"
                   min="1"
                   value={externalMax}
@@ -656,6 +664,7 @@ export default function MarksCalculator() {
                 </label>
                 <div className="relative">
                   <input
+                    aria-label="Target Course Percentage"
                     type="number"
                     min="1"
                     max="100"

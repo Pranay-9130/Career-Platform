@@ -163,6 +163,7 @@ export default function CgpaCalculator() {
                         Course {idx + 1}
                       </label>
                       <input
+                        aria-label="Course"
                         type="text"
                         value={course.name}
                         onChange={(e) => handleCourseChange(course.id, 'name', e.target.value)}
@@ -174,6 +175,7 @@ export default function CgpaCalculator() {
                     <div className="sm:col-span-2">
                       <label className="text-[10px] font-semibold text-slate-500 block mb-1">Credits</label>
                       <select
+                        aria-label="Credits"
                         value={course.credits}
                         onChange={(e) => handleCourseChange(course.id, 'credits', e.target.value)}
                         className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-brand-primary outline-hidden bg-white"
@@ -189,6 +191,7 @@ export default function CgpaCalculator() {
                     <div className="sm:col-span-3">
                       <label className="text-[10px] font-semibold text-slate-500 block mb-1">Grade</label>
                       <select
+                        aria-label="Grade"
                         value={course.gradePoint}
                         onChange={(e) => handleCourseChange(course.id, 'gradePoint', e.target.value)}
                         className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:ring-1 focus:ring-brand-primary outline-hidden bg-white"

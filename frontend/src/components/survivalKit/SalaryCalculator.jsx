@@ -168,6 +168,7 @@ export default function SalaryCalculator() {
                   <span className="font-bold text-slate-900">{varPct}% ({formatCurrency(annualVariablePay)})</span>
                 </div>
                 <input
+                  aria-label="Performance bonus or variable pay percent"
                   type="range"
                   min="0"
                   max="30"
@@ -184,6 +185,7 @@ export default function SalaryCalculator() {
                   <span className="font-bold text-slate-900">{bPct}% ({formatCurrency(annualBasic)})</span>
                 </div>
                 <input
+                  aria-label="Basic salary ratio percent"
                   type="range"
                   min="30"
                   max="50"
