@@ -5,8 +5,23 @@ from starlette.middleware.gzip import GZipMiddleware
 from app.core.config import settings
 from app.core.middleware import SecurityHeadersMiddleware, PerformanceMonitoringMiddleware
 from app.api.routes import api_router
+import logging
 from pathlib import Path
 from fastapi.responses import FileResponse
+
+logger = logging.getLogger(__name__)
+
+# Columns added to existing tables after first deploy. Production builds its
+# schema with create_all, which skips new columns on tables that already exist.
+POSTGRES_COLUMN_UPGRADES = (
+    "ALTER TABLE preparation_materials ADD COLUMN IF NOT EXISTS file_content BYTEA",
+    "ALTER TABLE preparation_materials ADD COLUMN IF NOT EXISTS difficulty VARCHAR(20)",
+    "ALTER TABLE preparation_materials ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ",
+    "ALTER TABLE resumes ADD COLUMN IF NOT EXISTS internships JSON",
+    "ALTER TABLE resumes ADD COLUMN IF NOT EXISTS achievements JSON",
+    "ALTER TABLE projects ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT false",
+    "ALTER TABLE projects ADD COLUMN IF NOT EXISTS ownership_confirmed_at TIMESTAMPTZ",
+)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,12 +40,16 @@ async def lifespan(app: FastAPI):
     # Ensure tables exist safely across environments
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Ensure file_content column exists if table was previously created
+
+    # create_all never adds columns to existing tables, so add them here on Postgres.
+    if engine.dialect.name == "postgresql":
         from sqlalchemy import text
-        try:
-            await conn.execute(text("ALTER TABLE preparation_materials ADD COLUMN IF NOT EXISTS file_content BYTEA;"))
-        except Exception:
-            pass
+        for statement in POSTGRES_COLUMN_UPGRADES:
+            try:
+                async with engine.begin() as conn:
+                    await conn.execute(text(statement))
+            except Exception:
+                logger.exception("Column upgrade failed: %s", statement)
 
     # Seed placement preparation defaults and repair existing materials
     try:
