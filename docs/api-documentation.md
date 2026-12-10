@@ -162,3 +162,65 @@
 | `POST` | `/api/admin/jobs` | Admin | Create official verified job or internship listing |
 | `PUT` | `/api/admin/jobs/:id` | Admin | Edit or deactivate job listing |
 | `GET` | `/api/admin/students` | Admin | Query student list, inspect activity, or moderate accounts |
+
+---
+
+### 2.10. Resume Builder (`/api/resume-builder`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/resume-builder/resumes` | Auth | List your builder resumes |
+| `POST` | `/api/resume-builder/resumes` | Auth | Create a resume (`201`) |
+| `GET` | `/api/resume-builder/resumes/:id` | Auth (Owner) | Get one resume document |
+| `PUT` | `/api/resume-builder/resumes/:id` | Auth (Owner) | Save resume content (used by autosave) |
+| `DELETE` | `/api/resume-builder/resumes/:id` | Auth (Owner) | Delete a resume (`204`) |
+| `POST` | `/api/resume-builder/resumes/:id/duplicate` | Auth (Owner) | Copy a resume |
+| `GET` | `/api/resume-builder/import` | Auth | Profile, skills and projects to prefill a new resume |
+| `GET` | `/api/resume-builder/resumes/:id/export` | Auth (Owner) | Download as `?format=pdf` (default) or `docx`. The file name in `Content-Disposition` is UTF-8 safe |
+
+---
+
+### 2.11. Placement Preparation (`/api/placement-preparation`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/placement-preparation/roles` | Auth | Active roles with topics and published material counts |
+| `GET` | `/api/placement-preparation/roles/:slug` | Auth | One role by slug |
+| `GET` | `/api/placement-preparation/roles/:slug/materials` | Auth | Published PDFs for a role. Query: `topic_id`, `search` |
+| `GET` | `/api/placement-preparation/materials/:id/preview` | Auth | Stream the PDF inline |
+| `GET` | `/api/placement-preparation/materials/:id/download` | Auth | Download the PDF and count the download |
+
+Admin routes live under `/api/admin/placement-preparation` and need the Admin role:
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET`, `POST` | `/roles` | List or create roles. Slugs are normalized from the slug or name |
+| `PUT`, `DELETE` | `/roles/:id` | Update or delete a role |
+| `POST` | `/roles/:id/topics` | Add a topic to a role |
+| `PUT`, `DELETE` | `/topics/:id` | Update or delete a topic |
+| `GET` | `/materials` | List materials, filterable by role and topic |
+| `POST` | `/materials/upload` | Upload a PDF (multipart). The topic must belong to the chosen role |
+| `PUT`, `DELETE` | `/materials/:id` | Update or delete a material |
+| `POST` | `/materials/:id/replace` | Replace the PDF file of a material |
+
+---
+
+### 2.12. Feature Announcements (`/api/announcements`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/announcements/active` | Auth | Published announcements with your status (`UNSEEN`, `SEEN`, `DISMISSED`, `DEFERRED`), unread count and popup list |
+| `POST` | `/api/announcements/:id/track` | Auth | Record `SEEN`, `DISMISSED` or `DEFERRED`. Drafts and unknown ids return `404` |
+| `GET` | `/api/admin/announcements` | Admin | All announcements with seen and dismissed counts |
+| `POST` | `/api/admin/announcements` | Admin | Create a draft or published announcement (`201`) |
+| `PUT` | `/api/admin/announcements/:id` | Admin | Update fields or publish a draft |
+| `DELETE` | `/api/admin/announcements/:id` | Admin | Delete an announcement and its tracking rows |
+
+---
+
+### 2.13. SEO (served from the API root, no `/api` prefix)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/sitemap.xml` | Public | Public pages plus published projects and active jobs |
+| `GET` | `/robots.txt` | Public | Crawler rules. Must match `frontend/public/robots.txt` |
