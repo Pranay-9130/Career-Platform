@@ -259,3 +259,12 @@ async def test_admin_can_clear_any_notification(client, db_session):
     app.dependency_overrides[get_current_active_user] = lambda: admin_user
     assert (await client.put(f"/api/notifications/{n.id}/read")).json()["is_read"] is True
     assert (await client.delete(f"/api/notifications/{n.id}")).status_code == 204
+
+
+def test_long_titles_are_clipped_to_fit_the_column():
+    from app.models.notification import Notification, TITLE_MAX_CHARS
+
+    note = Notification(title="Project Submission Rejected: " + "x" * 300, message="m")
+    assert len(note.title) == TITLE_MAX_CHARS
+    assert note.title.startswith("Project Submission Rejected: x") and note.title.endswith("...")
+    assert Notification(title="Short", message="m").title == "Short"
