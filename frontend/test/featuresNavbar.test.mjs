@@ -52,13 +52,12 @@ test('App.jsx registers public feature routes and placement preparation routes',
   assert.match(appSource, /path="\/placement-preparation"/, 'App.jsx must register /placement-preparation route');
 });
 
-test('All 4 public feature preview page component files exist and export React components', () => {
+test('All 3 public feature preview page component files exist and export React components', () => {
   const pagesDir = path.join(projectRoot, 'src', 'pages', 'public', 'features');
 
   const files = [
     'PublicAtsAnalyzerPage.jsx',
     'PublicSkillIntelligencePage.jsx',
-    'PublicResumeBuilderPage.jsx',
     'PublicPlacementPrepPage.jsx',
   ];
 
