@@ -30,3 +30,10 @@ test('detail page offers a report button and admin page is routed', () => {
   const layout = readFileSync(new URL('../src/layouts/AdminLayout/index.jsx', import.meta.url), 'utf8');
   assert.match(layout, /\/admin\/project-reports/);
 });
+
+test('backend owner message uses the same reason labels as the report form', () => {
+  const py = readFileSync(new URL('../../backend/app/api/routes/project_reports.py', import.meta.url), 'utf8');
+  const block = py.match(/REASON_LABELS = \{([\s\S]*?)\n\}/)[1];
+  const backend = Object.fromEntries([...block.matchAll(/"([a-z_]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(backend, Object.fromEntries(REPORT_REASONS.map((r) => [r.value, r.label])));
+});

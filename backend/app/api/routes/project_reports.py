@@ -10,12 +10,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies.auth import get_current_active_user, require_role
 from app.core.database import get_db
+from app.models.notification import Notification
 from app.models.project import Project
 from app.models.project_report import REPORT_STATUSES, ProjectReport
 from app.models.user import User, UserRole
 from app.services.admin_audit import audit_admin_writes
 
 Reason = Literal["copied", "broken_link", "harmful", "spam", "other"]
+# Same wording as REPORT_REASONS in frontend/src/utils/projectReports.js.
+REASON_LABELS = {
+    "copied": "Copied from someone else",
+    "broken_link": "Broken link or missing code",
+    "harmful": "Harmful or unsafe content",
+    "spam": "Spam or advertising",
+    "other": "Something else",
+}
 
 
 class ReportIn(BaseModel):
@@ -147,6 +156,19 @@ async def resolve_report(
     now = datetime.now(timezone.utc)
     if payload.action == "unpublish" and project.status == "Published":
         project.status = "Unpublished"
+        project.is_featured = False
+        # The admin note stays internal; the owner learns the report reason only.
+        db.add(Notification(
+            user_id=project.owner_id,
+            title=f"Project unpublished: {project.title}",
+            message=(
+                f"An admin took '{project.title}' off the public showcase after a report "
+                f"({REASON_LABELS.get(report.reason, 'Something else')})."
+            ),
+            type="WARNING",
+            link_url="/my-projects",
+            is_read=False,
+        ))
     report.status = "dismissed" if payload.action == "dismiss" else "resolved"
     report.admin_note = (payload.note or "").strip() or None
     report.resolved_by_id = current_user.id

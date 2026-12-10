@@ -131,3 +131,43 @@ async def test_deleting_a_reporter_keeps_the_report_without_them(db_session):
     await db_session.commit()
     report = (await db_session.execute(select(ProjectReport))).scalar_one()
     assert report.reporter_id is None
+
+
+async def test_unpublish_from_a_report_tells_the_owner_and_drops_featured(client, db_session):
+    from app.models.notification import Notification
+
+    owner = await make_user(db_session, "owner@example.com")
+    reporter = await make_user(db_session, "reporter@example.com")
+    admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
+    project = await make_project(db_session, owner)
+    project.is_featured = True
+    other = await make_project(db_session, owner, slug="todo-app")
+    await db_session.commit()
+    act_as(reporter)
+    await client.post("/api/projects/weather-app/report", json={"reason": "broken_link"})
+    await client.post("/api/projects/todo-app/report", json={"reason": "spam"})
+
+    act_as(admin)
+    items = {i["project_slug"]: i for i in (await client.get("/api/admin/project-reports")).json()["items"]}
+    res = await client.post(
+        f"/api/admin/project-reports/{items['weather-app']['id']}/resolve",
+        json={"action": "unpublish", "note": "Internal: checked twice."},
+    )
+    assert res.status_code == 200, res.text
+    await db_session.refresh(project)
+    assert project.status == "Unpublished" and project.is_featured is False
+
+    notes = (await db_session.execute(select(Notification).where(Notification.user_id == owner.id))).scalars().all()
+    assert len(notes) == 1
+    assert "Weather App" in notes[0].title
+    assert "Broken link or missing code" in notes[0].message
+    # The admin note is internal and never reaches the owner.
+    assert "checked twice" not in notes[0].message
+    assert notes[0].link_url == "/my-projects"
+
+    # Closing a report without unpublishing sends nothing.
+    await client.post(f"/api/admin/project-reports/{items['todo-app']['id']}/resolve", json={"action": "dismiss"})
+    await db_session.refresh(other)
+    assert other.status == "Published"
+    count = len((await db_session.execute(select(Notification))).scalars().all())
+    assert count == 1
