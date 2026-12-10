@@ -10,6 +10,9 @@ const LABELED_FILES = [
   'src/components/survivalKit/MarksCalculator.jsx',
   'src/components/survivalKit/PlacementEligibilityChecker.jsx',
   'src/components/survivalKit/SalaryCalculator.jsx',
+  'src/components/discovery/ProjectFilterSidebar.jsx',
+  'src/pages/public/JobsPage.jsx',
+  'src/pages/public/ProjectsPage.jsx',
 ];
 
 for (const file of LABELED_FILES) {

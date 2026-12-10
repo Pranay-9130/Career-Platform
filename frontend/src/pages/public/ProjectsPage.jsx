@@ -299,6 +299,7 @@ export default function ProjectsPage() {
               <div className="relative flex items-center">
                 <Search className="w-5 h-5 absolute left-4 text-slate-400 pointer-events-none" />
                 <input
+                  aria-label="Search projects"
                   type="text"
                   value={searchQuery}
                   onChange={(e) => {
@@ -403,6 +404,7 @@ export default function ProjectsPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-brand-muted shrink-0">Sort by:</span>
                   <select
+                    aria-label="Sort projects"
                     value={sortBy}
                     onChange={(e) => {
                       setSortBy(e.target.value);

@@ -257,6 +257,7 @@ export default function ProjectFilterSidebar({
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
+              aria-label="Search tech stack"
               type="text"
               value={techSearch}
               onChange={(e) => setTechSearch(e.target.value)}

@@ -219,6 +219,7 @@ export default function JobsPage() {
               <div className="relative max-w-2xl flex items-center rounded-2xl bg-white border border-brand-border overflow-hidden focus-within:ring-2 focus-within:ring-brand-primary/30 transition text-left">
                 <Search className="w-5 h-5 text-slate-400 ml-4 shrink-0" />
                 <input
+                  aria-label="Search jobs"
                   type="text"
                   placeholder="Search by role title, company, technology (React, Python, AWS)..."
                   value={search}
@@ -366,6 +367,7 @@ export default function JobsPage() {
                   Domain / Category
                 </label>
                 <select
+                  aria-label="Domain / Category"
                   value={domain}
                   onChange={(e) => {
                     setDomain(e.target.value);
@@ -426,6 +428,7 @@ export default function JobsPage() {
                   Graduation Batch
                 </label>
                 <select
+                  aria-label="Graduation Batch"
                   value={graduationBatch}
                   onChange={(e) => {
                     setGraduationBatch(e.target.value);
@@ -474,6 +477,7 @@ export default function JobsPage() {
                   Eligible Qualification
                 </label>
                 <select
+                  aria-label="Eligible Qualification"
                   value={qualification}
                   onChange={(e) => {
                     setQualification(e.target.value);
@@ -523,6 +527,7 @@ export default function JobsPage() {
               <div className="flex items-center gap-2">
                 <span className="text-slate-500">Sort by:</span>
                 <select
+                  aria-label="Sort jobs"
                   value={sort}
                   onChange={(e) => setSort(e.target.value)}
                   className="p-1.5 bg-slate-50 border border-brand-border rounded-lg text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-brand-primary"
