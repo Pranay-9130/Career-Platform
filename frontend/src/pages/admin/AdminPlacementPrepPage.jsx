@@ -635,6 +635,7 @@ export default function AdminPlacementPrepPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
+                aria-label="Search materials"
                 type="text"
                 value={materialSearchQuery}
                 onChange={(e) => setMaterialSearchQuery(e.target.value)}
@@ -644,6 +645,7 @@ export default function AdminPlacementPrepPage() {
             </div>
 
             <select
+              aria-label="Filter by role"
               value={materialRoleFilter}
               onChange={(e) => setMaterialRoleFilter(e.target.value)}
               className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 outline-none"
@@ -657,6 +659,7 @@ export default function AdminPlacementPrepPage() {
             </select>
 
             <select
+              aria-label="Filter by status"
               value={materialPublishFilter}
               onChange={(e) => setMaterialPublishFilter(e.target.value)}
               className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 outline-none"
@@ -925,10 +928,11 @@ export default function AdminPlacementPrepPage() {
 
               {/* Target Role */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="prep-target-role" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Target Role *
                 </label>
                 <select
+                  id="prep-target-role"
                   value={uploadRoleId}
                   onChange={(e) => {
                     setUploadRoleId(e.target.value);
@@ -963,10 +967,11 @@ export default function AdminPlacementPrepPage() {
 
               {/* Topic */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="prep-topic-category-optional" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Topic / Category (Optional)
                 </label>
                 <select
+                  id="prep-topic-category-optional"
                   value={uploadTopicId}
                   onChange={(e) => setUploadTopicId(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-brand-primary"
@@ -982,10 +987,11 @@ export default function AdminPlacementPrepPage() {
 
               {/* Title */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="prep-document-title" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Document Title *
                 </label>
                 <input
+                  id="prep-document-title"
                   type="text"
                   value={uploadTitle}
                   onChange={(e) => setUploadTitle(e.target.value)}
@@ -997,10 +1003,11 @@ export default function AdminPlacementPrepPage() {
 
               {/* Description */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="prep-short-description-optional" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Short Description (Optional)
                 </label>
                 <textarea
+                  id="prep-short-description-optional"
                   value={uploadDescription}
                   onChange={(e) => setUploadDescription(e.target.value)}
                   placeholder="Brief summary of topics, question formats, and target interview rounds..."
@@ -1112,8 +1119,9 @@ export default function AdminPlacementPrepPage() {
 
             <form onSubmit={handleEditSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Title *</label>
+                <label htmlFor="prep-title" className="block text-xs font-bold text-slate-700 uppercase mb-1">Title *</label>
                 <input
+                  id="prep-title"
                   type="text"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
@@ -1123,8 +1131,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Topic</label>
+                <label htmlFor="prep-topic" className="block text-xs font-bold text-slate-700 uppercase mb-1">Topic</label>
                 <select
+                  id="prep-topic"
                   value={editTopicId}
                   onChange={(e) => setEditTopicId(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800"
@@ -1139,8 +1148,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
+                <label htmlFor="prep-description" className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
                 <textarea
+                  id="prep-description"
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
                   rows={3}
@@ -1267,8 +1277,9 @@ export default function AdminPlacementPrepPage() {
               {roleError && <Alert variant="danger">{roleError}</Alert>}
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Role Name *</label>
+                <label htmlFor="prep-role-name" className="block text-xs font-bold text-slate-700 uppercase mb-1">Role Name *</label>
                 <input
+                  id="prep-role-name"
                   type="text"
                   value={roleName}
                   onChange={(e) => {
@@ -1284,8 +1295,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Slug URL Identifier</label>
+                <label htmlFor="prep-slug-url-identifier" className="block text-xs font-bold text-slate-700 uppercase mb-1">Slug URL Identifier</label>
                 <input
+                  id="prep-slug-url-identifier"
                   type="text"
                   value={roleSlug}
                   onChange={(e) => setRoleSlug(e.target.value)}
@@ -1295,8 +1307,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Icon Name</label>
+                <label htmlFor="prep-icon-name" className="block text-xs font-bold text-slate-700 uppercase mb-1">Icon Name</label>
                 <select
+                  id="prep-icon-name"
                   value={roleIcon}
                   onChange={(e) => setRoleIcon(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
@@ -1314,8 +1327,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
+                <label htmlFor="prep-description-2" className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
                 <textarea
+                  id="prep-description-2"
                   value={roleDescription}
                   onChange={(e) => setRoleDescription(e.target.value)}
                   rows={2}
@@ -1325,8 +1339,9 @@ export default function AdminPlacementPrepPage() {
 
               <div className="flex items-center justify-between">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Display Order</label>
+                  <label htmlFor="prep-display-order" className="block text-xs font-bold text-slate-700 uppercase mb-1">Display Order</label>
                   <input
+                    id="prep-display-order"
                     type="number"
                     value={roleDisplayOrder}
                     onChange={(e) => setRoleDisplayOrder(e.target.value)}
@@ -1388,8 +1403,9 @@ export default function AdminPlacementPrepPage() {
               {topicError && <Alert variant="danger">{topicError}</Alert>}
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Topic Name *</label>
+                <label htmlFor="prep-topic-name" className="block text-xs font-bold text-slate-700 uppercase mb-1">Topic Name *</label>
                 <input
+                  id="prep-topic-name"
                   type="text"
                   value={topicName}
                   onChange={(e) => {
@@ -1405,8 +1421,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Slug</label>
+                <label htmlFor="prep-slug" className="block text-xs font-bold text-slate-700 uppercase mb-1">Slug</label>
                 <input
+                  id="prep-slug"
                   type="text"
                   value={topicSlug}
                   onChange={(e) => setTopicSlug(e.target.value)}
@@ -1415,8 +1432,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
+                <label htmlFor="prep-description-3" className="block text-xs font-bold text-slate-700 uppercase mb-1">Description</label>
                 <textarea
+                  id="prep-description-3"
                   value={topicDescription}
                   onChange={(e) => setTopicDescription(e.target.value)}
                   rows={2}
@@ -1425,8 +1443,9 @@ export default function AdminPlacementPrepPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Display Order</label>
+                <label htmlFor="prep-display-order-2" className="block text-xs font-bold text-slate-700 uppercase mb-1">Display Order</label>
                 <input
+                  id="prep-display-order-2"
                   type="number"
                   value={topicDisplayOrder}
                   onChange={(e) => setTopicDisplayOrder(e.target.value)}

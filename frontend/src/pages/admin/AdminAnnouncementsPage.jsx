@@ -342,10 +342,11 @@ export default function AdminAnnouncementsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+              <label htmlFor="announcement-short-description" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                 Short Description *
               </label>
               <textarea
+                id="announcement-short-description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 rows={3}
@@ -381,10 +382,11 @@ export default function AdminAnnouncementsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="announcement-icon" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Icon
                 </label>
                 <select
+                  id="announcement-icon"
                   value={formData.icon_or_image}
                   onChange={(e) => setFormData({ ...formData, icon_or_image: e.target.value })}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
@@ -398,10 +400,11 @@ export default function AdminAnnouncementsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="announcement-publication-status" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Publication Status
                 </label>
                 <select
+                  id="announcement-publication-status"
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
