@@ -98,3 +98,21 @@ async def test_unknown_or_malformed_job_ids_return_404(client):
     assert (await client.post(f"/api/jobs/{uuid.uuid4()}/bookmark")).status_code == 404
     assert (await client.post("/api/jobs/not-a-uuid/bookmark")).status_code == 404
     assert (await client.get("/api/jobs/not-a-uuid")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_closed_jobs_cannot_be_newly_saved(client, db_session):
+    job = await add_job(db_session, is_active=False)
+    assert (await client.post(f"/api/jobs/{job.id}/bookmark")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_saved_closed_job_can_still_be_removed(client, db_session):
+    job = await add_job(db_session)
+    await client.post(f"/api/jobs/{job.id}/bookmark")
+    job.is_active = False
+    await db_session.commit()
+
+    resp = await client.post(f"/api/jobs/{job.id}/bookmark")
+    assert resp.status_code == 200
+    assert resp.json()["bookmarked"] is False

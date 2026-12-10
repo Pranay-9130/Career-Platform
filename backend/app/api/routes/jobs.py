@@ -299,6 +299,12 @@ async def toggle_job_bookmark(
             bookmarked=False,
             message="Job removed from your saved workspace.",
         )
+    elif not job.is_active:
+        # A closed posting can still be unsaved above, but not saved again.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Job '{identifier}' is no longer active.",
+        )
     else:
         new_bm = JobBookmark(user_id=current_user.id, job_id=job.id)
         db.add(new_bm)
