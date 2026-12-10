@@ -1,5 +1,10 @@
 import api from './api.js';
 
+// Turns axios upload events into whole percentages for the progress bar.
+const reportProgress = (onProgress) => (event) => {
+  if (onProgress && event.total) onProgress(Math.round((event.loaded * 100) / event.total));
+};
+
 export const placementPrepService = {
   // =========================================================================
   // Student Endpoints
@@ -157,12 +162,7 @@ export const placementPrepService = {
   adminUploadMaterial: async (formData, onProgress = null) => {
     const res = await api.post('/admin/placement-preparation/materials/upload', formData, {
       headers: { 'Content-Type': undefined },
-      onUploadProgress: (progressEvent) => {
-        if (onProgress && progressEvent.total) {
-          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          onProgress(percent);
-        }
-      },
+      onUploadProgress: reportProgress(onProgress),
     });
     return res.data;
   },
@@ -175,12 +175,7 @@ export const placementPrepService = {
   adminReplaceMaterialPdf: async (materialId, formData, onProgress = null) => {
     const res = await api.post(`/admin/placement-preparation/materials/${materialId}/replace`, formData, {
       headers: { 'Content-Type': undefined },
-      onUploadProgress: (progressEvent) => {
-        if (onProgress && progressEvent.total) {
-          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          onProgress(percent);
-        }
-      },
+      onUploadProgress: reportProgress(onProgress),
     });
     return res.data;
   },
