@@ -47,7 +47,7 @@ export default function AdminAuditLogPage() {
             <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
               <History className="w-5 h-5" />
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Admin action log</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Admin action log</h1>
           </div>
           <p className="text-sm text-slate-500 mt-1">Every change an admin made, newest first.</p>
         </div>

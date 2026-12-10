@@ -124,7 +124,7 @@ export default function AdminEmailPage() {
           <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
             <Mail className="w-5 h-5" />
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Email students</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Email students</h1>
         </div>
         <p className="text-sm text-slate-500 mt-1">
           Send one plain email to a group of students. Students who turned these emails off are skipped.
@@ -175,7 +175,7 @@ export default function AdminEmailPage() {
             className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
             placeholder="Plain text. Leave a blank line between paragraphs."
           />
-          <p className="text-[11px] text-slate-400 text-right">{body.length} / {MAX_BODY_CHARS}</p>
+          <p className="text-[11px] text-slate-500 text-right">{body.length} / {MAX_BODY_CHARS}</p>
         </div>
 
         {error && (

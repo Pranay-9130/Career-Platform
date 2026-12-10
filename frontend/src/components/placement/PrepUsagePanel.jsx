@@ -46,7 +46,7 @@ export default function PrepUsagePanel() {
             ) : rows.map((row) => (
               <tr key={row.id}>
                 <td className="py-3 px-4 font-semibold text-slate-900">
-                  {row.title}{row.is_published ? '' : <span className="ml-2 font-normal text-slate-400">Unpublished</span>}
+                  {row.title}{row.is_published ? '' : <span className="ml-2 font-normal text-slate-500">Unpublished</span>}
                 </td>
                 <td className="py-3 px-4 text-slate-600">{row.role_name || 'No role'}</td>
                 <td className="py-3 px-4 text-right tabular-nums">{row.downloads}</td>

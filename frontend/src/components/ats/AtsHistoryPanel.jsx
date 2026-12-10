@@ -167,7 +167,7 @@ export default function AtsHistoryPanel({ refreshKey = 0, currentResult = null, 
                 onClick={() => handleDelete(item)}
                 disabled={busyId === item.id}
                 aria-label={`Delete check from ${formatAtsDate(item.created_at)}`}
-                className="inline-flex items-center rounded-lg p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
+                className="inline-flex items-center rounded-lg p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

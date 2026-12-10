@@ -974,14 +974,14 @@ export default function AdminPlacementPrepPage() {
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-slate-50 border border-slate-200 text-slate-700"
                           >
                             {topicIndex > 0 && (
-                              <button onClick={() => reorderTopics(r, topicIndex, -1)} className="text-slate-400 hover:text-blue-600"
+                              <button onClick={() => reorderTopics(r, topicIndex, -1)} className="text-slate-500 hover:text-blue-600"
                                 aria-label={`Move ${t.name} earlier`}>
                                 <ChevronLeft className="w-3 h-3" />
                               </button>
                             )}
                             <span>{t.name}</span>
                             {topicIndex < r.topics.length - 1 && (
-                              <button onClick={() => reorderTopics(r, topicIndex, 1)} className="text-slate-400 hover:text-blue-600"
+                              <button onClick={() => reorderTopics(r, topicIndex, 1)} className="text-slate-500 hover:text-blue-600"
                                 aria-label={`Move ${t.name} later`}>
                                 <ChevronRight className="w-3 h-3" />
                               </button>

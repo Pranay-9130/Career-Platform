@@ -111,8 +111,8 @@ export default function MyProjectsPage() {
     const meta = projectStatusMeta(status);
     if (meta.tone === 'changes' || meta.tone === 'rejected') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
           {meta.label}
         </span>
       );
@@ -372,7 +372,7 @@ export default function MyProjectsPage() {
                   </p>
 
                   {ownerFeedback(project) && (
-                    <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900">
+                    <div className="rounded-xl border border-red-200 bg-red-50/70 p-3 text-xs text-red-900">
                       <p className="font-semibold">Reviewer feedback</p>
                       <p className="mt-0.5 whitespace-pre-line">{ownerFeedback(project)}</p>
                       <Link

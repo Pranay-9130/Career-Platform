@@ -1139,7 +1139,7 @@ export default function ProjectDetailPage() {
                               <button
                                 type="button"
                                 onClick={() => handleCommentDelete(comment.id)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition-colors"
                                 title="Delete comment"
                                 aria-label={`Delete comment by ${comment.author_name}`}
                               >

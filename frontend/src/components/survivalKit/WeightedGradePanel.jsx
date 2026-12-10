@@ -56,7 +56,7 @@ function formatNumber(value) {
 
 const inputClass = (hasError) =>
   `w-full px-3 py-1.5 rounded-lg border text-xs font-medium outline-hidden bg-white focus:ring-1 ${
-    hasError ? 'border-rose-400 focus:ring-rose-400' : 'border-slate-200 focus:ring-brand-primary'
+    hasError ? 'border-red-400 focus:ring-red-400' : 'border-slate-200 focus:ring-brand-primary'
   }`;
 
 export default function WeightedGradePanel({ mode = 'sgpa' }) {
@@ -163,7 +163,7 @@ export default function WeightedGradePanel({ mode = 'sgpa' }) {
                       className={inputClass(creditsError)}
                     />
                     {creditsError && (
-                      <p id={`${creditsId}-error`} className="mt-1 text-[10px] text-rose-600">
+                      <p id={`${creditsId}-error`} className="mt-1 text-[10px] text-red-700">
                         {creditsError.message}
                       </p>
                     )}
@@ -185,7 +185,7 @@ export default function WeightedGradePanel({ mode = 'sgpa' }) {
                       className={inputClass(valueError)}
                     />
                     {valueError && (
-                      <p id={`${valueId}-error`} className="mt-1 text-[10px] text-rose-600">
+                      <p id={`${valueId}-error`} className="mt-1 text-[10px] text-red-700">
                         {valueError.message}
                       </p>
                     )}
@@ -195,7 +195,7 @@ export default function WeightedGradePanel({ mode = 'sgpa' }) {
                       <button
                         type="button"
                         onClick={() => removeRow(index)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                        className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg transition-colors"
                         aria-label={`Remove ${config.rowNoun} ${index + 1}`}
                       >
                         <Trash2 className="w-4 h-4" />
@@ -231,7 +231,7 @@ export default function WeightedGradePanel({ mode = 'sgpa' }) {
           </div>
 
           {showErrors && !hasResult ? (
-            <div className="flex items-start gap-2 text-xs text-rose-700">
+            <div className="flex items-start gap-2 text-xs text-red-700">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{totalError ? totalError.message : 'Fix the highlighted fields to see your result.'}</span>
             </div>
