@@ -90,3 +90,20 @@ test('export sends only the picked students (P4)', () => {
   assert.match(service, /params\.append\('user_id', userId\)/);
   assert.match(read('src/pages/student/DriveDetailPage.jsx'), /Export \$\{selected\.length\} selected/);
 });
+
+test('campus card has a view for every college link state (P5)', async () => {
+  const { campusCardView } = await import('../src/utils/campus.js');
+  const states = ['none', 'pending_email', 'pending_approval', 'approved', 'change_pending', 'rejected', 'revoked', 'college_paused'];
+  const backend = read('../backend/app/services/campus_drives.py');
+  for (const state of states) {
+    assert.match(backend, new RegExp(`"${state}"`), `backend knows ${state}`);
+    const view = campusCardView({ state, college: 'Aurora', reason: 'Roll not found', counts: {}, upcoming: [] });
+    assert.ok(view && view.title && view.action.to, state);
+  }
+  assert.equal(campusCardView({ state: 'approved', college: 'Aurora' }).stats, true);
+  assert.equal(campusCardView({ state: 'pending_approval' }).stats, false);
+  assert.equal(campusCardView({ state: 'rejected', reason: 'Roll not found' }).body, 'Roll not found');
+  assert.equal(campusCardView({ state: 'none' }).action.to, '/my-college');
+  assert.equal(campusCardView(null), null);
+  assert.match(read('src/pages/student/DashboardPage.jsx'), /<CampusCard \/>/);
+});

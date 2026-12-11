@@ -42,6 +42,9 @@ export const campusService = {
     const match = /filename="([^"]+)"/.exec(response.headers?.['content-disposition'] || '');
     return { blob: response.data, filename: match ? match[1] : `drive-${list}.csv` };
   },
+  async summary() {
+    return (await api.get('/campus/my/summary')).data;
+  },
   async myDrives() {
     return (await api.get('/campus/my/drives')).data;
   },

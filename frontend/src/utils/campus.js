@@ -163,3 +163,30 @@ export function cgpaText(row) {
   if (row.cgpa === null || row.cgpa === undefined) return 'Not given';
   return `${row.cgpa}${row.cgpa_scale ? ` / ${row.cgpa_scale}` : ''}`;
 }
+
+/** Dashboard campus card for each college link state (P5). */
+export function campusCardView(summary) {
+  if (!summary) return null;
+  const link = (label, to) => ({ label, to });
+  const college = summary.college || 'your college';
+  switch (summary.state) {
+    case 'none':
+      return { tone: 'neutral', title: 'Link your college', body: 'Link your college email to see campus drives your college runs.', action: link('Link my college', '/my-college'), stats: false };
+    case 'pending_email':
+      return { tone: 'waiting', title: 'Confirm your college email', body: `Enter the code we sent to your ${college} email to finish linking.`, action: link('Enter code', '/my-college'), stats: false };
+    case 'pending_approval':
+      return { tone: 'waiting', title: 'College link waiting for approval', body: `${college} checks your details. Campus drives show here once approved.`, action: link('View my college', '/my-college'), stats: false };
+    case 'approved':
+      return { tone: 'ok', title: `Campus placements at ${college}`, body: '', action: link('See campus drives', '/campus-placements'), stats: true };
+    case 'change_pending':
+      return { tone: 'ok', title: `Campus placements at ${college}`, body: 'Your detail change is waiting for approval. You can still use campus drives.', action: link('See campus drives', '/campus-placements'), stats: true };
+    case 'rejected':
+      return { tone: 'problem', title: 'College link not approved', body: summary.reason || 'Check your details and try again.', action: link('Fix my college link', '/my-college'), stats: false };
+    case 'revoked':
+      return { tone: 'problem', title: 'College link removed', body: summary.reason || 'Your college removed the link.', action: link('View my college', '/my-college'), stats: false };
+    case 'college_paused':
+      return { tone: 'waiting', title: 'Campus placements paused', body: `${college} is not taking part on AspirePath right now.`, action: link('View my college', '/my-college'), stats: false };
+    default:
+      return null;
+  }
+}
