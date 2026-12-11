@@ -46,6 +46,7 @@ from app.models.institution import (
     StudentMembership,
 )
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
+from app.models.campus_drive import CampusDrive, EligibilityCriteria, EligibilityResult, PlacementApplication
 
 __all__ = [
     "Base",
@@ -64,6 +65,10 @@ __all__ = [
     "PlatformSettings",
     "PasswordResetToken",
     "PasswordResetOTP",
+    "CampusDrive",
+    "EligibilityCriteria",
+    "EligibilityResult",
+    "PlacementApplication",
     "Job",
     "JobApplication",
     "JobBookmark",
