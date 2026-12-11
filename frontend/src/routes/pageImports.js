@@ -50,6 +50,7 @@ export const studentPageImports = {
   PlacementCellPage: () => import('../pages/student/PlacementCellPage'),
   DriveEditorPage: () => import('../pages/student/DriveEditorPage'),
   DriveDetailPage: () => import('../pages/student/DriveDetailPage'),
+  StudentReviewPage: () => import('../pages/student/StudentReviewPage'),
   MarketplaceDetailPage: () => import('../pages/student/MarketplaceDetailPage'),
   MyListingsPage: () => import('../pages/student/MyListingsPage'),
   LibraryPage: () => import('../pages/student/LibraryPage'),

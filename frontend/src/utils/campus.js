@@ -190,3 +190,18 @@ export function campusCardView(summary) {
       return null;
   }
 }
+
+/** Academic fields placement staff can verify, in wizard order (matches VERIFIABLE_FIELDS in the backend). */
+export const VERIFIABLE = [
+  ['degree', 'Degree'], ['branch', 'Branch'], ['graduation_year', 'Graduation year'], ['cgpa', 'CGPA'],
+  ['cgpa_scale', 'CGPA scale'], ['tenth_score', '10th score'], ['tenth_scale', '10th scale'],
+  ['twelfth_route', 'After 10th'], ['twelfth_score', '12th score'], ['twelfth_scale', '12th scale'],
+  ['diploma_score', 'Diploma score'], ['diploma_scale', 'Diploma scale'], ['active_backlogs', 'Active backlogs'],
+  ['historical_backlogs', 'Backlogs ever'], ['education_gap_months', 'Education gap (months)'],
+];
+
+/** Fields with a value that are not verified yet: the ones staff can tick. */
+export function verifiableNow(values = {}, verification = {}) {
+  return VERIFIABLE.filter(([field]) => values[field] !== null && values[field] !== undefined && values[field] !== ''
+    && verification[field] !== 'verified').map(([field]) => field);
+}

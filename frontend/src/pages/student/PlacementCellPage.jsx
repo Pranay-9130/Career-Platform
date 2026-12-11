@@ -4,15 +4,18 @@ import { Plus, Search } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
 import LinkButton from '@/components/common/LinkButton';
+import Button from '@/components/common/Button';
 import Select from '@/components/common/Select';
 import { campusService } from '@/services/campusService';
 import { apiError } from '@/utils/institutions';
 import { DRIVE_STATUS_VIEW, cgpaText, formatDate } from '@/utils/campus';
+import { displayValue } from '@/utils/placementProfile';
 
 const TABS = [
   { value: 'overview', label: 'Overview' },
   { value: 'drives', label: 'Drives' },
   { value: 'students', label: 'Students' },
+  { value: 'changes', label: 'Detail changes' },
 ];
 const panel = 'rounded-xl border border-brand-border bg-white';
 
@@ -28,7 +31,30 @@ function Stat({ label, value, to }) {
     : <div className={`${panel} p-4`}>{body}</div>;
 }
 
-function Overview({ data }) {
+function Pilot({ metrics }) {
+  if (!metrics) return null;
+  const rows = [
+    ['Finished placement profile', `${metrics.percent_finished}%`, `${metrics.profiles_finished} of ${metrics.students}`],
+    ['Some details verified', `${metrics.percent_verified}%`, `${metrics.profiles_with_verified_details} of ${metrics.students}`],
+    ['Interested students shortlisted', `${metrics.percent_shortlisted}%`, `${metrics.shortlisted} of ${metrics.interested}`],
+    ['Selected', String(metrics.selected), `across ${metrics.drives_run} drives`],
+  ];
+  return (
+    <section className={`${panel} p-5`} aria-labelledby="pilot-heading">
+      <h2 id="pilot-heading" className="text-sm font-semibold text-slate-900">Pilot numbers</h2>
+      <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {rows.map(([label, value, note]) => (
+          <div key={label}>
+            <dt className="text-xs text-slate-600">{label}</dt>
+            <dd className="text-xl font-semibold text-slate-900">{value} <span className="text-xs font-normal text-slate-500">{note}</span></dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Overview({ data, metrics }) {
   if (!data) return <p className="text-sm text-slate-500">Loading...</p>;
   return (
     <div className="space-y-4">
@@ -38,12 +64,13 @@ function Overview({ data }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Linked students" value={data.students} to="/placement-cell?tab=students" />
         <Stat label="Finished placement profile" value={data.profiles_finished} to="/placement-cell?tab=students" />
-        <Stat label="Detail changes waiting" value={data.pending_changes} />
+        <Stat label="Detail changes waiting" value={data.pending_changes} to="/placement-cell?tab=changes" />
         <Stat label="Open drives" value={data.drives.published} to="/placement-cell?tab=drives" />
       </div>
       <p className="text-sm text-slate-600">
         {data.drives.draft} draft, {data.drives.closed} closed and {data.drives.cancelled} cancelled drives.
       </p>
+      <Pilot metrics={metrics} />
     </div>
   );
 }
@@ -77,6 +104,61 @@ function Drives({ drives }) {
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+/** Academic detail changes waiting for placement staff. With studentId, only that student's. */
+export function ChangeList({ studentId, onDone }) {
+  const [rows, setRows] = useState(null);
+  const [reasons, setReasons] = useState({});
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const all = await campusService.academicChanges('pending');
+      setRows(studentId ? all.filter((r) => String(r.user_id) === String(studentId)) : all);
+    } catch (err) {
+      setError(apiError(err, 'Could not load detail changes.'));
+    }
+  }, [studentId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const decide = async (row, action) => {
+    try {
+      await campusService.decideChange(row.id, action, reasons[row.id]);
+      await load();
+      onDone?.();
+    } catch (err) {
+      setError(apiError(err, 'Could not save the decision.'));
+    }
+  };
+
+  if (error) return <Alert variant="error">{error}</Alert>;
+  if (!rows) return <p className="text-sm text-slate-500">Loading...</p>;
+  if (!rows.length) return <p className="text-sm text-slate-600">No detail changes waiting.</p>;
+  return (
+    <ul className="space-y-3">
+      {rows.map((row) => (
+        <li key={row.id} className={`${panel} p-4 text-sm`}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              {!studentId && <Link to={`/placement-cell/students/${row.user_id}`} className="font-medium text-brand-primary underline">{row.user_name}</Link>}
+              <p className="text-slate-800">{row.label}: {displayValue(row.old_value)} to <strong>{displayValue(row.new_value)}</strong></p>
+              {row.note && <p className="mt-1 text-slate-600">Student says: {row.note}</p>}
+            </div>
+            <p className="text-xs text-slate-500">{formatDate(row.created_at)}</p>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input value={reasons[row.id] || ''} onChange={(e) => setReasons((r) => ({ ...r, [row.id]: e.target.value }))}
+              placeholder="Reason (needed to reject)" aria-label="Reason"
+              className="min-w-0 flex-1 rounded-lg border border-brand-border px-3 py-2 text-sm focus:border-brand-primary focus:outline-none" />
+            <Button size="sm" onClick={() => decide(row, 'approve')}>Approve</Button>
+            <Button size="sm" variant="outline" disabled={!(reasons[row.id] || '').trim()} onClick={() => decide(row, 'reject')}>Reject</Button>
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -154,7 +236,7 @@ function Students() {
             <tbody className="divide-y divide-slate-100">
               {data.students.map((s) => (
                 <tr key={s.user_id}>
-                  <td className="px-4 py-2.5"><p className="font-medium text-slate-900">{s.name}</p><p className="text-xs text-slate-500">{s.roll_number}</p></td>
+                  <td className="px-4 py-2.5"><Link to={`/placement-cell/students/${s.user_id}`} className="font-medium text-brand-primary hover:underline">{s.name}</Link><p className="text-xs text-slate-500">{s.roll_number}</p></td>
                   <td className="px-4 py-2.5">{s.branch || 'Not given'}</td>
                   <td className="px-4 py-2.5">{s.batch || 'Not given'}</td>
                   <td className="px-4 py-2.5">{cgpaText(s)}</td>
@@ -182,6 +264,7 @@ export default function PlacementCellPage() {
   const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'overview';
   const [overview, setOverview] = useState(null);
   const [drives, setDrives] = useState(null);
+  const [metrics, setMetrics] = useState(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -189,6 +272,8 @@ export default function PlacementCellPage() {
       const [o, d] = await Promise.all([campusService.overview(), campusService.drives()]);
       setOverview(o);
       setDrives(d);
+      // Pilot numbers need one college; admins with several colleges skip them here.
+      if (o.colleges.length === 1) setMetrics(await campusService.pilotMetrics().catch(() => null));
     } catch (err) {
       setError(apiError(err, 'Could not load the placement cell.'));
     }
@@ -218,9 +303,10 @@ export default function PlacementCellPage() {
       </nav>
 
       {error && <Alert variant="error">{error}</Alert>}
-      {!error && tab === 'overview' && <Overview data={overview} />}
+      {!error && tab === 'overview' && <Overview data={overview} metrics={metrics} />}
       {!error && tab === 'drives' && <Drives drives={drives} />}
       {!error && tab === 'students' && <Students />}
+      {!error && tab === 'changes' && <ChangeList onDone={load} />}
     </div>
   );
 }

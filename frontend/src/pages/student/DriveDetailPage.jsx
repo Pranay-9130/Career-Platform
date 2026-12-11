@@ -5,6 +5,7 @@ import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
 import LinkButton from '@/components/common/LinkButton';
+import Textarea from '@/components/common/Textarea';
 import { campusService } from '@/services/campusService';
 import { apiError } from '@/utils/institutions';
 import {
@@ -15,9 +16,55 @@ import {
   RESULT_VIEW,
   cgpaText,
   formatDate,
+  splitList,
 } from '@/utils/campus';
 
 const panel = 'rounded-xl border border-brand-border bg-white';
+
+/** Pilot check: does the eligible list match the list the college made by hand? */
+function CompareList({ id }) {
+  const [text, setText] = useState('');
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    const rolls = splitList(text.replace(/\s+/g, ','));
+    if (!rolls.length) return;
+    setBusy(true);
+    setError('');
+    try {
+      setResult(await campusService.compare(id, rolls));
+    } catch (err) {
+      setError(apiError(err, 'Could not compare the lists.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const Group = ({ title, rows }) => rows.length > 0 && (
+    <div>
+      <h4 className="text-xs font-semibold text-slate-900">{title} ({rows.length})</h4>
+      <ul className="mt-1 space-y-1 text-xs text-slate-700">
+        {rows.map((r) => <li key={r.roll_number}><strong>{r.roll_number}</strong>{r.name && ` ${r.name}`}: {r.reasons.join('; ') || 'Eligible'}</li>)}
+      </ul>
+    </div>
+  );
+  return (
+    <details className={`${panel} p-5`}>
+      <summary className="cursor-pointer text-sm font-semibold text-slate-900">Compare with your own list</summary>
+      <p className="mt-2 text-sm text-slate-600">Paste the roll numbers your team picked by hand. AspirePath shows where the two lists differ and why.</p>
+      <Textarea label="Roll numbers" name="roll_numbers" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="21CS101, 21CS102" />
+      <Button className="mt-3" size="sm" variant="outline" isLoading={busy} onClick={run} disabled={!text.trim()}>Compare</Button>
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      {result && (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-slate-800"><strong>{result.agreement_percent}%</strong> agreement. {result.agree} on both lists.</p>
+          <Group title="Only on your list" rows={result.only_on_your_list} />
+          <Group title="Only eligible here" rows={result.only_eligible_here} />
+        </div>
+      )}
+    </details>
+  );
+}
 
 export default function DriveDetailPage() {
   const { id } = useParams();
@@ -153,6 +200,8 @@ export default function DriveDetailPage() {
           </p>
         )}
       </section>
+
+      {drive.status !== 'draft' && <CompareList id={id} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Student lists" className="flex flex-wrap gap-1.5">

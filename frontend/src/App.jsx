@@ -110,6 +110,7 @@ const CampusPlacementsPage = lazyWithRetry(studentPageImports.CampusPlacementsPa
 const PlacementCellPage = lazyWithRetry(studentPageImports.PlacementCellPage);
 const DriveEditorPage = lazyWithRetry(studentPageImports.DriveEditorPage);
 const DriveDetailPage = lazyWithRetry(studentPageImports.DriveDetailPage);
+const StudentReviewPage = lazyWithRetry(studentPageImports.StudentReviewPage);
 const AdminCollegesPage = lazyWithRetry(adminPageImports.AdminCollegesPage);
 
 export default function App() {
@@ -222,6 +223,7 @@ export default function App() {
                   <Route path="/placement-cell/drives/new" element={<DriveEditorPage />} />
                   <Route path="/placement-cell/drives/:id" element={<DriveDetailPage />} />
                   <Route path="/placement-cell/drives/:id/edit" element={<DriveEditorPage />} />
+                  <Route path="/placement-cell/students/:id" element={<StudentReviewPage />} />
                   <Route path="/marketplace/my-listings" element={<MyListingsPage />} />
                   <Route path="/marketplace/:projectId" element={<MarketplaceDetailPage />} />
                   <Route path="/library" element={<LibraryPage />} />

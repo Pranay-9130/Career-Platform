@@ -42,6 +42,24 @@ export const campusService = {
     const match = /filename="([^"]+)"/.exec(response.headers?.['content-disposition'] || '');
     return { blob: response.data, filename: match ? match[1] : `drive-${list}.csv` };
   },
+  async pilotMetrics() {
+    return (await api.get('/campus/pilot-metrics')).data;
+  },
+  async compare(id, rollNumbers) {
+    return (await api.post(`/campus/drives/${id}/compare`, { roll_numbers: rollNumbers })).data;
+  },
+  async studentProfile(id) {
+    return (await api.get(`/campus/students/${id}/placement-profile`)).data;
+  },
+  async verify(id, fields) {
+    return (await api.post(`/campus/students/${id}/verify`, { fields })).data;
+  },
+  async academicChanges(status = 'pending') {
+    return (await api.get('/campus/academic-changes', { params: { status } })).data;
+  },
+  async decideChange(id, action, reason) {
+    return (await api.post(`/campus/academic-changes/${id}/decision`, { action, reason: reason || null })).data;
+  },
   async summary() {
     return (await api.get('/campus/my/summary')).data;
   },
