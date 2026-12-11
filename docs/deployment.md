@@ -12,6 +12,8 @@ For the current single-domain Render/Docker deployment, follow
 
 ---
 
+For running the admin panel after launch, see the [admin handover guide](admin-handover.md).
+
 ## 1. Cloud Architecture Overview
 
 ### Phase 1: Immediate Launch (Free Tier Temporary Cloud URLs)
