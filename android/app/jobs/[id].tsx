@@ -129,7 +129,7 @@ export default function JobDetailScreen() {
         subtitle={job.company_name}
         rightAction={
           <TouchableOpacity
-            onPress={() => Alert.alert('Share Opportunity', `AspirePath Opportunity:\n${job.title} at ${job.company_name}\n${job.apply_url || 'https://aspirepath.vercel.app/jobs'}`)}
+            onPress={() => Alert.alert('Share Opportunity', `AspirePath Opportunity:\n${job.title} at ${job.company_name}\n${job.apply_url || 'https://aspirespath.com/jobs'}`)}
             style={{ padding: 6 }}
           >
             <Share2 size={20} color={colors.text} />
