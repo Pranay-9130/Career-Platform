@@ -42,6 +42,23 @@ Only when a migration itself is wrong.
 5. Downgrades drop the tables or columns that revision added. Data in them is lost; restore from the
    backup if it matters.
 
+### AspirePath 2.0 tables
+
+The 2.0 migrations only add new tables; no existing table or column changes, so public jobs, logins and
+applications keep working after a downgrade. In order, newest last:
+
+| Revision | Adds |
+|---|---|
+| d1e2f3a40024 | institutions, domains, student and staff links |
+| e2f3a4b50025 | link change requests, link history, recovery emails |
+| f3a4b5c60026 | placement profiles, academic change requests |
+| a4b5c6d70027 | campus drives, eligibility rules, results, placement applications |
+| b5c6d7e80028 | campus notices (one notice per event) |
+
+To turn campus placements off without losing data, roll back the backend code only and leave the tables.
+Downgrade a 2.0 revision only when that migration itself is broken, and back up first: it drops the
+student and staff data in those tables.
+
 ## 4. Backups
 
 - The database is managed PostgreSQL. Confirm with the client which provider and plan it is, who has
