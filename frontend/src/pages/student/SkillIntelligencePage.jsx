@@ -37,6 +37,7 @@ import OverviewPanel from '@/components/skillIntelligence/OverviewPanel';
 import SkillTabBar, { SKILL_PANEL_ID, skillTabId } from '@/components/skillIntelligence/SkillTabBar';
 import { tabFromParam } from '@/utils/skillTabs';
 import { pickerRoleTitles } from '@/utils/careerRoles';
+import MentorMessage from '@/components/skillIntelligence/MentorMessage';
 
 const COMMON_ROLES = [
   'Frontend Developer',
@@ -469,14 +470,13 @@ export default function SkillIntelligencePage() {
       setChatMessages([
         {
           role: 'assistant',
-          content: `Hello! I'm your AspirePath career mentor. I have your progress as an aspiring **${activeRoleTitle}** loaded (${gapData?.coverage_percentage ?? 0}% competency coverage, ${confirmedSkills.length} confirmed skills).\n\nHow can I help accelerate your learning, guide your project choices, or prepare for technical interviews today?`,
-          source: 'Platform AI Coach',
-        },
+          content: `Hi, I am your AspirePath career mentor. I can see your plan for **${activeRoleTitle}**: ${Math.round(gapData?.coverage_percentage ?? 0)}% skill match and ${confirmedSkills.length} confirmed skills.\n\nAsk me what to learn next, which project to build, or how to prepare for interviews.`,
+                  },
       ]);
       setSuggestedFollowups([
-        'What should I prioritize first between my top gaps?',
-        'What portfolio project should I build for my stack?',
-        'How do I reach Stage 4: Career Ready?',
+        'Which skill should I learn first?',
+        'What project should I build next?',
+        'How do I become Career Ready?',
       ]);
     }
   };
@@ -507,7 +507,6 @@ export default function SkillIntelligencePage() {
         {
           role: 'assistant',
           content: res.reply,
-          source: res.source,
         },
       ]);
       if (res.suggested_followups && res.suggested_followups.length > 0) {
@@ -535,14 +534,13 @@ export default function SkillIntelligencePage() {
     setChatMessages([
       {
         role: 'assistant',
-        content: `New session started. How can I assist you with your **${activeRoleTitle}** roadmap or projects?`,
-        source: 'Platform AI Coach',
-      },
+        content: `New chat started. What do you want to know about your **${activeRoleTitle}** plan?`,
+              },
     ]);
     setSuggestedFollowups([
-      'What should I prioritize first between my top gaps?',
-      'What portfolio project should I build for my stack?',
-      'How do I reach Stage 4: Career Ready?',
+      'Which skill should I learn first?',
+      'What project should I build next?',
+      'How do I become Career Ready?',
     ]);
     setChatError('');
     setChatInput('');
@@ -1809,21 +1807,16 @@ export default function SkillIntelligencePage() {
                   )}
 
                   <div
-                    className={`max-w-[82%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 ${
+                    className={`max-w-[82%] rounded-2xl p-3.5 text-sm leading-relaxed space-y-1.5 ${
                       isUser
                         ? 'bg-brand-primary text-white rounded-br-xs shadow-xs'
                         : 'bg-white border border-slate-200 text-brand-text rounded-bl-xs shadow-xs'
                     }`}
                   >
-                    {!isUser && msg.source && (
-                      <div className="text-xs font-bold text-slate-500 pb-0.5 border-b border-slate-100 flex items-center justify-between">
-                        <span>Career Mentor</span>
-                        <span className="font-normal lowercase text-xs text-slate-500">
-                          {msg.source}
-                        </span>
-                      </div>
+{!isUser && (
+                      <div className="text-xs font-semibold text-slate-500 pb-1 border-b border-slate-100">Career Mentor</div>
                     )}
-                    <div className="whitespace-pre-line break-words">{msg.content}</div>
+                    {isUser ? <div className="whitespace-pre-line break-words">{msg.content}</div> : <MentorMessage text={msg.content} />}
                   </div>
 
                   {isUser && (
@@ -1841,9 +1834,10 @@ export default function SkillIntelligencePage() {
                 <div className="w-7 h-7 rounded-xl bg-blue-50 text-brand-primary flex items-center justify-center shrink-0 border border-blue-100 animate-pulse">
                   <GraduationCap className="w-3.5 h-3.5 text-brand-primary" />
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs p-3 text-xs text-slate-500 shadow-xs flex items-center gap-2">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-brand-primary" />
-                  <span>Reviewing your skill gaps...</span>
+                <div role="status" aria-label="The mentor is typing" className="bg-white border border-slate-200 rounded-2xl rounded-bl-xs px-4 py-3 shadow-xs flex items-center gap-1">
+                  {[0, 1, 2].map((dot) => (
+                    <span key={dot} className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce motion-reduce:animate-none" style={{ animationDelay: `${dot * 150}ms` }} />
+                  ))}
                 </div>
               </div>
             )}
@@ -1874,7 +1868,7 @@ export default function SkillIntelligencePage() {
           {suggestedFollowups.length > 0 && !chatLoading && (
             <div className="pt-2 pb-2 flex flex-wrap gap-1.5 shrink-0">
               <span className="text-xs font-bold text-slate-500 py-1 block w-full">
-                Suggested Questions:
+                Suggested questions
               </span>
               {suggestedFollowups.map((fu, idx) => (
                 <button
