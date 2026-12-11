@@ -572,9 +572,10 @@ export default function ProjectDetailPage() {
     <div className="min-h-screen bg-slate-50/60 pb-20">
       <SEO
         title={project.title}
-        description={project.short_description || `Explore ${project.title} on Student Career Platform.`}
+        description={(project.short_description || project.problem_statement || `${project.title}: a student project with source code, tech stack and setup guide on AspirePath.`).slice(0, 160)}
         canonical={`/projects/${project.slug}`}
         ogType="article"
+        ogImageAlt={project.screenshots?.[0]?.image_url || project.cover_image_url ? `${project.title} preview` : undefined}
         ogImage={resolveMediaUrl(project.screenshots?.[0]?.image_url || project.cover_image_url) || undefined}
         schema={[
           getProjectCreativeWorkSchema(project),

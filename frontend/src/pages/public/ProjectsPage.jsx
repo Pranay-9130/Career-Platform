@@ -250,9 +250,7 @@ export default function ProjectsPage() {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-20">
       <SEO
-        title="Explore Student Projects & Open-Source Portfolios"
-        description="Browse student-built capstone projects and production apps. Filter by tech stack, difficulty, and domain to find inspiration and collaborators."
-        canonical="/projects"
+        page="/projects"
         schema={getBreadcrumbListSchema([
           { name: "Home", path: "/" },
           { name: "Projects", path: "/projects" },

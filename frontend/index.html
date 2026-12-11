@@ -9,46 +9,82 @@
     <link rel="apple-touch-icon" href="/logo-mark.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0284c7" />
-    <title>AspirePath | Your Journey. Your Skills. Your Future.</title>
+    <title>AspirePath | Free Career Tools for College Students</title>
     <meta
       name="description"
-      content="From your first project to your first job. Discover open-source student projects, craft ATS-optimized resumes, check your resume against job descriptions, and land entry-level tech roles."
+      content="Free career tools for students: ATS resume check, resume templates, skill gap analysis, interview prep, student projects and fresher jobs in one place."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="canonical" href="https://aspirespath.com" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="application-name" content="AspirePath" />
+    <meta name="apple-mobile-web-app-title" content="AspirePath" />
 
-    <!-- Open Graph / Facebook -->
+    <!-- Open Graph -->
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="AspirePath" />
     <meta property="og:url" content="https://aspirespath.com" />
-    <meta property="og:title" content="AspirePath | Your Journey. Your Skills. Your Future." />
+    <meta property="og:title" content="AspirePath | Free Career Tools for College Students" />
     <meta
       property="og:description"
-      content="Discover open-source student projects, craft ATS-optimized resumes, check your resume against job descriptions, and land entry-level tech roles."
+      content="Free career tools for students: ATS resume check, resume templates, skill gap analysis, interview prep, student projects and fresher jobs in one place."
     />
     <meta property="og:image" content="https://aspirespath.com/og-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AspirePath: free career tools, student projects and jobs for students" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@aspirepath" />
-    <meta name="twitter:title" content="AspirePath | Your Journey. Your Skills. Your Future." />
+    <meta name="twitter:title" content="AspirePath | Free Career Tools for College Students" />
     <meta
       name="twitter:description"
-      content="Discover open-source student projects, craft ATS-optimized resumes, check your resume against job descriptions, and land entry-level tech roles."
+      content="Free career tools for students: ATS resume check, resume templates, skill gap analysis, interview prep, student projects and fresher jobs in one place."
     />
     <meta name="twitter:image" content="https://aspirespath.com/og-preview.png" />
+    <meta name="twitter:image:alt" content="AspirePath: free career tools, student projects and jobs for students" />
 
-    <!-- Structured Data (JSON-LD) Base WebSite -->
+    <!-- Site-wide structured data: the organization and the website with its search box -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "AspirePath",
-        "url": "https://aspirespath.com",
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": "https://aspirespath.com/projects?search={search_term_string}",
-          "query-input": "required name=search_term_string"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://aspirespath.com/#organization",
+            "name": "AspirePath",
+            "url": "https://aspirespath.com",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://aspirespath.com/logo-mark.png",
+              "width": 260,
+              "height": 273
+            },
+            "email": "aspirepath.team@gmail.com",
+            "sameAs": [
+              "https://www.linkedin.com/company/aspirepath-career-platform/",
+              "https://www.instagram.com/aspirepath.official/"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://aspirespath.com/#website",
+            "name": "AspirePath",
+            "alternateName": ["Aspire Path", "aspirespath.com"],
+            "url": "https://aspirespath.com",
+            "inLanguage": "en-IN",
+            "publisher": { "@id": "https://aspirespath.com/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://aspirespath.com/projects?search={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
       }
     </script>
 

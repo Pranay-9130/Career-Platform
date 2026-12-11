@@ -1,33 +1,55 @@
 import { useEffect } from "react";
+import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
+  PAGE_SEO,
+  SITE_NAME,
+  absoluteUrl,
+  formatTitle,
+} from "@/seo/pages";
 
-const BASE_URL = "https://aspirespath.com";
-const DEFAULT_TITLE = "AspirePath | Your Journey. Your Skills. Your Future.";
-const DEFAULT_DESCRIPTION =
-  "Discover student projects, showcase your work, build an ATS-compliant resume, check your resume against real job descriptions, and find verified tech opportunities.";
-const DEFAULT_IMAGE = `${BASE_URL}/og-preview.png`;
+const INDEX_ROBOTS = "index, follow, max-image-preview:large, max-snippet:-1";
+const NOINDEX_ROBOTS = "noindex, follow";
 
+// Canonical URLs always point at the primary domain and drop query strings,
+// so filtered or tracked links and the old vercel.app host fold into one URL.
+function canonicalFor(canonical) {
+  if (canonical) return absoluteUrl(canonical);
+  const path = typeof window !== "undefined" ? window.location.pathname : "/";
+  return absoluteUrl(path.replace(/\/+$/, "") || "/");
+}
+
+/**
+ * Sets the title, description, canonical, social and robots tags for a page.
+ * Pass `page` with a path from src/seo/pages.js to use the shared metadata,
+ * or pass title/description directly for pages built from data.
+ */
 export default function SEO({
+  page,
   title,
-  description = DEFAULT_DESCRIPTION,
+  description,
   canonical,
   ogType = "website",
-  ogImage = DEFAULT_IMAGE,
+  ogImage = DEFAULT_OG_IMAGE,
+  ogImageAlt = DEFAULT_OG_IMAGE_ALT,
   schema = null,
   noindex = false,
 }) {
-  useEffect(() => {
-    // 1. Title
-    const formattedTitle = title
-      ? title.includes("AspirePath")
-        ? title
-        : `${title} | AspirePath`
-      : DEFAULT_TITLE;
-    document.title = formattedTitle;
+  const shared = page ? PAGE_SEO[page] : null;
+  const finalTitle = formatTitle(title || shared?.title);
+  const finalDescription = description || shared?.description || PAGE_SEO["/"].description;
+  const finalCanonical = canonical || page;
+  const schemaKey = schema ? JSON.stringify(schema) : "";
 
-    // Helper to set/update meta tag
+  useEffect(() => {
+    document.title = finalTitle;
+
     const setMetaTag = (attrName, attrValue, content) => {
-      if (!content) return;
       let el = document.querySelector(`meta[${attrName}="${attrValue}"]`);
+      if (!content) {
+        if (el) el.remove();
+        return;
+      }
       if (!el) {
         el = document.createElement("meta");
         el.setAttribute(attrName, attrValue);
@@ -36,9 +58,7 @@ export default function SEO({
       el.setAttribute("content", content);
     };
 
-    // Helper to set/update link tag
     const setLinkTag = (rel, href) => {
-      if (!href) return;
       let el = document.querySelector(`link[rel="${rel}"]`);
       if (!el) {
         el = document.createElement("link");
@@ -48,52 +68,45 @@ export default function SEO({
       el.setAttribute("href", href);
     };
 
-    // 2. Standard Meta & Search Engine Directives
-    setMetaTag("name", "description", description);
-    setMetaTag("name", "robots", noindex ? "noindex, nofollow" : "index, follow");
+    const canonicalUrl = canonicalFor(finalCanonical);
+    const image = absoluteUrl(ogImage);
+    const isDefaultImage = image === DEFAULT_OG_IMAGE;
 
-    // 3. Canonical URL
-    const canonicalUrl = canonical
-      ? canonical.startsWith("http")
-        ? canonical
-        : `${BASE_URL}${canonical}`
-      : window.location.href;
+    setMetaTag("name", "description", finalDescription);
+    setMetaTag("name", "robots", noindex ? NOINDEX_ROBOTS : INDEX_ROBOTS);
     setLinkTag("canonical", canonicalUrl);
 
-    // 4. Open Graph Tags
-    setMetaTag("property", "og:title", formattedTitle);
-    setMetaTag("property", "og:description", description);
+    setMetaTag("property", "og:site_name", SITE_NAME);
+    setMetaTag("property", "og:locale", "en_IN");
     setMetaTag("property", "og:type", ogType);
+    setMetaTag("property", "og:title", finalTitle);
+    setMetaTag("property", "og:description", finalDescription);
     setMetaTag("property", "og:url", canonicalUrl);
-    setMetaTag("property", "og:image", ogImage);
-    setMetaTag("property", "og:site_name", "AspirePath");
+    setMetaTag("property", "og:image", image);
+    setMetaTag("property", "og:image:alt", ogImageAlt);
+    // Width and height are only known for the default preview image.
+    setMetaTag("property", "og:image:width", isDefaultImage ? "1200" : null);
+    setMetaTag("property", "og:image:height", isDefaultImage ? "630" : null);
 
-    // 5. Twitter Card Tags
     setMetaTag("name", "twitter:card", "summary_large_image");
-    setMetaTag("name", "twitter:title", formattedTitle);
-    setMetaTag("name", "twitter:description", description);
-    setMetaTag("name", "twitter:image", ogImage);
+    setMetaTag("name", "twitter:title", finalTitle);
+    setMetaTag("name", "twitter:description", finalDescription);
+    setMetaTag("name", "twitter:image", image);
+    setMetaTag("name", "twitter:image:alt", ogImageAlt);
 
-    // 6. JSON-LD Structured Data
-    const existingScript = document.getElementById("json-ld-seo");
-    if (existingScript) {
-      existingScript.remove();
-    }
-
-    if (schema) {
+    document.getElementById("json-ld-seo")?.remove();
+    if (schemaKey) {
       const script = document.createElement("script");
       script.id = "json-ld-seo";
       script.type = "application/ld+json";
-      script.textContent = JSON.stringify(schema);
+      script.textContent = schemaKey;
       document.head.appendChild(script);
     }
 
     return () => {
-      // Optional cleanup on unmount
-      const s = document.getElementById("json-ld-seo");
-      if (s) s.remove();
+      document.getElementById("json-ld-seo")?.remove();
     };
-  }, [title, description, canonical, ogType, ogImage, schema, noindex]);
+  }, [finalTitle, finalDescription, finalCanonical, ogType, ogImage, ogImageAlt, schemaKey, noindex]);
 
   return null;
 }

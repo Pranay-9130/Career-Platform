@@ -27,6 +27,8 @@ import { getSafeExternalUrl } from '@/utils/profileLinks';
 import Badge from '@/components/common/Badge';
 import Skeleton from '@/components/common/Skeleton';
 import Breadcrumbs from '@/components/common/Breadcrumbs';
+import SEO from '@/components/common/SEO';
+import { getProfilePageSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
 
 export default function PublicProfilePage() {
   const { username } = useParams();
@@ -94,11 +96,42 @@ export default function PublicProfilePage() {
       .toUpperCase();
   };
 
+  // /profile/<name> and /portfolio/<name> are aliases; /u/<name> is the one URL search engines see.
+  const canonicalPath = `/u/${username}`;
+  const displayName = profile?.full_name || `@${username}`;
+  const seoTag = error ? (
+    <SEO title="Portfolio not available" canonical={canonicalPath} noindex />
+  ) : (
+    <SEO
+      title={`${displayName}: Student Developer Portfolio`}
+      description={
+        (profile?.headline || profile?.bio || '').slice(0, 150) ||
+        `See ${displayName}'s projects, skills and links on AspirePath, the student career platform.`
+      }
+      canonical={canonicalPath}
+      ogType="profile"
+      ogImage={profile?.avatar_url || undefined}
+      ogImageAlt={profile?.avatar_url ? `${displayName} on AspirePath` : undefined}
+      schema={
+        profile
+          ? [
+              getProfilePageSchema(profile, canonicalPath),
+              getBreadcrumbListSchema([
+                { name: 'Home', path: '/' },
+                { name: displayName, path: canonicalPath },
+              ]),
+            ]
+          : null
+      }
+    />
+  );
+
   // 404 / Inactive / Server Error State
   if (!loading && error) {
     if (error === 'inactive') {
       return (
         <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-6">
+          {seoTag}
           <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
             <FolderGit2 className="w-8 h-8" />
           </div>
@@ -126,6 +159,7 @@ export default function PublicProfilePage() {
     if (error === 'not_found') {
       return (
         <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-6">
+          {seoTag}
           <div className="w-16 h-16 rounded-2xl bg-blue-50 text-brand-primary flex items-center justify-center mx-auto">
             <FolderGit2 className="w-8 h-8" />
           </div>
@@ -158,6 +192,7 @@ export default function PublicProfilePage() {
     // Generic server / network error
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-6">
+        {seoTag}
         <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
           <FolderGit2 className="w-8 h-8" />
         </div>
@@ -187,6 +222,7 @@ export default function PublicProfilePage() {
 
   return (
     <div className="min-h-screen bg-slate-50/50 pb-16">
+      {seoTag}
       {/* Standard Accessible Breadcrumb Navigation */}
       <Breadcrumbs
         items={[

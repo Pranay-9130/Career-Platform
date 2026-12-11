@@ -4,11 +4,7 @@ import FeatureExplainer from '@/components/layout/FeatureExplainer';
 export default function PublicPlacementPrepPage() {
   return (
     <FeatureExplainer
-      seo={{
-        title: 'Placement Preparation | Interview Questions and Guides | AspirePath',
-        description: 'Practise common technical interview questions by role and topic, and download PDF guides to study offline.',
-        path: '/features/placement-preparation',
-      }}
+      seo={{ path: '/features/placement-preparation' }}
       name="Placement Preparation"
       intro="Practise common interview questions for your role and download guides to study offline."
       appRoute="/placement-preparation"

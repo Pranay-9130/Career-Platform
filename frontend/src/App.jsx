@@ -7,6 +7,7 @@ import { ProtectedRoute, RoleGuard } from './components/auth';
 import PageLoadingFallback from './components/common/PageLoadingFallback';
 import ScrollToTop from './components/common/ScrollToTop';
 import { ErrorBoundary } from './components/common';
+import NoIndex from './components/common/NoIndex';
 
 // Layouts
 import PublicLayout from './layouts/PublicLayout';
@@ -166,7 +167,7 @@ export default function App() {
                 <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
                 <Route path="/download-app" element={<DownloadAppPage />} />
                 <Route path="/download" element={<Navigate to="/download-app" replace />} />
-                <Route path="/design-system" element={<DesignSystemShowcasePage />} />
+                <Route path="/design-system" element={<><NoIndex path="/design-system" /><DesignSystemShowcasePage /></>} />
 
                 {/* Public Feature Preview Pages */}
                 <Route path="/features/career-discovery" element={<Navigate to="/career-discovery" replace />} />
@@ -186,10 +187,10 @@ export default function App() {
                 <Route path="/portfolio/:username" element={<PublicProfilePage />} />
 
                 {/* Auth Flow */}
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/login" element={<><NoIndex path="/login" /><LoginPage /></>} />
+                <Route path="/register" element={<><NoIndex path="/register" /><RegisterPage /></>} />
+                <Route path="/forgot-password" element={<><NoIndex path="/forgot-password" /><ForgotPasswordPage /></>} />
+                <Route path="/reset-password" element={<><NoIndex title="Reset Password" /><ResetPasswordPage /></>} />
               </Route>
 
               {/* Student Workspace Routes: Protected by Session */}

@@ -1,0 +1,13 @@
+{
+  "name": "AspirePath",
+  "short_name": "AspirePath",
+  "description": "Free career tools, student projects and fresher jobs for college students.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0284c7",
+  "icons": [
+    { "src": "/logo-mark.png", "sizes": "260x273", "type": "image/png" },
+    { "src": "/favicon.png", "sizes": "32x32", "type": "image/png" }
+  ]
+}

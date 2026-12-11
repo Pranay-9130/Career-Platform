@@ -23,6 +23,8 @@ import {
   ScanSearch,
 } from 'lucide-react';
 import { Button, Badge } from '@/components/common';
+import SEO from '@/components/common/SEO';
+import { getFaqSchema } from '@/utils/seoSchemas';
 
 export default function DownloadAppPage() {
   const [appInfo, setAppInfo] = useState({
@@ -177,6 +179,7 @@ export default function DownloadAppPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-20">
+      <SEO page="/download-app" schema={getFaqSchema(faqs.map((f) => ({ question: f.q, answer: f.a })))} />
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-blue-50/80 border-b border-brand-border/60 pt-12 pb-16 lg:pt-16 lg:pb-24">
         {/* Subtle decorative background shapes */}

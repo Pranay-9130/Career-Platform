@@ -282,9 +282,7 @@ export default function TemplatesPage() {
   return (
     <div className="min-h-screen bg-brand-bg py-10 px-4 sm:px-6 lg:px-8">
       <SEO
-        title="Resume Templates"
-        description="Choose from our professionally designed templates to create your perfect resume."
-        canonical="/templates"
+        page="/templates"
         schema={[
           getSoftwareApplicationSchema(
             'Resume Templates',

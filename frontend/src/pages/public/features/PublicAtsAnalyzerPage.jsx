@@ -4,11 +4,7 @@ import FeatureExplainer from '@/components/layout/FeatureExplainer';
 export default function PublicAtsAnalyzerPage() {
   return (
     <FeatureExplainer
-      seo={{
-        title: 'ATS Resume Analyzer | AspirePath',
-        description: 'Upload your resume and get an ATS score, missing keywords and clear tips to improve it. Free for students.',
-        path: '/features/ats-analyzer',
-      }}
+      seo={{ path: '/features/ats-analyzer' }}
       name="ATS Resume Analyzer"
       intro="Upload your resume and get clear tips to improve it before you apply."
       appRoute="/ats-analyzer"

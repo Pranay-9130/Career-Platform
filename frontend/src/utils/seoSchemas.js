@@ -2,7 +2,9 @@
  * Schema.org JSON-LD Structured Data Generators for Student Career Platform
  */
 
-const BASE_URL = "https://aspirespath.com";
+import { SITE_URL } from "../seo/pages.js";
+
+const BASE_URL = SITE_URL;
 
 // new Date("bad").toISOString() throws, which would take the whole page down.
 function toIsoDate(value, fallback) {
@@ -18,7 +20,8 @@ export function getWebsiteSchema() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "AspirePath",
-    "alternateName": "AspirePath",
+    "alternateName": ["Aspire Path", "aspirespath.com"],
+    "inLanguage": "en-IN",
     "url": BASE_URL,
     "description": "From your first project to your first job. Discover open-source student projects, craft ATS-optimized resumes, check your resume against job descriptions, and land entry-level tech roles.",
     "potentialAction": {
@@ -38,7 +41,13 @@ export function getOrganizationSchema() {
     "@type": "Organization",
     "name": "AspirePath",
     "url": BASE_URL,
-    "logo": `${BASE_URL}/logo.png`,
+    "logo": {
+      "@type": "ImageObject",
+      "url": `${BASE_URL}/logo-mark.png`,
+      "width": 260,
+      "height": 273
+    },
+    "email": "aspirepath.team@gmail.com",
     "description": "Connecting university students and self-taught developers with impactful project showcases and hiring tech companies.",
     "sameAs": [
       "https://www.linkedin.com/company/aspirepath-career-platform/",
@@ -166,7 +175,39 @@ export function getSoftwareApplicationSchema(name, description, path) {
     "offers": {
       "@type": "Offer",
       "price": "0",
-      "priceCurrency": "USD"
+      "priceCurrency": "INR"
+    }
+  };
+}
+
+// Question and answer pairs shown on the page, as schema.org FAQPage.
+export function getFaqSchema(items = []) {
+  const valid = items.filter((item) => item?.question && item?.answer);
+  if (valid.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": valid.map((item) => ({
+      "@type": "Question",
+      "name": item.question,
+      "acceptedAnswer": { "@type": "Answer", "text": item.answer }
+    }))
+  };
+}
+
+export function getProfilePageSchema(profile, path) {
+  if (!profile) return null;
+  const name = profile.full_name || profile.username;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "url": `${BASE_URL}${path}`,
+    "mainEntity": {
+      "@type": "Person",
+      "name": name,
+      "alternateName": profile.username || undefined,
+      "description": profile.headline || profile.bio || undefined,
+      "image": profile.avatar_url || undefined
     }
   };
 }

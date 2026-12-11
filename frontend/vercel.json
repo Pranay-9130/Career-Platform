@@ -26,8 +26,12 @@
       "destination": "https://careerplatform-api.onrender.com/api/:path*"
     },
     {
+      "source": "/sitemap-projects.xml",
+      "destination": "https://careerplatform-api.onrender.com/sitemap-projects.xml"
+    },
+    {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app-shell.html"
     }
   ],
   "headers": [

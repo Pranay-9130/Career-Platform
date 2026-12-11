@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 import SEO from '@/components/common/SEO';
+import { getBreadcrumbListSchema } from '@/utils/seoSchemas';
 import AttendanceCalculator from '@/components/survivalKit/AttendanceCalculator';
 import CgpaCalculator from '@/components/survivalKit/CgpaCalculator';
 import PlacementEligibilityChecker from '@/components/survivalKit/PlacementEligibilityChecker';
@@ -108,9 +109,12 @@ export default function CollegeSurvivalKitPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
       <SEO
-        title={`${activeTool.name} | College Survival Kit | AspirePath`}
-        description={activeTool.tagline}
-        keywords="college survival kit, attendance calculator, cgpa calculator, sgpa calculator, placement eligibility checker, in hand salary calculator, marks to percentage"
+        page={toolId && activeTool.id === toolId.toLowerCase() ? `/college-survival-kit/${activeTool.id}` : '/college-survival-kit'}
+        schema={getBreadcrumbListSchema([
+          { name: 'Home', path: '/' },
+          { name: 'College Survival Kit', path: '/college-survival-kit' },
+          ...(toolId ? [{ name: activeTool.name, path: `/college-survival-kit/${activeTool.id}` }] : []),
+        ])}
       />
 
       <div className="max-w-7xl mx-auto space-y-8">

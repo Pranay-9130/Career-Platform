@@ -81,9 +81,7 @@ export default function HomePage() {
   return (
     <div className="pb-20">
       <SEO
-        title="AspirePath | From Your First Project to Your First Job"
-        description="Free career tools for students: career quiz, skill check, ATS resume check, interview prep, student projects and fresher jobs."
-        canonical="/"
+        page="/"
         schema={[getWebsiteSchema(), getOrganizationSchema()]}
       />
 

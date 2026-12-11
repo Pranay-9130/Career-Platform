@@ -193,9 +193,7 @@ export default function JobsPage() {
   return (
     <div className="min-h-screen bg-slate-50/50 py-8 px-4 sm:px-6 lg:px-8">
       <SEO
-        title="Curated Tech Jobs & Internships for Students"
-        description="Discover junior developer jobs, tech internships, and entry-level engineering roles. Search by tech stack, remote flexibility, and category."
-        canonical="/jobs"
+        page="/jobs"
         schema={getBreadcrumbListSchema([
           { name: "Home", path: "/" },
           { name: "Jobs & Internships", path: "/jobs" },

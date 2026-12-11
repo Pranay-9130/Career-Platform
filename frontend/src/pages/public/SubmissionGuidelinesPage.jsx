@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { Button, Card, Badge, Breadcrumbs } from '@/components/common';
 import { useAuth } from '@/context/AuthContext';
+import SEO from '@/components/common/SEO';
+import { getBreadcrumbListSchema } from '@/utils/seoSchemas';
 
 const FAQS = [
   {
@@ -127,6 +129,15 @@ export default function SubmissionGuidelinesPage() {
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-24">
+      <SEO
+        page="/submission-guidelines"
+        schema={getBreadcrumbListSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Projects', path: '/projects' },
+          { name: 'Submission Guidelines', path: '/submission-guidelines' },
+        ])}
+      />
+
       {/* Standard Accessible Breadcrumb Navigation */}
       <Breadcrumbs
         items={[

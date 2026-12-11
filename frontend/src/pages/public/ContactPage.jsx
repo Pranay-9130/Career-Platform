@@ -121,9 +121,7 @@ export default function ContactPage() {
   return (
     <div className="py-12 sm:py-16 space-y-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <SEO
-        title="Contact Us & Platform Support"
-        description="Have questions about student project submission, ATS resume scores, or employer partnerships? Contact the Student Career Platform team."
-        canonical="/contact"
+        page="/contact"
         schema={[
           getOrganizationSchema(),
           getBreadcrumbListSchema([

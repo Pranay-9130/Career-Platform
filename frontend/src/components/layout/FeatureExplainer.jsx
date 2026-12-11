@@ -37,9 +37,7 @@ export default function FeatureExplainer({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">
       <SEO
-        title={seo.title}
-        description={seo.description}
-        canonical={seo.path}
+        page={seo.path}
         schema={getBreadcrumbListSchema([
           { name: 'Home', path: '/' },
           { name, path: seo.path },

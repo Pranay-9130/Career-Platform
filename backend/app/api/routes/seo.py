@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from xml.sax.saxutils import escape
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -6,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.project import Project
-from app.models.job import Job
 
 router = APIRouter(tags=["SEO & Sitemaps"])
 
@@ -20,7 +20,7 @@ def _format_date(dt: datetime | None) -> str:
 async def generate_sitemap_xml(db: AsyncSession, base_url: str) -> str:
     """
     Builds an XML sitemap complying with the sitemaps.org protocol,
-    dynamically incorporating all published projects and active jobs.
+    dynamically incorporating all published projects.
     """
     # 1. Fetch published projects only
     stmt_projects = (
@@ -31,14 +31,8 @@ async def generate_sitemap_xml(db: AsyncSession, base_url: str) -> str:
     projects_res = await db.execute(stmt_projects)
     published_projects = projects_res.all()
 
-    # 2. Fetch active jobs only
-    stmt_jobs = (
-        select(Job.id, Job.updated_at, Job.created_at)
-        .where(Job.is_active.is_(True))
-        .order_by(Job.created_at.desc())
-    )
-    jobs_res = await db.execute(stmt_jobs)
-    active_jobs = jobs_res.all()
+    # Job detail pages need a sign-in, so crawlers would only see the login
+    # page. They are left out of the sitemap on purpose.
 
     today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -83,21 +77,8 @@ async def generate_sitemap_xml(db: AsyncSession, base_url: str) -> str:
 
     # Add published projects
     for proj in published_projects:
-        loc = f"{base_url}/projects/{proj.slug}"
+        loc = f"{base_url}/projects/{escape(proj.slug)}"
         mod_date = _format_date(proj.updated_at or proj.created_at)
-        urls_xml.append(
-            f"  <url>\n"
-            f"    <loc>{loc}</loc>\n"
-            f"    <lastmod>{mod_date}</lastmod>\n"
-            f"    <changefreq>weekly</changefreq>\n"
-            f"    <priority>0.8</priority>\n"
-            f"  </url>"
-        )
-
-    # Add active jobs
-    for job in active_jobs:
-        loc = f"{base_url}/jobs/{job.id}"
-        mod_date = _format_date(job.updated_at or job.created_at)
         urls_xml.append(
             f"  <url>\n"
             f"    <loc>{loc}</loc>\n"
@@ -114,6 +95,30 @@ async def generate_sitemap_xml(db: AsyncSession, base_url: str) -> str:
         + "\n</urlset>"
     )
     return xml_content
+
+
+async def generate_projects_sitemap_xml(db: AsyncSession, base_url: str) -> str:
+    """Sitemap of published project pages only. The static pages are listed in
+    the frontend's own sitemap-pages.xml, built from src/seo/pages.js."""
+    result = await db.execute(
+        select(Project.slug, Project.updated_at, Project.created_at)
+        .where(Project.status == "Published")
+        .order_by(Project.created_at.desc())
+    )
+    urls = [
+        f"  <url>\n"
+        f"    <loc>{base_url}/projects/{escape(row.slug)}</loc>\n"
+        f"    <lastmod>{_format_date(row.updated_at or row.created_at)}</lastmod>\n"
+        f"  </url>"
+        for row in result.all()
+        if row.slug
+    ]
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + ("\n".join(urls) + "\n" if urls else "")
+        + "</urlset>"
+    )
 
 
 # Signed-in pages. "/profile$" blocks only the settings page, not the public
@@ -133,6 +138,8 @@ PRIVATE_PATHS = (
     "/settings",
     "/projects/submit",
     "/reset-password",
+    "/marketplace",
+    "/library",
     "/api/",
 )
 
@@ -154,6 +161,18 @@ async def sitemap_endpoint(db: AsyncSession = Depends(get_db)):
     base_url = settings.FRONTEND_URL.rstrip("/")
     xml_data = await generate_sitemap_xml(db, base_url)
     return Response(content=xml_data, media_type="application/xml")
+
+
+@router.get("/sitemap-projects.xml", response_class=Response)
+async def projects_sitemap_endpoint(db: AsyncSession = Depends(get_db)):
+    """Published project pages, served on the site through a Vercel rewrite."""
+    base_url = settings.FRONTEND_URL.rstrip("/")
+    xml_data = await generate_projects_sitemap_xml(db, base_url)
+    return Response(
+        content=xml_data,
+        media_type="application/xml",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
 
 
 @router.get("/robots.txt", response_class=Response)

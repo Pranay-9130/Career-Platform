@@ -40,11 +40,7 @@ const CALCULATORS = [
 export default function PublicCollegeSurvivalKitPage() {
   return (
     <FeatureExplainer
-      seo={{
-        title: 'College Survival Kit | Attendance, CGPA and Salary Calculators | AspirePath',
-        description: 'Free calculators for students: attendance, CGPA and SGPA, placement eligibility, CTC to in-hand salary, and marks percentage.',
-        path: '/features/college-survival-kit',
-      }}
+      seo={{ path: '/features/college-survival-kit' }}
       name="College Survival Kit"
       intro="Your college life, simplified. Five free calculators for attendance, grades, eligibility and salary."
       appRoute="/college-survival-kit"

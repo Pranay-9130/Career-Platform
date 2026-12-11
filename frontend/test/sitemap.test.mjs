@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const sitemap = fs.readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
+import { pagesSitemap, sitemapIndex } from '../scripts/prerender-seo.mjs';
+
+const sitemap = pagesSitemap('2026-01-01');
 const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const locs = [...sitemap.matchAll(/<loc>https:\/\/aspirespath\.com([^<]*)<\/loc>/g)].map((m) => m[1] || '/');
 
@@ -36,4 +38,11 @@ test('login-only tools and redirects are left out', () => {
   for (const path of ['/ats-analyzer', '/dashboard', '/features/career-discovery', '/features/resume-builder']) {
     assert.ok(!locs.includes(path), `${path} should not be listed`);
   }
+});
+
+test('sitemap index lists the page and project sitemaps on the primary domain', () => {
+  const index = sitemapIndex('2026-01-01');
+  assert.match(index, /<sitemapindex xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
+  assert.ok(index.includes('<loc>https://aspirespath.com/sitemap-pages.xml</loc>'));
+  assert.ok(index.includes('<loc>https://aspirespath.com/sitemap-projects.xml</loc>'));
 });

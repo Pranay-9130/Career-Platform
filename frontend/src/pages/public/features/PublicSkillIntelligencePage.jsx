@@ -4,11 +4,7 @@ import FeatureExplainer from '@/components/layout/FeatureExplainer';
 export default function PublicSkillIntelligencePage() {
   return (
     <FeatureExplainer
-      seo={{
-        title: 'Skill Intelligence | AspirePath',
-        description: 'Pick a job role and see which skills you already have, which you are missing, and what to learn next.',
-        path: '/features/skill-intelligence',
-      }}
+      seo={{ path: '/features/skill-intelligence' }}
       name="Skill Intelligence"
       intro="Pick a job role and see which skills you already have and which you still need."
       appRoute="/skill-intelligence"

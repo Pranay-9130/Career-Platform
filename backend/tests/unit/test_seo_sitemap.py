@@ -73,10 +73,10 @@ async def test_sitemap_xml_returns_valid_xml_structure(client):
 
 
 @pytest.mark.asyncio
-async def test_sitemap_dynamically_includes_published_projects_and_active_jobs(client, db_session):
+async def test_sitemap_includes_published_projects_but_no_job_pages(client, db_session):
     """
-    Sitemap includes published projects and active jobs, but strictly excludes
-    draft / unpublished projects and inactive job listings.
+    Sitemap includes published projects, excludes drafts, and leaves out job
+    detail pages, which need a sign-in and would show crawlers the login page.
     """
     author = User(
         email="author@university.edu",
@@ -143,10 +143,14 @@ async def test_sitemap_dynamically_includes_published_projects_and_active_jobs(c
     assert response.status_code == 200
     xml_text = response.text
 
-    # Published project and active job must be in sitemap
     base_url = settings.FRONTEND_URL.rstrip("/")
     assert f"<loc>{base_url}/projects/{pub_project.slug}</loc>" in xml_text
-    assert f"<loc>{base_url}/jobs/{active_job.id}</loc>" in xml_text
+    assert f"/jobs/{active_job.id}" not in xml_text
+
+    projects_xml = (await client.get("/sitemap-projects.xml")).text
+    assert f"<loc>{base_url}/projects/{pub_project.slug}</loc>" in projects_xml
+    assert "secret-internal-draft" not in projects_xml
+    assert f"<loc>{base_url}/about</loc>" not in projects_xml
 
     # Draft project and inactive job MUST NOT be in sitemap
     assert "secret-internal-draft" not in xml_text
@@ -193,4 +197,13 @@ def test_static_robots_file_matches_the_api_version():
     static = Path(__file__).resolve().parents[3] / "frontend" / "public" / "robots.txt"
     if not static.exists():
         pytest.skip("frontend folder not present")
-    assert static.read_text(encoding="utf-8") == generate_robots_txt("https://aspirepath.vercel.app")
+    assert static.read_text(encoding="utf-8") == generate_robots_txt("https://aspirespath.com")
+
+
+@pytest.mark.asyncio
+async def test_projects_sitemap_is_valid_when_empty(client):
+    response = await client.get("/sitemap-projects.xml")
+    assert response.status_code == 200
+    assert "application/xml" in response.headers.get("content-type", "")
+    assert response.text.startswith('<?xml version="1.0" encoding="UTF-8"?>')
+    assert response.text.rstrip().endswith("</urlset>")
