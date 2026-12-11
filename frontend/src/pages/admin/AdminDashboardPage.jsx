@@ -43,6 +43,7 @@ import {
 import adminService from '../../services/adminService';
 import { jobApplicantService } from '../../services/jobApplicantService';
 import { Button, Badge, Modal, Input, Alert } from '@/components/common';
+import AccountBreakdown from '@/components/admin/AccountBreakdown';
 import {
   formatSalary,
   formatDeadline,
@@ -1055,7 +1056,7 @@ export default function AdminDashboardPage() {
           <div className="mt-3 text-3xl font-bold text-slate-900">
             {loadingStats ? '...' : stats.total_students}
           </div>
-          <span className="text-xs text-slate-500 mt-1 inline-block">Learners & builders</span>
+          <span className="text-xs text-slate-500 mt-1 inline-block">Students and contributors</span>
         </div>
 
         {/* Total Jobs */}
@@ -1081,6 +1082,8 @@ export default function AdminDashboardPage() {
           <span className="text-xs text-slate-500 mt-1 inline-block">Jobs & internships</span>
         </div>
       </div>
+
+      <AccountBreakdown stats={stats} loading={loadingStats} />
 
       {/* Main Tabbed Interface Navigation */}
       <div className="border-b border-brand-border flex items-center gap-3 overflow-x-auto pb-px">

@@ -21,6 +21,16 @@ class AdminStats(BaseModel):
     total_students: int = 0
     total_jobs: int = 0
     flagged_reports: int = 0
+    # Account breakdown (AspirePath 2.0 P0). total_students above keeps counting students and contributors.
+    total_users: int = 0
+    students_only: int = 0
+    contributors: int = 0
+    admins: int = 0
+    active_accounts: int = 0
+    verified_accounts: int = 0
+    completed_profiles: int = 0
+    active_last_30_days: int = 0
+    ats_scans: Optional[int] = None
 
 class StudentAdminRead(BaseModel):
     id: uuid.UUID

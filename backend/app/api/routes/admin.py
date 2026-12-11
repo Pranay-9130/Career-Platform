@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File, Response, Form
 from sqlalchemy import select, func, desc, or_
@@ -18,6 +18,9 @@ from app.models.job import Job
 from app.models.notification import Notification
 from app.models.stored_archive import StoredArchive
 from app.models.usage_event import UsageEvent
+from app.models.ats_analysis import AtsAnalysis
+from app.models.auth_session import AuthSession
+from app.models.project_report import ProjectReport
 from app.schemas.project import ProjectDetailRead
 from app.schemas.job import JobRead, JobCreate, JobUpdate
 from app.schemas.admin import (
@@ -62,14 +65,35 @@ async def get_ai_status():
 )
 async def get_admin_stats(db: AsyncSession = Depends(get_db)):
     """
-    Retrieve platform-wide operational statistics for the administration dashboard.
-    Restricted strictly to administrators.
+    Platform totals for the admin dashboard. Each number counts one clear thing:
+    total_students counts students and contributors (as before); the breakdown fields split them.
     """
+    since = datetime.now(timezone.utc) - timedelta(days=30)
+    role_count = lambda *roles: select(func.count(User.id)).where(User.role.in_(list(roles))).scalar_subquery()  # noqa: E731
+    complete_profile = (
+        select(func.count(Profile.id))
+        .where(
+            func.coalesce(func.trim(Profile.headline), "") != "",
+            func.coalesce(func.trim(Profile.university), "") != "",
+            Profile.graduation_year.is_not(None),
+        )
+        .scalar_subquery()
+    )
     stats_stmt = select(
         select(func.count(Project.id)).where(Project.status == "Submitted").scalar_subquery(),
         select(func.count(Project.id)).where(Project.status == "Published").scalar_subquery(),
-        select(func.count(User.id)).where(User.role.in_([UserRole.STUDENT, UserRole.CONTRIBUTOR])).scalar_subquery(),
+        role_count(UserRole.STUDENT, UserRole.CONTRIBUTOR),
         select(func.count(Job.id)).scalar_subquery(),
+        select(func.count(ProjectReport.id)).where(ProjectReport.status == "open").scalar_subquery(),
+        select(func.count(User.id)).scalar_subquery(),
+        role_count(UserRole.STUDENT),
+        role_count(UserRole.CONTRIBUTOR),
+        role_count(UserRole.ADMIN),
+        select(func.count(User.id)).where(User.is_active.is_(True)).scalar_subquery(),
+        select(func.count(User.id)).where(User.is_verified.is_(True)).scalar_subquery(),
+        complete_profile,
+        select(func.count(func.distinct(AuthSession.user_id))).where(AuthSession.created_at >= since).scalar_subquery(),
+        select(func.count(AtsAnalysis.id)).scalar_subquery(),
     )
     row = (await db.execute(stats_stmt)).one()
 
@@ -78,7 +102,16 @@ async def get_admin_stats(db: AsyncSession = Depends(get_db)):
         published_projects=row[1] or 0,
         total_students=row[2] or 0,
         total_jobs=row[3] or 0,
-        flagged_reports=0,
+        flagged_reports=row[4] or 0,
+        total_users=row[5] or 0,
+        students_only=row[6] or 0,
+        contributors=row[7] or 0,
+        admins=row[8] or 0,
+        active_accounts=row[9] or 0,
+        verified_accounts=row[10] or 0,
+        completed_profiles=row[11] or 0,
+        active_last_30_days=row[12] or 0,
+        ats_scans=row[13] or 0,
     )
 
 
