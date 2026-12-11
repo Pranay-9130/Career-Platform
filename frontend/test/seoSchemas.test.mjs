@@ -21,7 +21,7 @@ const job = {
 };
 
 test('site level schemas point at the production domain', () => {
-  assert.equal(getWebsiteSchema().url, 'https://aspirepath.vercel.app');
+  assert.equal(getWebsiteSchema().url, 'https://aspirespath.com');
   assert.match(getWebsiteSchema().potentialAction.target.urlTemplate, /\/projects\?search=\{search_term_string\}$/);
   assert.equal(getOrganizationSchema()['@type'], 'Organization');
 });
@@ -31,8 +31,8 @@ test('breadcrumbs are numbered from one and link to full URLs', () => {
   assert.deepEqual(
     crumbs.itemListElement.map((c) => [c.position, c.item]),
     [
-      [1, 'https://aspirepath.vercel.app'],
-      [2, 'https://aspirepath.vercel.app/jobs'],
+      [1, 'https://aspirespath.com'],
+      [2, 'https://aspirespath.com/jobs'],
     ]
   );
 });
@@ -62,7 +62,7 @@ test('project schema joins tech stack lists and builds the page URL', () => {
     tech_stack: ['Python', 'Redis'],
     owner: { full_name: 'Asha Rao' },
   });
-  assert.equal(schema.url, 'https://aspirepath.vercel.app/projects/task-queue');
+  assert.equal(schema.url, 'https://aspirespath.com/projects/task-queue');
   assert.equal(schema.programmingLanguage, 'Python, Redis');
   assert.equal(schema.author.name, 'Asha Rao');
   assert.equal(getProjectCreativeWorkSchema(undefined), null);
@@ -70,7 +70,7 @@ test('project schema joins tech stack lists and builds the page URL', () => {
 
 test('web application schema is free', () => {
   const schema = getSoftwareApplicationSchema('ATS Analyzer', 'Check a resume', '/features/ats-analyzer');
-  assert.equal(schema.url, 'https://aspirepath.vercel.app/features/ats-analyzer');
+  assert.equal(schema.url, 'https://aspirespath.com/features/ats-analyzer');
   assert.equal(schema.offers.price, '0');
 });
 

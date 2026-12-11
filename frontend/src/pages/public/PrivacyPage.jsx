@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             This Privacy Policy explains how we collect, store, process, and protect your personal information when you use
-            our web application (<a href="https://aspirepath.vercel.app" className="text-brand-primary underline">https://aspirepath.vercel.app</a>)
+            our web application (<a href="https://aspirespath.com" className="text-brand-primary underline">https://aspirespath.com</a>)
             and all associated career intelligence services.
           </p>
         </div>

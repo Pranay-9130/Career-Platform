@@ -28,7 +28,7 @@ export default function TermsPage() {
         <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
           <p>
             Welcome to AspirePath (&quot;Platform&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;). By creating an account,
-            accessing, or using AspirePath through our website (<a href="https://aspirepath.vercel.app" className="text-brand-primary underline">https://aspirepath.vercel.app</a>)
+            accessing, or using AspirePath through our website (<a href="https://aspirespath.com" className="text-brand-primary underline">https://aspirespath.com</a>)
             or associated services, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service
             (&quot;Terms&quot;) and our Privacy Policy.
           </p>

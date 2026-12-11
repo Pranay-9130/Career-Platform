@@ -16,4 +16,4 @@ Disallow: /projects/submit
 Disallow: /reset-password
 Disallow: /api/
 
-Sitemap: https://aspirepath.vercel.app/sitemap.xml
+Sitemap: https://aspirespath.com/sitemap.xml

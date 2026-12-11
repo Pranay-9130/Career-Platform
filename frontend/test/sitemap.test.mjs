@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 const sitemap = fs.readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-const locs = [...sitemap.matchAll(/<loc>https:\/\/aspirepath\.vercel\.app([^<]*)<\/loc>/g)].map((m) => m[1] || '/');
+const locs = [...sitemap.matchAll(/<loc>https:\/\/aspirespath\.com([^<]*)<\/loc>/g)].map((m) => m[1] || '/');
 
 // Routes inside the signed-in student and admin layouts start after this marker.
 const protectedStart = app.indexOf('Student Workspace Routes');

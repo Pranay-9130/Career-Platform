@@ -2,7 +2,7 @@
  * Schema.org JSON-LD Structured Data Generators for Student Career Platform
  */
 
-const BASE_URL = "https://aspirepath.vercel.app";
+const BASE_URL = "https://aspirespath.com";
 
 // new Date("bad").toISOString() throws, which would take the whole page down.
 function toIsoDate(value, fallback) {
