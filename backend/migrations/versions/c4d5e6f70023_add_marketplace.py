@@ -1,4 +1,4 @@
-"""add marketplace settings, listings and orders
+"""add free marketplace settings, listings and claims
 
 Revision ID: c4d5e6f70023
 Revises: f6a7b8c9d032
@@ -26,9 +26,6 @@ def upgrade() -> None:
         op.create_table(
             "marketplace_settings",
             sa.Column("id", sa.Uuid(), nullable=False),
-            sa.Column("min_price_paise", sa.Integer(), nullable=False),
-            sa.Column("max_price_paise", sa.Integer(), nullable=False),
-            sa.Column("commission_percent", sa.Integer(), nullable=False),
             sa.Column("enabled", sa.Boolean(), nullable=False),
             *_timestamps(),
             sa.PrimaryKeyConstraint("id"),
@@ -40,9 +37,6 @@ def upgrade() -> None:
             sa.Column("id", sa.Uuid(), nullable=False),
             sa.Column("project_id", sa.Uuid(), nullable=False),
             sa.Column("seller_id", sa.Uuid(), nullable=False),
-            sa.Column("listing_type", sa.String(length=10), nullable=False),
-            sa.Column("price_paise", sa.Integer(), nullable=True),
-            sa.Column("currency", sa.String(length=3), nullable=False),
             sa.Column("category", sa.String(length=40), nullable=False),
             sa.Column("license", sa.String(length=40), nullable=False),
             sa.Column("setup_instructions", sa.Text(), nullable=False),
@@ -69,12 +63,7 @@ def upgrade() -> None:
             sa.Column("listing_id", sa.Uuid(), nullable=False),
             sa.Column("project_id", sa.Uuid(), nullable=False),
             sa.Column("seller_id", sa.Uuid(), nullable=True),
-            sa.Column("amount_paise", sa.Integer(), nullable=False),
-            sa.Column("currency", sa.String(length=3), nullable=False),
             sa.Column("status", sa.String(length=20), nullable=False),
-            sa.Column("provider", sa.String(length=30), nullable=True),
-            sa.Column("provider_order_id", sa.String(length=100), nullable=True),
-            sa.Column("provider_payment_id", sa.String(length=100), nullable=True),
             sa.Column("download_count", sa.Integer(), nullable=False),
             sa.Column("last_download_at", sa.DateTime(timezone=True), nullable=True),
             *_timestamps(),

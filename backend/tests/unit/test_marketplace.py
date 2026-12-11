@@ -79,8 +79,6 @@ def anonymous():
 
 
 LISTING = {
-    "listing_type": "paid",
-    "price_paise": 4900,
     "category": "Web",
     "license": "MIT",
     "setup_instructions": "npm install, then npm start",
@@ -103,18 +101,18 @@ async def listed(client, db, seller, admin, body=None, slug="weather-app"):
 # ---------------------------------------------------------------- listing rules
 
 @pytest.mark.asyncio
-async def test_price_below_minimum_and_missing_ownership_are_refused(client, db_session):
+async def test_prices_and_missing_ownership_are_refused(client, db_session):
     seller = await make_user(db_session, "seller@example.com")
     project = await make_project(db_session, seller)
     act_as(seller)
     url = f"/api/marketplace/listings/{project.id}"
-    res = await client.put(url, json={**LISTING, "price_paise": 1000})
-    assert res.status_code == 422
-    assert "Rs 19" in res.json()["detail"]
+    assert (await client.put(url, json={**LISTING, "price_paise": 4900})).status_code == 422
+    assert (await client.put(url, json={**LISTING, "listing_type": "paid"})).status_code == 422
     assert (await client.put(url, json={**LISTING, "ownership_confirmed": False})).status_code == 422
     assert (await client.put(url, json={**LISTING, "license": "WTFPL"})).status_code == 422
-    assert (await client.put(url, json={**LISTING, "price_paise": None})).status_code == 422
-    assert (await client.put(url, json={**LISTING, "price_paise": 1_000_000})).status_code == 422
+    res = await client.put(url, json=LISTING)
+    assert res.status_code == 200
+    assert not {"price_paise", "currency", "listing_type"} & set(res.json())
 
 
 @pytest.mark.asyncio
@@ -160,10 +158,9 @@ async def test_listing_is_hidden_until_approved_and_review_is_logged(client, db_
     anonymous()
     page = (await client.get("/api/marketplace", params={"category": "Web"})).json()
     assert page["total"] == 1
-    assert page["items"][0]["price_paise"] == 4900
+    assert "price_paise" not in page["items"][0]
     assert "zip_storage_key" not in page["items"][0]
     assert (await client.get("/api/marketplace", params={"category": "IoT"})).json()["total"] == 0
-    assert (await client.get("/api/marketplace", params={"max_price_paise": 1900})).json()["total"] == 0
 
     actions = (await db_session.execute(select(AdminAuditLog.action))).scalars().all()
     assert "POST /api/admin/marketplace/{listing_id}/review" in actions
@@ -175,7 +172,7 @@ async def test_editing_a_live_listing_or_its_zip_sends_it_back_to_review(client,
     admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
     project, listing_id = await listed(client, db_session, seller, admin)
     act_as(seller)
-    res = await client.put(f"/api/marketplace/listings/{project.id}", json={**LISTING, "price_paise": 9900})
+    res = await client.put(f"/api/marketplace/listings/{project.id}", json={**LISTING, "setup_instructions": "pip install -r requirements.txt"})
     assert res.json()["status"] == "in_review"
 
     listing = (await db_session.execute(select(MarketplaceListing))).scalar_one()
@@ -188,30 +185,30 @@ async def test_editing_a_live_listing_or_its_zip_sends_it_back_to_review(client,
 # ---------------------------------------------------------------- claims and downloads
 
 @pytest.mark.asyncio
-async def test_free_claim_is_idempotent_and_paid_buy_waits_for_payments(client, db_session):
+async def test_claim_is_free_idempotent_and_counted(client, db_session):
     seller = await make_user(db_session, "seller@example.com")
-    buyer = await make_user(db_session, "buyer@example.com")
+    student = await make_user(db_session, "student@example.com")
     admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
-    free_project, _ = await listed(client, db_session, seller, admin,
-                                   body={**LISTING, "listing_type": "free", "price_paise": None})
-    paid_project, _ = await listed(client, db_session, seller, admin, slug="paid-app")
+    project, _ = await listed(client, db_session, seller, admin)
+    other, _ = await listed(client, db_session, seller, admin, slug="other-app")
 
-    act_as(buyer)
-    first = await client.post(f"/api/marketplace/{free_project.id}/claim")
-    second = await client.post(f"/api/marketplace/{free_project.id}/claim")
+    act_as(student)
+    first = await client.post(f"/api/marketplace/{project.id}/claim")
+    second = await client.post(f"/api/marketplace/{project.id}/claim")
     assert first.status_code == 200
     assert first.json()["order_id"] == second.json()["order_id"]
-    assert first.json()["status"] == "free_claimed"
-    assert (await client.post(f"/api/marketplace/{paid_project.id}/claim")).status_code == 409
-    assert (await client.post(f"/api/marketplace/{paid_project.id}/buy")).status_code == 503
+    assert first.json()["status"] == "claimed"
+    assert "amount_paise" not in first.json()
+    assert (await client.post(f"/api/marketplace/{project.id}/buy")).status_code in (404, 405)
 
     library = (await client.get("/api/marketplace/library")).json()
-    assert [item["listing"]["project_id"] for item in library] == [str(free_project.id)]
+    assert [item["listing"]["project_id"] for item in library] == [str(project.id)]
 
     act_as(seller)
+    assert (await client.post(f"/api/marketplace/{project.id}/claim")).status_code == 409
     mine = (await client.get("/api/marketplace/listings/my")).json()
     counts = {item["project_id"]: item["order_count"] for item in mine}
-    assert counts == {str(free_project.id): 1, str(paid_project.id): 0}
+    assert counts == {str(project.id): 1, str(other.id): 0}
 
 
 @pytest.mark.asyncio
@@ -221,7 +218,7 @@ async def test_download_link_needs_an_order_and_tokens_cannot_be_tampered(client
     stranger = await make_user(db_session, "stranger@example.com")
     admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
     project, _ = await listed(client, db_session, seller, admin,
-                              body={**LISTING, "listing_type": "free", "price_paise": None})
+                              body=LISTING)
 
     act_as(stranger)
     assert (await client.post(f"/api/marketplace/{project.id}/download-link")).status_code == 403
@@ -272,21 +269,6 @@ async def test_listed_project_files_are_not_public_on_the_project_page(client, d
     assert (await client.get(f"/api/projects/{project.slug}/download")).status_code == 403
 
 
-@pytest.mark.asyncio
-async def test_price_change_after_order_keeps_the_order_amount(client, db_session):
-    seller = await make_user(db_session, "seller@example.com")
-    buyer = await make_user(db_session, "buyer@example.com")
-    admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
-    project, listing_id = await listed(client, db_session, seller, admin)
-    db_session.add(MarketplaceOrder(buyer_id=buyer.id, listing_id=listing_id_uuid(listing_id), project_id=project.id,
-                                    seller_id=seller.id, amount_paise=4900, status="paid"))
-    await db_session.commit()
-    act_as(seller)
-    await client.put(f"/api/marketplace/listings/{project.id}", json={**LISTING, "price_paise": 19900})
-    order = (await db_session.execute(select(MarketplaceOrder))).scalar_one()
-    assert order.amount_paise == 4900
-
-
 def listing_id_uuid(value):
     import uuid
 
@@ -296,18 +278,18 @@ def listing_id_uuid(value):
 # ---------------------------------------------------------------- admin settings and account deletion
 
 @pytest.mark.asyncio
-async def test_admin_can_change_minimum_price(client, db_session):
+async def test_admin_can_close_the_marketplace_and_no_price_settings_exist(client, db_session):
     seller = await make_user(db_session, "seller@example.com")
     admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
     act_as(admin)
-    res = await client.put("/api/admin/marketplace/settings", json={"min_price_paise": 9900})
-    assert res.json()["min_price_paise"] == 9900
-    assert (await client.put("/api/admin/marketplace/settings", json={"min_price_paise": 9_999_999})).status_code == 422
+    assert (await client.put("/api/admin/marketplace/settings", json={"min_price_paise": 9900})).status_code == 422
+    res = await client.put("/api/admin/marketplace/settings", json={"enabled": False})
+    assert res.json() == {"enabled": False}
     act_as(seller)
-    assert (await client.get("/api/marketplace/settings")).json()["min_price_paise"] == 9900
-    assert (await client.put("/api/admin/marketplace/settings", json={"enabled": False})).status_code == 403
+    assert (await client.get("/api/marketplace/settings")).json()["enabled"] is False
+    assert (await client.put("/api/admin/marketplace/settings", json={"enabled": True})).status_code == 403
     project = await make_project(db_session, seller)
-    assert (await client.put(f"/api/marketplace/listings/{project.id}", json=LISTING)).status_code == 422
+    assert (await client.put(f"/api/marketplace/listings/{project.id}", json=LISTING)).status_code == 403
 
 
 @pytest.mark.asyncio
@@ -316,7 +298,7 @@ async def test_seller_deletion_delists_but_buyers_keep_their_copy(client, db_ses
     buyer = await make_user(db_session, "buyer@example.com")
     admin = await make_user(db_session, "admin@example.com", role=UserRole.ADMIN)
     project, _ = await listed(client, db_session, seller, admin,
-                              body={**LISTING, "listing_type": "free", "price_paise": None})
+                              body=LISTING)
     act_as(buyer)
     await client.post(f"/api/marketplace/{project.id}/claim")
 

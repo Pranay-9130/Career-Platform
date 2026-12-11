@@ -11,7 +11,6 @@ const PAGE_SIZE = 24;
 export default function MarketplacePage() {
   const [config, setConfig] = useState(null);
   const [category, setCategory] = useState('');
-  const [listingType, setListingType] = useState('');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [offset, setOffset] = useState(0);
@@ -28,14 +27,14 @@ export default function MarketplacePage() {
     setLoading(true);
     setError('');
     marketplaceService
-      .browse({ category, listingType, q: search, limit: PAGE_SIZE, offset })
+      .browse({ category, q: search, limit: PAGE_SIZE, offset })
       .then((data) => active && setPage(data || { items: [], total: 0 }))
       .catch(() => active && setError('Could not load the marketplace.'))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, [category, listingType, search, offset]);
+  }, [category, search, offset]);
 
   const onSearch = (event) => {
     event.preventDefault();
@@ -56,7 +55,7 @@ export default function MarketplacePage() {
         </div>
         <div className="flex gap-2">
           <LinkButton to="/library" variant="outline" size="sm">My library</LinkButton>
-          <LinkButton to="/marketplace/my-listings" size="sm">Sell a project</LinkButton>
+          <LinkButton to="/marketplace/my-listings" size="sm">Share a project</LinkButton>
         </div>
       </div>
 
@@ -80,17 +79,6 @@ export default function MarketplacePage() {
           <option value="">All categories</option>
           {(config?.categories || []).map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <label htmlFor="market-type" className="sr-only">Price</label>
-        <select
-          id="market-type"
-          value={listingType}
-          onChange={(e) => { setListingType(e.target.value); setOffset(0); }}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-        >
-          <option value="">Free and paid</option>
-          <option value="free">Free</option>
-          <option value="paid">Paid</option>
-        </select>
         <Button type="submit" variant="outline">Search</Button>
       </form>
 
@@ -103,7 +91,7 @@ export default function MarketplacePage() {
           icon={Store}
           title="No projects here yet"
           text="Try another category, or list one of your own projects."
-          action={{ to: '/marketplace/my-listings', label: 'Sell a project' }}
+          action={{ to: '/marketplace/my-listings', label: 'Share a project' }}
         />
       ) : (
         <>

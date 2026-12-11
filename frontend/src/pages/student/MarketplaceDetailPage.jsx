@@ -5,7 +5,7 @@ import Button from '@/components/common/Button';
 import useMarketplaceDownload from '@/components/marketplace/useMarketplaceDownload';
 import { useAuth } from '@/context/AuthContext';
 import { marketplaceService } from '@/services/marketplaceService';
-import { errorMessage, formatPrice, listingStatusLabel } from '@/utils/marketplace';
+import { errorMessage, listingStatusLabel } from '@/utils/marketplace';
 
 export default function MarketplaceDetailPage() {
   const { projectId } = useParams();
@@ -36,21 +36,9 @@ export default function MarketplaceDetailPage() {
     try {
       await marketplaceService.claim(projectId);
       setListing((prev) => ({ ...prev, has_access: true }));
-      setNotice('Added to your library.');
+      setNotice('Added to your library. You can download it now.');
     } catch (err) {
       setNotice(errorMessage(err, 'Could not add this project. Try again.'));
-    } finally {
-      setWorking(false);
-    }
-  };
-
-  const buy = async () => {
-    setWorking(true);
-    setNotice('');
-    try {
-      await marketplaceService.buy(projectId);
-    } catch (err) {
-      setNotice(errorMessage(err, 'Payments are coming soon.'));
     } finally {
       setWorking(false);
     }
@@ -67,7 +55,6 @@ export default function MarketplaceDetailPage() {
   }
 
   const isSeller = user?.id === listing.seller_id;
-  const isFree = listing.listing_type === 'free';
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
@@ -88,14 +75,12 @@ export default function MarketplaceDetailPage() {
           ) : null}
         </div>
         <div className="sm:text-right space-y-2">
-          <p className="text-2xl font-semibold text-slate-900">{formatPrice(listing.listing_type, listing.price_paise)}</p>
+          <p className="text-sm font-semibold text-emerald-700">Free for every student</p>
           {listing.has_access ? (
             <Button leftIcon={Download} isLoading={downloadingId === listing.project_id}
               onClick={() => download(listing.project_id)}>Download ZIP</Button>
-          ) : isSeller ? null : isFree ? (
-            <Button isLoading={working} onClick={claim}>Add to my library</Button>
-          ) : (
-            <Button isLoading={working} onClick={buy}>Buy</Button>
+          ) : isSeller ? null : (
+            <Button isLoading={working} onClick={claim}>Get it free</Button>
           )}
         </div>
       </div>

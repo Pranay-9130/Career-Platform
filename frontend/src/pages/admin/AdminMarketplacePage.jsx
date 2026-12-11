@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
 import { marketplaceService } from '@/services/marketplaceService';
-import { errorMessage, formatPrice, listingStatusLabel, rupeesToPaise } from '@/utils/marketplace';
+import { errorMessage, listingStatusLabel } from '@/utils/marketplace';
 
 const QUEUES = ['in_review', 'live', 'changes_requested', 'rejected', 'delisted'];
 
@@ -14,7 +14,6 @@ export default function AdminMarketplacePage() {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const [settings, setSettings] = useState(null);
-  const [minPrice, setMinPrice] = useState('');
   const [settingsNotice, setSettingsNotice] = useState('');
 
   const load = useCallback(async () => {
@@ -31,10 +30,7 @@ export default function AdminMarketplacePage() {
   }, [load]);
 
   useEffect(() => {
-    marketplaceService.getAdminSettings().then((data) => {
-      setSettings(data);
-      setMinPrice(String(data.min_price_paise / 100));
-    }).catch(() => {});
+    marketplaceService.getAdminSettings().then(setSettings).catch(() => {});
   }, []);
 
   const review = async (listing, action) => {
@@ -50,18 +46,12 @@ export default function AdminMarketplacePage() {
     }
   };
 
-  const saveSettings = async (event) => {
-    event.preventDefault();
+  const toggleOpen = async () => {
     setSettingsNotice('');
-    const paise = rupeesToPaise(minPrice);
-    if (paise === null) {
-      setSettingsNotice('Enter the lowest price in rupees.');
-      return;
-    }
     try {
-      const data = await marketplaceService.updateAdminSettings({ min_price_paise: paise });
+      const data = await marketplaceService.updateAdminSettings({ enabled: !settings.enabled });
       setSettings(data);
-      setSettingsNotice('Saved.');
+      setSettingsNotice(data.enabled ? 'The marketplace is open.' : 'The marketplace is closed to new listings.');
     } catch (err) {
       setSettingsNotice(errorMessage(err, 'Could not save.'));
     }
@@ -100,7 +90,7 @@ export default function AdminMarketplacePage() {
                       {listing.project_title}
                     </Link>
                     <p className="text-xs text-slate-500">
-                      {listing.seller_name} · {formatPrice(listing.listing_type, listing.price_paise)} · {listing.category} · {listing.license}
+                      {listing.seller_name} · Free · {listing.category} · {listing.license}
                     </p>
                   </div>
                   <span className="text-xs text-slate-600">{listingStatusLabel(listing.status)}</span>
@@ -130,15 +120,15 @@ export default function AdminMarketplacePage() {
         </ul>
       )}
 
-      <form onSubmit={saveSettings} className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-end gap-3">
-        <div>
-          <label htmlFor="market-min-price" className="block text-sm font-medium text-slate-700 mb-1">Lowest price for paid listings (Rs)</label>
-          <input id="market-min-price" inputMode="decimal" value={minPrice} onChange={(e) => setMinPrice(e.target.value)}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-        </div>
-        <Button type="submit" variant="outline" disabled={!settings}>Save</Button>
+      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <p className="text-sm text-slate-700 flex-1">
+          Every listing is free. {settings ? (settings.enabled ? 'Students can list projects now.' : 'New listings are paused.') : ''}
+        </p>
+        <Button variant="outline" onClick={toggleOpen} disabled={!settings}>
+          {settings?.enabled ? 'Pause new listings' : 'Open the marketplace'}
+        </Button>
         {settingsNotice ? <p role="status" className="text-sm text-slate-700">{settingsNotice}</p> : null}
-      </form>
+      </div>
     </div>
   );
 }

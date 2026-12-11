@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { formatPrice } from '@/utils/marketplace';
 
-/** One listing in a grid: title, seller, category, license and price. */
+/** One listing in a grid: title, author, category, license and a Free badge. */
 export default function ListingCard({ listing, footer = null }) {
   return (
     <article className="flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden">
@@ -18,8 +17,8 @@ export default function ListingCard({ listing, footer = null }) {
               {listing.project_title}
             </Link>
           </h3>
-          <span className="shrink-0 text-sm font-semibold text-slate-900">
-            {formatPrice(listing.listing_type, listing.price_paise)}
+          <span className="shrink-0 rounded-full border border-emerald-300 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+            Free
           </span>
         </div>
         {listing.seller_name ? <p className="text-xs text-slate-500">By {listing.seller_name}</p> : null}

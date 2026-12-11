@@ -5,7 +5,6 @@ import { marketplaceService } from '@/services/marketplaceService';
 import { projectService } from '@/services/projectService';
 import {
   errorMessage,
-  formatPrice,
   listingPayload,
   listingStatusLabel,
   validateListingDraft,
@@ -13,8 +12,6 @@ import {
 
 const EMPTY_DRAFT = {
   projectId: '',
-  listingType: 'free',
-  price: '',
   category: '',
   license: '',
   setupInstructions: '',
@@ -60,8 +57,6 @@ export default function MyListingsPage() {
   const editListing = (listing) => {
     setDraft({
       projectId: String(listing.project_id),
-      listingType: listing.listing_type,
-      price: listing.price_paise ? String(listing.price_paise / 100) : '',
       category: listing.category,
       license: listing.license,
       setupInstructions: listing.setup_instructions || '',
@@ -74,7 +69,7 @@ export default function MyListingsPage() {
   const submit = async (event) => {
     event.preventDefault();
     setNotice('');
-    const problem = validateListingDraft(draft, config);
+    const problem = validateListingDraft(draft);
     if (problem) {
       setError(problem);
       return;
@@ -107,7 +102,7 @@ export default function MyListingsPage() {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">My listings</h1>
         <p className="text-sm text-slate-600 mt-1">
-          Offer a published project in the <Link to="/marketplace" className="text-blue-700 hover:underline">marketplace</Link>.
+          Share a published project for free in the <Link to="/marketplace" className="text-blue-700 hover:underline">marketplace</Link>.
           Every listing and every change is checked by an admin first.
         </p>
       </div>
@@ -125,24 +120,6 @@ export default function MyListingsPage() {
               <p className="mt-1 text-xs text-slate-500">You need a published project with a ZIP file first.</p>
             ) : null}
           </div>
-          <fieldset>
-            <legend className="block text-sm font-medium text-slate-700 mb-1">Price</legend>
-            <div className="flex gap-4 text-sm text-slate-700">
-              <label className="flex items-center gap-2">
-                <input type="radio" name="listing-type" value="free" checked={draft.listingType === 'free'} onChange={set('listingType')} /> Free
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="radio" name="listing-type" value="paid" checked={draft.listingType === 'paid'} onChange={set('listingType')} /> Paid
-              </label>
-            </div>
-          </fieldset>
-          {draft.listingType === 'paid' ? (
-            <div>
-              <label htmlFor="listing-price" className="block text-sm font-medium text-slate-700 mb-1">Price in rupees</label>
-              <input id="listing-price" inputMode="decimal" value={draft.price} onChange={set('price')} className={fieldClass}
-                placeholder={config ? `At least ${config.min_price_paise / 100}` : ''} />
-            </div>
-          ) : <div />}
           <div>
             <label htmlFor="listing-category" className="block text-sm font-medium text-slate-700 mb-1">Category</label>
             <select id="listing-category" value={draft.category} onChange={set('category')} className={fieldClass}>
@@ -166,11 +143,8 @@ export default function MyListingsPage() {
         </div>
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" checked={draft.ownershipConfirmed} onChange={set('ownershipConfirmed')} className="mt-1" />
-          I wrote this project and have the right to share or sell it.
+          I wrote this project and have the right to share it. Every listing is free.
         </label>
-        {draft.listingType === 'paid' && config && !config.payments_ready ? (
-          <p className="text-xs text-slate-500">Payments are not open yet. Paid listings show &quot;coming soon&quot; to buyers until they are.</p>
-        ) : null}
         {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
         {notice ? <p role="status" className="text-sm text-emerald-700">{notice}</p> : null}
         <div className="flex gap-2">
@@ -190,7 +164,7 @@ export default function MyListingsPage() {
                 <div>
                   <p className="text-sm font-semibold text-slate-900">{listing.project_title}</p>
                   <p className="text-xs text-slate-500">
-                    {formatPrice(listing.listing_type, listing.price_paise)} · {listingStatusLabel(listing.status)} · {listing.order_count} {listing.order_count === 1 ? 'copy' : 'copies'} given out
+                    Free · {listingStatusLabel(listing.status)} · {listing.order_count} {listing.order_count === 1 ? 'copy' : 'copies'} given out
                   </p>
                   {listing.reviewer_notes ? (
                     <p className="mt-1 text-xs text-amber-700">Admin note: {listing.reviewer_notes}</p>

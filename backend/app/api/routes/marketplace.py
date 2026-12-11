@@ -1,10 +1,10 @@
-"""Project marketplace: free and paid listings, admin review, claims and private downloads."""
+"""Project marketplace: free listings, admin review, claims and private downloads. Nothing is sold."""
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,24 +29,21 @@ admin_router = APIRouter(
 # ------------------------------------------------------------------ schemas
 
 class MarketplaceConfig(BaseModel):
-    min_price_paise: int
-    max_price_paise: int
     enabled: bool
-    payments_ready: bool
     categories: List[str]
     licenses: List[str]
 
 
 class SettingsUpdate(BaseModel):
-    min_price_paise: Optional[int] = Field(None, ge=100, le=10_000_000)
-    max_price_paise: Optional[int] = Field(None, ge=100, le=10_000_000)
-    commission_percent: Optional[int] = Field(None, ge=0, le=50)
+    model_config = ConfigDict(extra="forbid")
+
     enabled: Optional[bool] = None
 
 
 class ListingInput(BaseModel):
-    listing_type: Literal["free", "paid"]
-    price_paise: Optional[int] = Field(None, ge=0)
+    # Unknown fields such as a price are refused: every listing is free.
+    model_config = ConfigDict(extra="forbid")
+
     category: str = Field(..., max_length=40)
     license: str = Field(..., max_length=40)
     setup_instructions: str = Field("", max_length=5000)
@@ -63,9 +60,6 @@ class ListingRead(BaseModel):
     tech_stack: List[str] = []
     seller_id: UUID
     seller_name: Optional[str] = None
-    listing_type: str
-    price_paise: Optional[int] = None
-    currency: str
     category: str
     license: str
     setup_instructions: str = ""
@@ -84,8 +78,6 @@ class ListingPage(BaseModel):
 class LibraryItem(BaseModel):
     order_id: UUID
     status: str
-    amount_paise: int
-    currency: str
     created_at: datetime
     listing: ListingRead
 
@@ -109,9 +101,6 @@ def _to_read(listing: MarketplaceListing, project: Project, **extra) -> ListingR
         tech_stack=project.tech_stack or [],
         seller_id=listing.seller_id,
         seller_name=owner.full_name if owner else None,
-        listing_type=listing.listing_type,
-        price_paise=listing.price_paise,
-        currency=listing.currency,
         category=listing.category,
         license=listing.license,
         setup_instructions=listing.setup_instructions or "",
@@ -155,10 +144,7 @@ async def read_settings(db: AsyncSession = Depends(get_db)):
     config = await market.get_settings(db)
     await db.commit()
     return MarketplaceConfig(
-        min_price_paise=config.min_price_paise,
-        max_price_paise=config.max_price_paise,
         enabled=config.enabled,
-        payments_ready=market.PAYMENT_PROVIDER is not None,
         categories=list(market.CATEGORIES),
         licenses=list(market.LICENSES),
     )
@@ -167,8 +153,6 @@ async def read_settings(db: AsyncSession = Depends(get_db)):
 @router.get("", response_model=ListingPage)
 async def browse_listings(
     category: Optional[str] = Query(None, max_length=40),
-    listing_type: Optional[Literal["free", "paid"]] = None,
-    max_price_paise: Optional[int] = Query(None, ge=0),
     q: Optional[str] = Query(None, max_length=100),
     limit: int = Query(24, ge=1, le=60),
     offset: int = Query(0, ge=0),
@@ -177,10 +161,6 @@ async def browse_listings(
     where = [MarketplaceListing.status == "live", Project.status == "Published"]
     if category:
         where.append(MarketplaceListing.category == category)
-    if listing_type:
-        where.append(MarketplaceListing.listing_type == listing_type)
-    if max_price_paise is not None:
-        where.append(or_(MarketplaceListing.listing_type == "free", MarketplaceListing.price_paise <= max_price_paise))
     if q and q.strip():
         term = f"%{q.strip().lower()}%"
         where.append(or_(func.lower(Project.title).like(term), func.lower(Project.short_description).like(term)))
@@ -208,8 +188,6 @@ async def my_library(
         LibraryItem(
             order_id=order.id,
             status=order.status,
-            amount_paise=order.amount_paise,
-            currency=order.currency,
             created_at=order.created_at,
             listing=_to_read(listing, project, has_access=True),
         )
@@ -256,25 +234,17 @@ async def save_listing(
     if not project.zip_storage_key:
         raise HTTPException(422, "Upload the project ZIP before listing it.")
     if not payload.ownership_confirmed:
-        raise HTTPException(422, "Confirm that you wrote this project and can sell it.")
+        raise HTTPException(422, "Confirm that you wrote this project and can share it.")
     if payload.category not in market.CATEGORIES:
         raise HTTPException(422, "Pick a category from the list.")
     if payload.license not in market.LICENSES:
         raise HTTPException(422, "Pick a license from the list.")
-    price = payload.price_paise if payload.listing_type == "paid" else None
-    problem = market.price_error(payload.listing_type, payload.price_paise, config)
-    if problem:
-        raise HTTPException(422, problem)
-
     listing = (await db.execute(
         select(MarketplaceListing).where(MarketplaceListing.project_id == project_id)
     )).scalar_one_or_none()
     if listing is None:
         listing = MarketplaceListing(project_id=project.id, seller_id=current_user.id)
         db.add(listing)
-    listing.listing_type = payload.listing_type
-    listing.price_paise = price
-    listing.currency = "INR"
     listing.category = payload.category
     listing.license = payload.license
     listing.setup_instructions = payload.setup_instructions.strip()
@@ -291,7 +261,7 @@ async def delist(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    """Take a listing down. Buyers keep their copies."""
+    """Take a listing down. Students who claimed it keep their copies."""
     listing, project = await _listing_for_project(db, project_id)
     if listing.seller_id != current_user.id and current_user.role != UserRole.ADMIN:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This project is not in the marketplace.")
@@ -352,8 +322,6 @@ async def claim_free(
     listing, project = await _listing_for_project(db, project_id)
     if not _is_public(listing, project):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This project is not in the marketplace.")
-    if listing.listing_type != "free":
-        raise HTTPException(status.HTTP_409_CONFLICT, "This project is paid.")
     if listing.seller_id == current_user.id:
         raise HTTPException(status.HTTP_409_CONFLICT, "You already own this project.")
     order = (await db.execute(
@@ -367,9 +335,7 @@ async def claim_free(
             listing_id=listing.id,
             project_id=project.id,
             seller_id=listing.seller_id,
-            amount_paise=0,
-            currency=listing.currency,
-            status="free_claimed",
+            status="claimed",
         )
         db.add(order)
         try:
@@ -382,34 +348,15 @@ async def claim_free(
                 )
             )).scalar_one()
     elif order.status not in ACCESS_ORDER_STATUSES:
-        order.status = "free_claimed"
-        order.amount_paise = 0
+        order.status = "claimed"
         await db.commit()
     await db.refresh(order)
     return LibraryItem(
         order_id=order.id,
         status=order.status,
-        amount_paise=order.amount_paise,
-        currency=order.currency,
         created_at=order.created_at,
         listing=_to_read(listing, project, has_access=True),
     )
-
-
-@router.post("/{project_id}/buy")
-async def buy_paid(
-    project_id: UUID,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
-):
-    listing, project = await _listing_for_project(db, project_id)
-    if not _is_public(listing, project):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "This project is not in the marketplace.")
-    if listing.listing_type != "paid":
-        raise HTTPException(status.HTTP_409_CONFLICT, "This project is free. Add it to your library instead.")
-    if market.PAYMENT_PROVIDER is None:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Payments are coming soon.")
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "Payments are coming soon.")
 
 
 @router.post("/{project_id}/download-link")
@@ -420,7 +367,7 @@ async def make_download_link(
 ):
     listing, _project = await _listing_for_project(db, project_id)
     if not await market.has_access(db, current_user, listing):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Buy or add this project to your library first.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Add this project to your library first.")
     token = market.make_download_token(current_user.id, listing.id)
     return {"url": f"/api/marketplace/download/{token}", "expires_in": market.DOWNLOAD_LINK_SECONDS}
 
@@ -431,22 +378,13 @@ async def make_download_link(
 async def admin_read_settings(db: AsyncSession = Depends(get_db)):
     config = await market.get_settings(db)
     await db.commit()
-    return {
-        "min_price_paise": config.min_price_paise,
-        "max_price_paise": config.max_price_paise,
-        "commission_percent": config.commission_percent,
-        "enabled": config.enabled,
-    }
+    return {"enabled": config.enabled}
 
 
 @admin_router.put("/settings")
 async def admin_update_settings(payload: SettingsUpdate, db: AsyncSession = Depends(get_db)):
     config = await market.get_settings(db)
     changes = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None}
-    low = changes.get("min_price_paise", config.min_price_paise)
-    high = changes.get("max_price_paise", config.max_price_paise)
-    if low > high:
-        raise HTTPException(422, "The lowest price must be below the highest price.")
     for field, value in changes.items():
         setattr(config, field, value)
     await db.commit()

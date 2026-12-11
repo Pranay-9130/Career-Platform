@@ -34,7 +34,7 @@ export default function LibraryPage() {
         <EmptyState
           icon={Library}
           title="Your library is empty"
-          text="Projects you add or buy from the marketplace show up here."
+          text="Projects you get free from the marketplace show up here."
           action={{ to: '/marketplace', label: 'Browse the marketplace' }}
         />
       ) : (

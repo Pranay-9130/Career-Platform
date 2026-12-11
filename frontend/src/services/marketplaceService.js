@@ -7,10 +7,9 @@ export const marketplaceService = {
     return response.data;
   },
 
-  async browse({ category, listingType, q, limit = 24, offset = 0 } = {}) {
+  async browse({ category, q, limit = 24, offset = 0 } = {}) {
     const params = { limit, offset };
     if (category) params.category = category;
-    if (listingType) params.listing_type = listingType;
     if (q && q.trim()) params.q = q.trim();
     const response = await api.get('/marketplace', { params });
     return response.data;
@@ -43,11 +42,6 @@ export const marketplaceService = {
 
   async claim(projectId) {
     const response = await api.post(`/marketplace/${projectId}/claim`);
-    return response.data;
-  },
-
-  async buy(projectId) {
-    const response = await api.post(`/marketplace/${projectId}/buy`);
     return response.data;
   },
 
