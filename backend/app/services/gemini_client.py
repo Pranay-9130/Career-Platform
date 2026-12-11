@@ -45,6 +45,9 @@ MIN_ATTEMPT_SECONDS = 1.0
 BLOCKED_FINISH_REASONS = {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"}
 
 
+_SYSTEM_KEY = "_system_instruction"
+
+
 class GeminiUnavailable(Exception):
     """No model or key could produce a usable answer within the budget."""
 
@@ -195,11 +198,15 @@ class GeminiClient:
         json_mode: bool = False,
         cache: bool = True,
         budget: float = 25.0,
+        system_instruction: Optional[str] = None,
     ) -> GeminiResult:
         if not self.configured:
             raise GeminiUnavailable("Gemini is not configured")
         self.stats["requests"] += 1
         config = dict(generation_config or {})
+        if system_instruction:
+            # Sent as the request's systemInstruction field, not as generation config (see _attempt).
+            config[_SYSTEM_KEY] = system_instruction
         if json_mode:
             config.setdefault("responseMimeType", "application/json")
         cache_key = self._cache_key(contents, config, json_mode)
@@ -382,7 +389,11 @@ class GeminiClient:
 
     async def _attempt(self, http, model_name, key, contents, config, json_mode, remaining) -> _Outcome:
         url = f"{API_BASE}/{model_name}:generateContent"
+        config = dict(config)
+        system = config.pop(_SYSTEM_KEY, None)
         payload = {"contents": contents, "generationConfig": config}
+        if system:
+            payload["systemInstruction"] = {"parts": [{"text": system}]}
         try:
             resp = await http.post(
                 url,

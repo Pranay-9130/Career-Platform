@@ -541,7 +541,7 @@ async def test_ai_advice_fallback_on_unconfigured_or_failure(db_session):
         assert res.status_code == 200
         data = res.json()
         assert len(data["advice"]) > 50
-        assert data["source"] in ["structured-mentor-engine", "gemini-ai"]
+        assert data["source"] in ["guide", "ai"]
 
     app.dependency_overrides.clear()
 

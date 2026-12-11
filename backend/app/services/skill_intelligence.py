@@ -1,6 +1,7 @@
 import io
 import logging
 import re
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional, Tuple
@@ -1998,7 +1999,8 @@ async def generate_ai_skill_advice(
                 generation_config={"temperature": 0.3, "maxOutputTokens": 800},
                 budget=15.0,
             )
-            return {"advice": result.text, "source": f"gemini-ai ({result.model})", "target_role": target_role}
+            logger.info("skill advice model=%s", result.model)
+            return {"advice": clean_mentor_reply(result.text, max_words=260), "source": "ai", "target_role": target_role}
         except Exception as exc:
             logger.warning("Gemini AI skill advice failed, falling back to rule-based engine: %s", exc)
 
@@ -2009,7 +2011,138 @@ async def generate_ai_skill_advice(
         f"We recommend dedicating 2-3 focused weeks per stage on our structured roadmap. Rather than just watching tutorials, build a practical flagship project that exercises these tools in tandem. For example, integrate a REST API with persistent database storage and automated unit testing.\n\n"
         f"When applying for internships and jobs, recruiters value verified GitHub repositories with clear documentation and measurable impact metrics far more than passive course certificates."
     )
-    return {"advice": fallback_advice, "source": "structured-mentor-engine", "target_role": target_role}
+    return {"advice": fallback_advice, "source": "guide", "target_role": target_role}
+
+
+MENTOR_CONTEXT_TTL = 300.0
+MENTOR_WORD_CAP = 160
+MENTOR_FOLLOWUP_MAX = 90
+_mentor_context_cache: Dict[uuid.UUID, Tuple[float, Dict[str, Any]]] = {}
+
+
+def forget_mentor_context(user_id: uuid.UUID) -> None:
+    """Drop the cached mentor context after the student's skills or target role change."""
+    _mentor_context_cache.pop(user_id, None)
+
+
+async def _mentor_context(db: AsyncSession, user_id: uuid.UUID) -> Dict[str, Any]:
+    """Target role, gaps, skills and projects for the mentor, cached per student for a few minutes."""
+    now = time.monotonic()
+    cached = _mentor_context_cache.get(user_id)
+    if cached and cached[0] > now:
+        return cached[1]
+
+    pref = (await db.scalars(select(StudentTargetRole).where(StudentTargetRole.user_id == user_id))).first()
+    target_role = pref.target_role if pref else "Software Engineer"
+    experience_level = pref.experience_level if pref else "Student / Entry Level"
+
+    all_skills = (await db.scalars(select(StudentSkill).where(StudentSkill.user_id == user_id))).all()
+    gap = await analyze_role_skill_gap(db, user_id, target_role, experience_level)
+    own_projects = (await db.scalars(select(Project).where(Project.owner_id == user_id))).all()
+    hub_projects = (await db.scalars(
+        select(Project).where(Project.status == "Published").order_by(desc(Project.stars_count)).limit(3)
+    )).all()
+
+    context = {
+        "target_role": target_role,
+        "experience_level": experience_level,
+        "confirmed_skills": [s.skill_name for s in all_skills if s.is_confirmed],
+        "in_progress_skills": [s.skill_name for s in all_skills if s.status in ("Learning", "Practiced")],
+        "missing_skills": [item["name"] for item in gap.get("missing_skills", [])],
+        "coverage_pct": int(round(float(gap.get("coverage_percentage", 0) or 0))),
+        "project_titles": [f"{p.title} ({p.status})" for p in own_projects],
+        "hub_projects": [f"{hp.title} ({', '.join(hp.tech_stack or [])})" for hp in hub_projects],
+    }
+    if len(_mentor_context_cache) > 2000:
+        _mentor_context_cache.clear()
+    _mentor_context_cache[user_id] = (now + MENTOR_CONTEXT_TTL, context)
+    return context
+
+
+_DASHES = re.compile("\\s*[\u2012\u2013\u2014\u2015]\\s*")
+_BULLET = re.compile("^[\u2022*\u00b7]\\s+")
+
+
+def _plain_dashes(text: str) -> str:
+    return _DASHES.sub(", ", text)
+
+
+def clean_mentor_reply(text: str, max_words: int = MENTOR_WORD_CAP) -> str:
+    """Keep only bold and '- ' bullets, no dashes, no headings, and cut long answers at a sentence end."""
+    lines = []
+    for raw in str(text or "").replace("\r\n", "\n").split("\n"):
+        line = raw.rstrip()
+        stripped = line.lstrip()
+        if stripped.startswith("```"):
+            continue
+        if stripped.startswith("#"):
+            stripped = stripped.lstrip("#").strip().strip("*")
+            line = f"**{stripped}**" if stripped else ""
+        elif _BULLET.match(stripped):
+            line = "- " + _BULLET.sub("", stripped)
+        elif stripped.startswith("- "):
+            line = stripped
+        line = _plain_dashes(line)
+        line = re.sub(r"(\d+)\.0%", r"\1%", line)
+        lines.append(line)
+    cleaned = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+    if len(cleaned.split()) <= max_words:
+        return cleaned
+    budget = max_words
+    kept = []
+    for line in cleaned.split("\n"):
+        count = len(line.split())
+        if count <= budget:
+            kept.append(line)
+            budget -= count
+            continue
+        part = " ".join(line.split()[:budget])
+        cut = max(part.rfind(". "), part.rfind("? "), part.rfind("! "))
+        part = part[: cut + 1] if cut > 0 else part.rstrip(",;:") + "."
+        if part.strip(". -"):
+            kept.append(part)
+        break
+    return "\n".join(kept).strip()
+
+
+def clean_followups(candidates: List[str], defaults: List[str]) -> List[str]:
+    """Up to three short student-voice questions with no dashes; defaults fill the gaps."""
+    out: List[str] = []
+    seen = set()
+    for item in list(candidates) + list(defaults):
+        text = _plain_dashes(str(item or "").replace("*", "").strip().strip('"'))
+        if not text or len(text) > MENTOR_FOLLOWUP_MAX or text.lower() in seen:
+            continue
+        seen.add(text.lower())
+        out.append(text)
+        if len(out) == 3:
+            break
+    return out
+
+
+def _mentor_system_instruction(ctx: Dict[str, Any]) -> str:
+    skills = ", ".join(ctx["confirmed_skills"]) or "none added yet"
+    gaps = ", ".join(ctx["missing_skills"][:6]) or "none found"
+    learning = ", ".join(ctx["in_progress_skills"]) or "none"
+    projects = ", ".join(ctx["project_titles"]) or "none yet"
+    hub = "; ".join(ctx["hub_projects"]) or "none"
+    return (
+        "You are the AspirePath career mentor for college students. Help them go from first project to first job.\n"
+        f"Student: aiming for {ctx['target_role']} ({ctx['experience_level']}). Skill match {ctx['coverage_pct']}%. "
+        f"Skills: {skills}. Biggest gaps: {gaps}. Learning now: {learning}. Their projects: {projects}. "
+        f"Project Hub ideas: {hub}.\n"
+        "Rules:\n"
+        "- Use only the facts above about the student. Never say they finished, published or applied for something not listed.\n"
+        "- Plain, friendly English. Short sentences. No jargon such as 'competency coverage'.\n"
+        "- At most 120 words. Start with a one sentence answer, then 2 to 4 bullets starting with '- ' and a short **bold label**, "
+        "then an optional line 'Next step: ...'.\n"
+        "- Formatting: only **bold** and '- ' bullets. No headings, tables or code blocks unless asked for code.\n"
+        "- Never use em dashes or en dashes. Use commas or full stops.\n"
+        "- If the skill match is 0%, say they have not added skills yet and suggest adding them in Skill Intelligence.\n"
+        "- End with 2 or 3 questions the student might ask next, written in their voice, under 70 characters, "
+        "each on its own line starting with '[FOLLOWUP]: '."
+    )
 
 
 async def chat_with_ai_mentor(
@@ -2019,201 +2152,128 @@ async def chat_with_ai_mentor(
     session_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Multi-turn conversational career mentorship grounded in the authenticated student's
-    actual target role, confirmed skills, skill gaps, learning roadmap, and project catalog.
-    Uses Google Gemini with automatic intelligent fallback to our structured career coaching engine.
+    Multi-turn career mentoring grounded in the student's own target role, skills, gaps and projects.
+    Uses Gemini when configured and falls back to rule-based answers. The reply never names the model:
+    `source` is "ai" or "guide"; the model name only goes to the server log.
     """
-    # 1. Fetch authorized student context
-    stmt_role = select(StudentTargetRole).where(StudentTargetRole.user_id == user_id)
-    pref = (await db.scalars(stmt_role)).first()
-    target_role = pref.target_role if pref else "Software Engineer"
-    experience_level = pref.experience_level if pref else "Student / Entry Level"
+    ctx = await _mentor_context(db, user_id)
+    target_role = ctx["target_role"]
+    missing_skills = ctx["missing_skills"]
+    top_gap = missing_skills[0] if missing_skills else "System Design"
+    second_gap = missing_skills[1] if len(missing_skills) > 1 else "Docker and cloud deployment"
+    default_followups = [
+        f"What should I build to learn {top_gap}?",
+        f"What do I need before {second_gap}?",
+        "How do I make my resume pass ATS checks?",
+    ]
 
-    # Confirmed skills
-    stmt_skills = select(StudentSkill).where(StudentSkill.user_id == user_id, StudentSkill.is_confirmed == True)
-    skills = (await db.scalars(stmt_skills)).all()
-    confirmed_skills = [s.skill_name for s in skills]
-
-    # Gap analysis
-    gap = await analyze_role_skill_gap(db, user_id, target_role, experience_level)
-    missing_skills = [item["name"] for item in gap.get("missing_skills", [])]
-    coverage_pct = gap.get("coverage_percentage", 0)
-
-    # Active learning roadmap skills
-    stmt_all_skills = select(StudentSkill).where(StudentSkill.user_id == user_id)
-    all_student_skills = (await db.scalars(stmt_all_skills)).all()
-    in_progress_skills = [s.skill_name for s in all_student_skills if s.status in ("Learning", "Practiced")]
-
-    # Student's existing projects
-    stmt_user_projects = select(Project).where(Project.owner_id == user_id)
-    user_projs = (await db.scalars(stmt_user_projects)).all()
-    user_project_titles = [f"{p.title} ({p.status})" for p in user_projs]
-
-    # Relevant Project Hub ideas
-    matched_hub_projects = []
-    stmt_hub = select(Project).where(Project.status == "Published").order_by(desc(Project.stars_count)).limit(3)
-    hub_projects = (await db.scalars(stmt_hub)).all()
-    for hp in hub_projects:
-        matched_hub_projects.append(f"{hp.title} ({', '.join(hp.tech_stack or [])})")
-
-    # 2. Extract latest user message
     user_messages = [m for m in messages if m.get("role") == "user"]
     latest_user_message = user_messages[-1].get("content", "").strip() if user_messages else ""
 
-    # Bounded conversation turns (last 6 messages)
-    bounded_messages = messages[-6:] if len(messages) > 6 else messages
-
-    # 3. Grounded System Instruction
-    system_instruction = (
-        f"You are the CareerPlatform AI Engineering Mentor, an expert technical career coach. "
-        f"Your mission is to guide students from their first project to their first job.\n\n"
-        f"AUTHENTICATED STUDENT CONTEXT (Use strictly as ground truth):\n"
-        f"- Target Career Role: {target_role} ({experience_level})\n"
-        f"- Target Role Competency Coverage: {coverage_pct}%\n"
-        f"- Confirmed Skills: {', '.join(confirmed_skills) if confirmed_skills else 'None confirmed yet'}\n"
-        f"- Top Missing Skill Gaps: {', '.join(missing_skills[:6]) if missing_skills else 'None identified'}\n"
-        f"- Currently Learning / In-Progress: {', '.join(in_progress_skills) if in_progress_skills else 'None marked in-progress'}\n"
-        f"- Student Showcase Projects: {', '.join(user_project_titles) if user_project_titles else 'No projects created yet'}\n"
-        f"- Featured Project Hub Ideas: {'; '.join(matched_hub_projects) if matched_hub_projects else 'Platform Full Stack Starter'}\n\n"
-        f"STRICT BEHAVIORAL & PRIVACY RULES:\n"
-        f"1. Never claim the student has completed a skill, published a project, or applied for a job unless it appears in their context above.\n"
-        f"2. Ground all advice in the student's actual gaps for {target_role}.\n"
-        f"3. Explain skill prerequisites, roadmap sequencing, and practical application.\n"
-        f"4. Recommend building practical portfolio projects from the Project Hub or custom GitHub repos to verify skills for recruiters.\n"
-        f"5. Keep responses concise, direct, and well-structured (2-3 short paragraphs or bullet points). Do not write excessively long essays.\n"
-        f"6. Conclude your response with exactly 2 to 3 suggested follow-up questions tailored to this conversation, each starting on a new line with '[FOLLOWUP]: '."
-    )
-
-    # 4. Attempt Google Gemini Call
     if get_gemini_client().configured:
         try:
-            contents = [
-                {
-                    "role": "user",
-                    "parts": [{"text": f"[SYSTEM INSTRUCTION]\n{system_instruction}\n[END SYSTEM INSTRUCTION]\n\nStudent initialized session."}],
-                },
-                {
-                    "role": "model",
-                    "parts": [{"text": f"Hello! I am your CareerPlatform AI Mentor. I have your progress as an aspiring {target_role} loaded. How can I help accelerate your learning today?"}],
-                },
-            ]
+            contents = []
+            recent = messages[-6:]
+            for i, m in enumerate(recent):
+                text = m.get("content", "")
+                if i < len(recent) - 1 and len(text) > 600:
+                    text = text[:600] + "..."
+                contents.append({"role": "user" if m.get("role") == "user" else "model", "parts": [{"text": text}]})
 
-            for m in bounded_messages:
-                g_role = "user" if m.get("role") == "user" else "model"
-                contents.append({"role": g_role, "parts": [{"text": m.get("content", "")}]})
-
+            started = time.monotonic()
             # Each chat turn is unique, so it skips the cache.
             result = await get_gemini_client().generate(
                 contents=contents,
-                generation_config={"temperature": 0.4, "maxOutputTokens": 900},
+                generation_config={"temperature": 0.4, "maxOutputTokens": 400},
+                system_instruction=_mentor_system_instruction(ctx),
                 cache=False,
-                budget=15.0,
+                budget=9.0,
             )
-            model = result.model
+            logger.info("mentor reply model=%s ms=%d", result.model, int((time.monotonic() - started) * 1000))
             if result.text:
-                raw_text = result.text
-                # Parse [FOLLOWUP]: lines
-                reply_lines = []
-                followups = []
-                for line in raw_text.split("\n"):
+                reply_lines, followups = [], []
+                for line in result.text.split("\n"):
                     if line.strip().startswith("[FOLLOWUP]:"):
-                        fu = line.replace("[FOLLOWUP]:", "").strip()
-                        if fu:
-                            followups.append(fu)
+                        followups.append(line.strip()[len("[FOLLOWUP]:"):].strip())
                     else:
                         reply_lines.append(line)
-
-                cleaned_reply = "\n".join(reply_lines).strip()
-                if not followups:
-                    followups = [
-                        f"What practical project should I build to master {missing_skills[0]}?" if missing_skills else "How do I optimize my resume for recruiters?",
-                        f"Explain the prerequisites for {missing_skills[1]} on my roadmap." if len(missing_skills) > 1 else "How do I reach Career Ready stage?",
-                    ]
-
-                return {
-                    "reply": cleaned_reply,
-                    "source": f"gemini-ai ({model})",
-                    "target_role": target_role,
-                    "suggested_followups": followups[:3],
-                }
+                reply = clean_mentor_reply("\n".join(reply_lines))
+                if reply:
+                    return {
+                        "reply": reply,
+                        "source": "ai",
+                        "target_role": target_role,
+                        "suggested_followups": clean_followups(followups, default_followups),
+                    }
         except Exception as exc:
-            logger.warning("Gemini AI mentor chat failed, falling back to structured career engine: %s", exc)
+            logger.warning("Gemini mentor chat failed, using guide answers: %s", exc)
 
-    # 5. Intelligent Rule-Based Career Guidance Fallback
+    # Rule-based answers in the same short shape as the AI replies.
     q_lower = latest_user_message.lower()
-    top_gap = missing_skills[0] if missing_skills else "System Design"
-    second_gap = missing_skills[1] if len(missing_skills) > 1 else "Cloud Deployment & Docker"
-
+    coverage = ctx["coverage_pct"]
     if any(k in q_lower for k in ["priorit", "start", "focus", "first", "order"]):
         reply = (
-            f"Based on your current role profile for **{target_role}** ({coverage_pct}% competency coverage), your highest priority focus should be **{top_gap}**.\n\n"
-            f"Why prioritize {top_gap}? In technical recruiting, {top_gap} forms the core prerequisite for downstream technologies like {second_gap}. "
-            f"Spending 2 focused weeks completing practice exercises in {top_gap} will directly close your biggest role gap and immediately move your roadmap forward.\n\n"
-            f"Recommended Next Step: Work through the learning objectives for {top_gap} on your roadmap, and build a focused code prototype demonstrating it."
+            f"Start with **{top_gap}**. It is your biggest gap for {target_role}.\n\n"
+            f"- **Why first:** {second_gap} and later topics build on it.\n"
+            "- **How long:** about 2 focused weeks with the practice tasks on your roadmap.\n"
+            "- **Proof:** build one small project that uses it and push it to GitHub.\n\n"
+            f"Next step: open {top_gap} on your roadmap and do the first task today."
         )
-        followups = [
-            f"What project should I build to demonstrate {top_gap}?",
-            f"What are the key prerequisites before learning {second_gap}?",
-            "How does closing this gap impact my Career Readiness score?",
-        ]
+        followups = [f"What should I build to learn {top_gap}?", f"What do I need before {second_gap}?",
+                     "How does this change my readiness score?"]
     elif any(k in q_lower for k in ["project", "build", "showcase", "portfolio", "code"]):
         reply = (
-            f"To effectively showcase your skills as a **{target_role}**, we recommend building a production-ready application that integrates **{top_gap}** and **{second_gap}**.\n\n"
-            f"Key Architecture Recommendations:\n"
-            f"• Implement clean modular architecture with separated data access, business logic, and API routes.\n"
-            f"• Include an automated test suite verifying edge cases and integration points.\n"
-            f"• Provide an engineer-grade README with architecture diagrams, setup instructions, and design trade-offs.\n\n"
-            f"You can also browse verified open-source guides in the **Project Hub** for benchmark specifications."
+            f"Build one solid app that uses **{top_gap}** and **{second_gap}**.\n\n"
+            "- **Clean structure:** keep data, logic and API routes apart.\n"
+            "- **Tests:** cover the main paths and a few edge cases.\n"
+            "- **README:** setup steps, a simple diagram and the choices you made.\n\n"
+            "Next step: pick an idea from the Project Hub and start small."
         )
-        followups = [
-            "What features make a portfolio project stand out to hiring managers?",
-            "How do I submit this project for platform verification in My Projects?",
-            f"What are the best testing frameworks to use for {target_role}?",
-        ]
+        followups = ["What makes a project stand out to recruiters?", "How do I submit my project for review?",
+                     f"Which testing tools suit a {target_role}?"]
     elif any(k in q_lower for k in ["readiness", "score", "stage", "criteria", "boost"]):
         reply = (
-            "Career Readiness tracks your holistic preparation across 5 transparent criteria totalling 100 points:\n\n"
-            "1. **Profile Foundation (20%)**: Complete headline, bio, academic background, and social links.\n"
-            "2. **Resume & ATS (20%)**: Create a structured ATS resume and run an ATS match scan.\n"
-            "3. **Skills & Roadmap (20%)**: Select target role, confirm at least 3 skills, and maintain active roadmap progress.\n"
-            "4. **Practical Projects (25%)**: Build, submit, and verify software projects with source code repositories.\n"
-            "5. **Applications & Outreach (15%)**: Submit internship or job applications to connect with employers.\n\n"
-            "Click **Boost Score** on your dashboard anytime to jump straight to your highest-impact incomplete task!"
+            "Your readiness score adds up five parts, 100 points in total.\n\n"
+            "- **Profile (20):** headline, bio, education and links.\n"
+            "- **Resume and ATS (20):** a resume plus one ATS scan.\n"
+            "- **Skills and roadmap (20):** a target role, 3 or more confirmed skills, steady progress.\n"
+            "- **Projects (25):** projects with code that pass review.\n"
+            "- **Applications (15):** jobs or internships you applied to.\n\n"
+            "Next step: press Boost Score on your dashboard to see the quickest win."
         )
-        followups = [
-            "Which criteria can I complete today to boost my score the fastest?",
-            "What is required to reach Stage 4: Career Ready?",
-            "How do I run an ATS scan on my resume?",
-        ]
+        followups = ["What can I finish today to raise my score?", "What do I need for Career Ready?",
+                     "How do I run an ATS scan on my resume?"]
     elif any(k in q_lower for k in ["prereq", "prerequisite", "before", "docker", "system design"]):
         reply = (
-            f"Understanding prerequisite chains is essential for efficient skill acquisition in **{target_role}**.\n\n"
-            f"For advanced topics like {second_gap}, you should first ensure confidence in fundamentals: HTTP status protocols, data persistence, and foundational testing. "
-            f"Attempting advanced orchestration or distributed architecture before mastering core backend and API design leads to confusion and fragile projects.\n\n"
-            f"Follow the staged learning roadmap in Skill Intelligence to master each layer in sequence."
+            f"Get the basics right before **{second_gap}**.\n\n"
+            "- **Web basics:** HTTP, status codes and REST APIs.\n"
+            "- **Data:** saving and reading data from a database.\n"
+            "- **Testing:** simple unit tests for your own code.\n\n"
+            "Next step: follow the roadmap stages in order, one layer at a time."
         )
-        followups = [
-            f"What practice exercise proves I have mastered {top_gap}?",
-            "How long should I spend on each stage of the roadmap?",
-            "Can you explain the difference between junior and mid-level requirements?",
-        ]
+        followups = [f"How do I prove I know {top_gap}?", "How long should each roadmap stage take?",
+                     "What do juniors need compared with mid level?"]
     else:
+        gaps = ", ".join(missing_skills[:3]) if missing_skills else "system design and testing"
+        if not ctx["confirmed_skills"] and coverage == 0:
+            opener = f"You have not added skills yet, so add them in Skill Intelligence to get advice for {target_role}."
+        else:
+            opener = f"You match {coverage}% of what {target_role} roles ask for, with {len(ctx['confirmed_skills'])} confirmed skills."
         reply = (
-            f"As an aspiring **{target_role}** ({experience_level}), you currently have **{len(confirmed_skills)} confirmed competencies** and **{coverage_pct}% coverage** of standard industry requirements.\n\n"
-            f"Your most critical missing competencies are: **{', '.join(missing_skills[:3]) if missing_skills else 'advanced architecture and performance optimization'}**.\n\n"
-            f"How would you like to proceed? We can explore practical project ideas, break down specific skill prerequisites, or create a personalized weekly study schedule."
+            f"{opener}\n\n"
+            f"- **Close these gaps:** {gaps}.\n"
+            "- **Show your work:** one project that uses them.\n"
+            "- **Plan your week:** a few hours on each roadmap stage.\n\n"
+            "Ask me about projects, skills to learn first, or a study plan."
         )
-        followups = [
-            f"What should I prioritize first between {top_gap} and {second_gap}?",
-            "Recommend a flagship project for my portfolio.",
-            "How do I improve my ATS resume match score?",
-        ]
+        followups = [f"Should I learn {top_gap} or {second_gap} first?", "Suggest a project for my portfolio.",
+                     "How do I improve my ATS score?"]
 
     return {
-        "reply": reply,
-        "source": "structured-mentor-engine",
+        "reply": clean_mentor_reply(reply),
+        "source": "guide",
         "target_role": target_role,
-        "suggested_followups": followups,
+        "suggested_followups": clean_followups(followups, default_followups),
     }
 
 

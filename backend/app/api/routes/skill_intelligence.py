@@ -54,6 +54,7 @@ from app.services.skill_intelligence import (
     get_dashboard_skill_summary,
     generate_ai_skill_advice,
     chat_with_ai_mentor,
+    forget_mentor_context,
     reassess_student_career_fit,
     update_resource_progress,
 )
@@ -73,6 +74,11 @@ router = APIRouter(
 # ==============================================================================
 # 1. TARGET ROLE SELECTION & CATALOG
 # ==============================================================================
+
+async def _refresh_mentor_context(current_user: User = Depends(get_current_active_user)) -> None:
+    """Skill and target role changes make the mentor reload the student's context."""
+    forget_mentor_context(current_user.id)
+
 
 @router.get("/roles", response_model=List[Dict[str, Any]])
 async def list_target_roles():
@@ -106,7 +112,7 @@ async def get_target_role_preference(
     return TargetRolePreferenceResponse.model_validate(pref)
 
 
-@router.put("/target-role", response_model=TargetRolePreferenceResponse)
+@router.put("/target-role", response_model=TargetRolePreferenceResponse, dependencies=[Depends(_refresh_mentor_context)])
 async def set_target_role_preference(
     payload: TargetRolePreferenceRequest,
     db: AsyncSession = Depends(get_db),
@@ -162,7 +168,7 @@ async def list_student_skills(
     return [StudentSkillRead.model_validate(s) for s in skills]
 
 
-@router.post("/skills", response_model=List[StudentSkillRead], status_code=status.HTTP_201_CREATED)
+@router.post("/skills", response_model=List[StudentSkillRead], status_code=status.HTTP_201_CREATED, dependencies=[Depends(_refresh_mentor_context)])
 async def add_student_skills(
     payload: StudentSkillBatchCreate,
     db: AsyncSession = Depends(get_db),
@@ -223,7 +229,7 @@ async def add_student_skills(
     return [StudentSkillRead.model_validate(s) for s in created_or_updated]
 
 
-@router.put("/skills/{skill_id}", response_model=StudentSkillRead)
+@router.put("/skills/{skill_id}", response_model=StudentSkillRead, dependencies=[Depends(_refresh_mentor_context)])
 async def update_student_skill(
     skill_id: uuid.UUID,
     payload: StudentSkillUpdate,
@@ -283,7 +289,7 @@ async def update_student_skill(
     return StudentSkillRead.model_validate(skill)
 
 
-@router.delete("/skills/{skill_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/skills/{skill_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(_refresh_mentor_context)])
 async def delete_student_skill(
     skill_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
