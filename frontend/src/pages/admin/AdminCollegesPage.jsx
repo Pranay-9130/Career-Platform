@@ -9,13 +9,17 @@ import Textarea from '@/components/common/Textarea';
 import { useConfirmDialog } from '@/components/common/ConfirmDialog';
 import { institutionService } from '@/services/institutionService';
 import {
+  CHANGE_STATUS,
+  CHANGE_TYPE_LABELS,
   COLLEGE_STATUS,
   DECISION_LABELS,
   DOMAIN_KIND_LABELS,
   LINK_STATUS,
   apiError,
+  changeSummary,
   decisionProblem,
   decisionsFor,
+  eventLabel,
   statusInfo,
 } from '@/utils/institutions';
 
@@ -24,6 +28,7 @@ const TABS = [
   { id: 'colleges', label: 'Colleges' },
   { id: 'students', label: 'Student links' },
   { id: 'faculty', label: 'Faculty requests' },
+  { id: 'changes', label: 'Detail changes' },
 ];
 const STATUS_FILTERS = [
   { value: 'pending_approval', label: 'Waiting for approval' },
@@ -32,6 +37,47 @@ const STATUS_FILTERS = [
   { value: 'rejected,revoked', label: 'Rejected or removed' },
   { value: '', label: 'All' },
 ];
+const CHANGE_FILTERS = [
+  { value: 'pending_approval', label: 'Waiting for approval' },
+  { value: 'pending_email', label: 'New email not confirmed' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected,cancelled', label: 'Rejected or cancelled' },
+  { value: '', label: 'All' },
+];
+
+function formatWhen(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+}
+
+function LinkHistory({ kind, id }) {
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    institutionService.adminHistory(kind, id)
+      .then((rows) => live && setItems(rows))
+      .catch((err) => live && setError(apiError(err, 'Could not load the history.')));
+    return () => { live = false; };
+  }, [kind, id]);
+
+  if (error) return <Alert variant="error">{error}</Alert>;
+  if (!items) return <p className="text-xs text-brand-muted">Loading history...</p>;
+  if (items.length === 0) return <p className="text-xs text-brand-muted">No history yet.</p>;
+  return (
+    <ol className="space-y-1 rounded-lg bg-slate-50 p-3 text-xs text-brand-text">
+      {items.map((item) => (
+        <li key={item.id}>
+          <span className="text-brand-muted">{formatWhen(item.created_at)}</span>
+          {' '}<span className="font-medium">{eventLabel(item.event)}</span>
+          {item.actor_name ? ` by ${item.actor_name}` : ''}
+          {item.reason ? `. Reason: ${item.reason}` : ''}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function collegeForm(college) {
   return {
@@ -261,7 +307,10 @@ function DecisionRow({ item, kind, onDecided }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const info = statusInfo(item.status, LINK_STATUS);
+  const [showHistory, setShowHistory] = useState(false);
+  const isChange = kind === 'changes';
+  const info = statusInfo(item.status, isChange ? CHANGE_STATUS : LINK_STATUS);
+  const choices = isChange ? (item.status === 'pending_approval' ? ['approve', 'reject'] : []) : decisionsFor(item.status);
 
   const send = async (chosen) => {
     const problem = decisionProblem(chosen, reason);
@@ -289,16 +338,30 @@ function DecisionRow({ item, kind, onDecided }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 text-sm">
           <p className="font-semibold text-brand-text">{item.user_name} <span className="font-normal text-brand-muted">{item.user_email}</span></p>
-          <p className="text-brand-muted">
-            {item.institution_name} · {item.institutional_email}
-            {kind === 'students' ? ` · Roll ${item.roll_number}` : ` · ${item.designation}`}
-          </p>
+          {isChange ? (
+            <>
+              <p className="text-brand-muted">{CHANGE_TYPE_LABELS[item.request_type] || 'Change'}</p>
+              <ul className="mt-1 text-brand-text">
+                {changeSummary(item).map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            </>
+          ) : (
+            <p className="text-brand-muted">
+              {item.institution_name} · {item.institutional_email}
+              {kind === 'students' ? ` · Roll ${item.roll_number}` : ` · ${item.designation}`}
+            </p>
+          )}
           {kind === 'faculty' && item.proof_note && <p className="mt-1 text-brand-muted">{item.proof_note}</p>}
           {item.reason && <p className="mt-1 text-brand-muted">Reason given: {item.reason}</p>}
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={info.variant} size="sm">{info.label}</Badge>
-          {decisionsFor(item.status).map((choice) => (
+          {!isChange && (
+            <Button size="sm" variant="ghost" onClick={() => setShowHistory((open) => !open)}>
+              {showHistory ? 'Hide history' : 'History'}
+            </Button>
+          )}
+          {choices.map((choice) => (
             <Button key={choice} size="sm" variant={choice === 'approve' ? 'primary' : 'outline'} disabled={busy}
               isLoading={busy && action === choice}
               onClick={() => (choice === 'approve' || action === choice ? send(choice) : (setAction(choice), setError('')))}>
@@ -318,6 +381,7 @@ function DecisionRow({ item, kind, onDecided }) {
         </div>
       )}
       {error && <Alert variant="error" onClose={() => setError('')}>{error}</Alert>}
+      {showHistory && <LinkHistory kind={kind} id={item.id} />}
     </li>
   );
 }
@@ -348,7 +412,9 @@ function LinksTab({ kind }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-2">
         <Select id={`filter-${kind}`} containerClassName="sm:w-64" label="Show" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          {STATUS_FILTERS.map((f) => <option key={f.label} value={f.value}>{f.label}</option>)}
+          {(kind === 'changes' ? CHANGE_FILTERS : STATUS_FILTERS).map((f) => (
+            <option key={f.label} value={f.value}>{f.label}</option>
+          ))}
         </Select>
         <Button variant="ghost" onClick={load} leftIcon={RefreshCw}>Refresh</Button>
       </div>
@@ -396,6 +462,7 @@ export default function AdminCollegesPage() {
       {tab === 'colleges' && <CollegesTab confirm={confirm} />}
       {tab === 'students' && <LinksTab key="students" kind="students" />}
       {tab === 'faculty' && <LinksTab key="faculty" kind="faculty" />}
+      {tab === 'changes' && <LinksTab key="changes" kind="changes" />}
       {confirmDialog}
     </div>
   );

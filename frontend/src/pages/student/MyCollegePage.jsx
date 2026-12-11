@@ -1,20 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Building2, CheckCircle2, Clock, MailCheck } from 'lucide-react';
+import { CheckCircle2, Clock, KeyRound, MailCheck } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import Select from '@/components/common/Select';
 import Textarea from '@/components/common/Textarea';
+import { useAuth } from '@/context/AuthContext';
 import { institutionService } from '@/services/institutionService';
 import {
   apiError,
+  changeSummary,
+  changeView,
   cleanCode,
   emptyLinkForm,
   linkView,
+  startingLinkForm,
   statusInfo,
   validateFacultyForm,
   validateLinkForm,
+  validateRecoveryEmail,
 } from '@/utils/institutions';
 
 const panel = 'rounded-xl border border-brand-border bg-white p-5 sm:p-6';
@@ -50,8 +55,8 @@ function CodeForm({ email, onVerify, onResend, onEdit, busy }) {
   );
 }
 
-function StudentLinkForm({ colleges, link, onSubmit, busy, onCancel }) {
-  const [form, setForm] = useState(() => emptyLinkForm(link));
+function StudentLinkForm({ colleges, link, initial, onSubmit, busy, busyKey = 'link', submitLabel, onCancel }) {
+  const [form, setForm] = useState(() => initial || emptyLinkForm(link));
   const [errors, setErrors] = useState({});
   const set = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -92,10 +97,173 @@ function StudentLinkForm({ colleges, link, onSubmit, busy, onCancel }) {
       </label>
       {errors.consent && <p className="text-xs text-red-600">{errors.consent}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" isLoading={busy === 'link'}>Send code to my college email</Button>
+        <Button type="submit" isLoading={busy === busyKey}>{submitLabel || 'Continue'}</Button>
         {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>}
       </div>
     </form>
+  );
+}
+
+function useRunner(onChanged) {
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState({ type: '', text: '' });
+  const run = async (key, action, success) => {
+    setBusy(key);
+    setMessage({ type: '', text: '' });
+    try {
+      const result = await action();
+      if (success) setMessage({ type: 'success', text: typeof success === 'function' ? success(result) : success });
+      await onChanged();
+      return true;
+    } catch (err) {
+      setMessage({ type: 'error', text: apiError(err, 'Something went wrong. Try again.') });
+      return false;
+    } finally {
+      setBusy('');
+    }
+  };
+  return { busy, message, setMessage, run };
+}
+
+function ChangeSection({ colleges, link, request, onChanged }) {
+  const [open, setOpen] = useState(false);
+  const { busy, message, setMessage, run } = useRunner(onChanged);
+  const view = changeView(request);
+  const summary = changeSummary(request);
+
+  return (
+    <div className="mt-5 border-t border-slate-100 pt-5 space-y-3">
+      {message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })}>{message.text}</Alert>}
+
+      {(view === 'code' || view === 'waiting') && !open && (
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-slate-900">Change you asked for</p>
+          <ul className="space-y-1 text-sm text-slate-700">
+            {summary.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+          {view === 'code' ? (
+            <CodeForm
+              email={request.new_email}
+              busy={busy}
+              onEdit={() => setOpen(true)}
+              onVerify={(code) => run('verify', () => institutionService.verifyChangeCode(code),
+                'Email confirmed. An admin will check your change.')}
+              onResend={() => run('resend', () => institutionService.resendChangeCode(), 'We sent a new code.')}
+            />
+          ) : (
+            <p className="flex gap-2 text-sm text-slate-700">
+              <Clock className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+              An admin will check this change. Your link keeps the current details until then.
+            </p>
+          )}
+          <Button variant="ghost" size="sm" isLoading={busy === 'cancel'}
+            onClick={() => run('cancel', () => institutionService.cancelChange(), 'Change cancelled.')}>
+            Cancel this change
+          </Button>
+        </div>
+      )}
+
+      {view === 'rejected' && !open && (
+        <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
+          Your last change was not approved.{request.reason ? ` Reason: ${request.reason}` : ''}
+        </div>
+      )}
+
+      {open ? (
+        <>
+          <p className="text-sm text-slate-700">
+            Moved college, got a new college email or a new roll number? Send the new details. An admin checks every
+            change, and a new college email needs a code first.
+          </p>
+          <StudentLinkForm
+            colleges={colleges}
+            link={link}
+            busy={busy}
+            busyKey="change"
+            submitLabel="Ask for this change"
+            onCancel={() => setOpen(false)}
+            onSubmit={(form) => run('change', () => institutionService.requestChange(form),
+              (row) => (row.status === 'pending_email'
+                ? `We sent a code to ${row.new_email}.`
+                : 'Change sent.')).then((ok) => ok && setOpen(false))}
+          />
+        </>
+      ) : (
+        (view === 'none' || view === 'rejected') && (
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Change college details</Button>
+        )
+      )}
+    </div>
+  );
+}
+
+function RecoverySection({ recovery, loginEmail, onChanged }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const { busy, message, setMessage, run } = useRunner(onChanged);
+  if (!recovery || (!recovery.needed && !recovery.email && !recovery.pending_email)) return null;
+  const showForm = open || (recovery.needed && !recovery.pending_email);
+
+  return (
+    <section className={panel} aria-labelledby="recovery-heading">
+      <h2 id="recovery-heading" className="flex items-center gap-2 text-base font-semibold text-slate-900">
+        <KeyRound className="h-5 w-5 text-slate-500" aria-hidden="true" />
+        Recovery email
+      </h2>
+      {recovery.needed ? (
+        <p className="mt-1 text-sm text-slate-600">
+          You sign in with a college email. Add a personal email so you can still reset your password after you
+          leave college.
+        </p>
+      ) : (
+        recovery.email && (
+          <p className="mt-1 text-sm text-slate-600">
+            Password reset codes can also go to <strong>{recovery.email}</strong>.
+          </p>
+        )
+      )}
+      {message.text && <Alert variant={message.type} className="mt-4" onClose={() => setMessage({ type: '', text: '' })}>{message.text}</Alert>}
+
+      {recovery.pending_email && !open && (
+        <div className="mt-4">
+          <CodeForm
+            email={recovery.pending_email}
+            busy={busy}
+            onEdit={() => setOpen(true)}
+            onVerify={(code) => run('verify', () => institutionService.verifyRecoveryCode(code), 'Recovery email saved.')}
+            onResend={() => run('resend', () => institutionService.resendRecoveryCode(), 'We sent a new code.')}
+          />
+        </div>
+      )}
+
+      {showForm ? (
+        <form
+          className="mt-4 space-y-3"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            const problem = validateRecoveryEmail(email, loginEmail);
+            setError(problem);
+            if (problem) return;
+            run('add', () => institutionService.addRecoveryEmail(email.trim()),
+              `We sent a code to ${email.trim().toLowerCase()}.`).then((ok) => ok && (setOpen(false), setEmail('')));
+          }}
+        >
+          <Input label="Personal email" name="recovery_email" type="email" autoComplete="email"
+            placeholder="you@gmail.com" value={email} onChange={(event) => setEmail(event.target.value)}
+            error={error} containerClassName="max-w-md" />
+          <div className="flex gap-2">
+            <Button type="submit" isLoading={busy === 'add'}>Send code</Button>
+            {open && <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>}
+          </div>
+        </form>
+      ) : (
+        !recovery.pending_email && (
+          <Button className="mt-4" variant="outline" size="sm" onClick={() => setOpen(true)}>Use a different email</Button>
+        )
+      )}
+    </section>
   );
 }
 
@@ -201,6 +369,7 @@ function FacultySection({ colleges, requests, onChanged }) {
 }
 
 export default function MyCollegePage() {
+  const { user } = useAuth();
   const [colleges, setColleges] = useState([]);
   const [mine, setMine] = useState({ student: null, faculty: [] });
   const [loading, setLoading] = useState(true);
@@ -273,9 +442,21 @@ export default function MyCollegePage() {
                 link={link}
                 busy={busy}
                 onCancel={editing ? () => setEditing(false) : null}
-                onSubmit={(form) => run('link', () => institutionService.linkCollege(form),
-                  (row) => `We sent a code to ${row.institutional_email}.`)}
+                initial={startingLinkForm(link, mine.suggested_college, user?.email)}
+                submitLabel={mine.suggested_college && !link ? 'Link my college' : 'Send code to my college email'}
+                onSubmit={(form) => run('link', () => institutionService.linkCollege(form), (row) => {
+                  if (row.status === 'pending_email') return `We sent a code to ${row.institutional_email}.`;
+                  if (row.status === 'approved') return 'Your college link is approved.';
+                  return 'Your college link is waiting for approval.';
+                })}
               />
+            )}
+
+            {colleges.length > 0 && view === 'form' && mine.suggested_college && !link && (
+              <p className="mt-3 text-xs text-slate-500">
+                Your login email is from {mine.suggested_college.name}, so we filled it in. It is already confirmed,
+                so no code is needed for it.
+              </p>
             )}
 
             {view === 'code' && (
@@ -311,6 +492,10 @@ export default function MyCollegePage() {
               </dl>
             )}
 
+            {view === 'approved' && (
+              <ChangeSection colleges={colleges} link={link} request={mine.change_request} onChanged={load} />
+            )}
+
             {view === 'turned-down' && (
               <div className="space-y-3 text-sm text-slate-700">
                 <p>
@@ -322,13 +507,9 @@ export default function MyCollegePage() {
             )}
           </section>
 
-          <FacultySection colleges={colleges} requests={mine.faculty || []} onChanged={load} />
+          <RecoverySection recovery={mine.recovery} loginEmail={user?.email} onChanged={load} />
 
-          <p className="flex items-center gap-2 text-xs text-slate-500">
-            <Building2 className="h-4 w-4" aria-hidden="true" />
-            Changing college, college email or roll number after approval needs your placement team. Contact them or
-            AspirePath support.
-          </p>
+          <FacultySection colleges={colleges} requests={mine.faculty || []} onChanged={load} />
         </>
       )}
     </div>

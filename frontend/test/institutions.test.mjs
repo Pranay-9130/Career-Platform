@@ -101,3 +101,65 @@ test('college copy has no long dashes', () => {
     assert.doesNotMatch(read(file), /[–—]/, file);
   }
 });
+
+test('changeSummary lists only what changes, old value first', async () => {
+  const { changeSummary } = await import('../src/utils/institutions.js');
+  const base = {
+    old_institution_name: 'Aurora', new_institution_name: 'Aurora',
+    old_email: 'a@aurora.edu', new_email: 'a@aurora.edu', old_roll_number: '1', new_roll_number: '2',
+  };
+  assert.deepEqual(changeSummary(base), ['Roll number: 1 to 2']);
+  assert.deepEqual(changeSummary({ ...base, new_institution_name: 'Nova', new_email: 'a@nova.edu', new_roll_number: '1' }), [
+    'College: Aurora to Nova',
+    'College email: a@aurora.edu to a@nova.edu',
+  ]);
+  assert.deepEqual(changeSummary(null), []);
+});
+
+test('changeView shows a box only for open or turned down changes', async () => {
+  const { changeView } = await import('../src/utils/institutions.js');
+  assert.equal(changeView(null), 'none');
+  assert.equal(changeView({ status: 'pending_email' }), 'code');
+  assert.equal(changeView({ status: 'pending_approval' }), 'waiting');
+  assert.equal(changeView({ status: 'rejected' }), 'rejected');
+  assert.equal(changeView({ status: 'approved' }), 'none');
+  assert.equal(changeView({ status: 'cancelled' }), 'none');
+});
+
+test('eventLabel has a label for every history event the backend writes', async () => {
+  const { eventLabel, EVENT_LABELS } = await import('../src/utils/institutions.js');
+  const service = fs.readFileSync(path.join(root, '../backend/app/services/institutions.py'), 'utf8');
+  const written = new Set([...service.matchAll(/log_event\(db, \w+, "([a-z_]+)"/g)].map((m) => m[1]));
+  for (const status of ['approved', 'rejected', 'revoked']) written.add(status); // NEW_STATUS values
+  for (const status of ['approved', 'rejected']) written.add(`change_${status}`); // f-string in decide_change
+  for (const event of written) assert.ok(EVENT_LABELS[event], `missing label for ${event}`);
+  assert.equal(eventLabel('something_new'), 'something new');
+});
+
+test('startingLinkForm fills in the suggested college and login email for new students only', async () => {
+  const { startingLinkForm } = await import('../src/utils/institutions.js');
+  const form = startingLinkForm(null, { id: 'c1' }, 'ravi@aurora.edu.in');
+  assert.equal(form.institution_id, 'c1');
+  assert.equal(form.college_email, 'ravi@aurora.edu.in');
+  assert.equal(form.consent, false);
+  const kept = startingLinkForm({ institution_id: 'c2', institutional_email: 'old@x.edu', roll_number: 'R' }, { id: 'c1' }, 'n@x');
+  assert.equal(kept.institution_id, 'c2');
+  assert.equal(startingLinkForm(null, null, 'n@x').college_email, '');
+});
+
+test('validateRecoveryEmail', async () => {
+  const { validateRecoveryEmail } = await import('../src/utils/institutions.js');
+  assert.equal(validateRecoveryEmail('', 'a@b.c'), 'Enter a personal email.');
+  assert.equal(validateRecoveryEmail('nope', 'a@b.c'), 'Enter a full email address.');
+  assert.equal(validateRecoveryEmail(' A@B.c ', 'a@b.c'), 'Use a different email from your login email.');
+  assert.equal(validateRecoveryEmail('me@home.com', 'a@b.c'), '');
+});
+
+test('My college page offers changes and the recovery email; admin page shows changes and history', () => {
+  const student = read('src/pages/student/MyCollegePage.jsx');
+  assert.match(student, /requestChange/);
+  assert.match(student, /addRecoveryEmail/);
+  const admin = read('src/pages/admin/AdminCollegesPage.jsx');
+  assert.match(admin, /id: 'changes'/);
+  assert.match(admin, /adminHistory/);
+});

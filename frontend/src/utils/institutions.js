@@ -104,3 +104,83 @@ export function apiError(err, fallback) {
   if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg).replace(/^Value error, /, '');
   return fallback;
 }
+
+// ------------------------------------------------------------ changes, history, recovery email
+
+export const CHANGE_STATUS = {
+  pending_email: { label: 'New email not confirmed', variant: 'underReview' },
+  pending_approval: { label: 'Waiting for approval', variant: 'underReview' },
+  approved: { label: 'Approved', variant: 'approved' },
+  rejected: { label: 'Not approved', variant: 'rejected' },
+  cancelled: { label: 'Cancelled', variant: 'neutral' },
+};
+
+export const CHANGE_TYPE_LABELS = {
+  change_institution: 'College change',
+  change_email: 'College email change',
+  change_roll: 'Roll number change',
+};
+
+/** Lines that say what a change request changes, old value first. */
+export function changeSummary(request) {
+  if (!request) return [];
+  const lines = [];
+  if (request.old_institution_name !== request.new_institution_name) {
+    lines.push(`College: ${request.old_institution_name || 'old college'} to ${request.new_institution_name || 'new college'}`);
+  }
+  if (request.old_email !== request.new_email) lines.push(`College email: ${request.old_email} to ${request.new_email}`);
+  if (request.old_roll_number !== request.new_roll_number) {
+    lines.push(`Roll number: ${request.old_roll_number} to ${request.new_roll_number}`);
+  }
+  return lines;
+}
+
+/** Which box to show for the student's latest change request. */
+export function changeView(request) {
+  switch (request?.status) {
+    case 'pending_email':
+      return 'code';
+    case 'pending_approval':
+      return 'waiting';
+    case 'rejected':
+      return 'rejected';
+    default:
+      return 'none';
+  }
+}
+
+export const EVENT_LABELS = {
+  requested: 'Link requested',
+  email_verified: 'College email confirmed',
+  auto_approved: 'Approved automatically',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  revoked: 'Access removed',
+  change_requested: 'Change requested',
+  change_email_verified: 'New college email confirmed',
+  change_approved: 'Change approved',
+  change_rejected: 'Change rejected',
+  change_cancelled: 'Change cancelled by the student',
+};
+
+export function eventLabel(event) {
+  return EVENT_LABELS[event] || String(event || '').replace(/_/g, ' ');
+}
+
+/** First form values: a new student whose login email is a college email gets it filled in. */
+export function startingLinkForm(link, suggestion, loginEmail) {
+  const form = emptyLinkForm(link);
+  if (!link && suggestion?.id) {
+    form.institution_id = suggestion.id;
+    form.college_email = loginEmail || '';
+  }
+  return form;
+}
+
+export function validateRecoveryEmail(value, loginEmail) {
+  const email = String(value || '').trim().toLowerCase();
+  if (!email) return 'Enter a personal email.';
+  if (!EMAIL_RE.test(email)) return 'Enter a full email address.';
+  if (email === String(loginEmail || '').trim().toLowerCase()) return 'Use a different email from your login email.';
+  return '';
+}

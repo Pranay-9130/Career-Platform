@@ -42,6 +42,41 @@ export const institutionService = {
     return response.data;
   },
 
+  async requestChange(payload) {
+    const response = await api.post('/institutions/me/student/change', payload);
+    return response.data;
+  },
+
+  async resendChangeCode() {
+    const response = await api.post('/institutions/me/student/change/resend');
+    return response.data;
+  },
+
+  async verifyChangeCode(code) {
+    const response = await api.post('/institutions/me/student/change/verify', { code });
+    return response.data;
+  },
+
+  async cancelChange() {
+    const response = await api.delete('/institutions/me/student/change');
+    return response.data;
+  },
+
+  async addRecoveryEmail(email) {
+    const response = await api.post('/institutions/me/recovery-email', { email });
+    return response.data;
+  },
+
+  async resendRecoveryCode() {
+    const response = await api.post('/institutions/me/recovery-email/resend');
+    return response.data;
+  },
+
+  async verifyRecoveryCode(code) {
+    const response = await api.post('/institutions/me/recovery-email/verify', { code });
+    return response.data;
+  },
+
   // ------------------------------------------------------------ admin
 
   async adminList() {
@@ -71,6 +106,11 @@ export const institutionService = {
 
   async adminLinks(kind, params = {}) {
     const response = await api.get(`/admin/institutions/${kind}`, { params });
+    return response.data;
+  },
+
+  async adminHistory(kind, id) {
+    const response = await api.get(`/admin/institutions/${kind}/${id}/history`);
     return response.data;
   },
 
