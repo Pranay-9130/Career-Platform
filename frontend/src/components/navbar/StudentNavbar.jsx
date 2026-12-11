@@ -61,6 +61,7 @@ export default function StudentNavbar({ onToggleSidebar }) {
     '/marketplace': { label: 'Marketplace', icon: null },
     '/marketplace/my-listings': { label: 'My listings', icon: null },
     '/library': { label: 'My library', icon: null },
+    '/my-college': { label: 'My college', icon: null },
   };
 
   const currentMeta = pageMeta[location.pathname] || (location.pathname.startsWith('/resume-builder')

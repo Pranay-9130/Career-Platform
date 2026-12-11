@@ -393,7 +393,7 @@ async def decide(db: AsyncSession, row: Membership, action: str, reason: Optiona
             title=titles[action],
             message=message,
             type="SUCCESS" if action == "approve" else "WARNING",
-            link_url="/student/institution",
+            link_url="/my-college",
         )
     )
     await db.commit()

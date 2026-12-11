@@ -19,6 +19,7 @@ import {
   ScanSearch,
   Store,
   Library,
+  Building2,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { StudentNavbar } from '@/components/navbar';
@@ -196,6 +197,11 @@ export default function StudentLayout() {
           name: 'My library',
           path: '/library',
           icon: Library,
+        },
+        {
+          name: 'My college',
+          path: '/my-college',
+          icon: Building2,
         },
         {
           name: 'Profile',
