@@ -150,6 +150,26 @@ async def export(
     )
 
 
+class CompareInput(BaseModel):
+    roll_numbers: list[str] = Field(..., min_length=1, max_length=5000)
+
+
+@router.get("/pilot-metrics")
+async def pilot_metrics(
+    institution_id: Optional[UUID] = None, db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    return await drives.pilot_metrics(db, user, institution_id)
+
+
+@router.post("/drives/{drive_id}/compare")
+async def compare(
+    drive_id: UUID, payload: CompareInput, db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    return await drives.compare_with_list(db, user, drive_id, payload.roll_numbers)
+
+
 # Last among the drive routes so /shortlist is not read as an action.
 @router.post("/drives/{drive_id}/{action}")
 async def change_status(

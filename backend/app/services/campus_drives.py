@@ -959,3 +959,72 @@ async def my_summary(db: AsyncSession, user: User) -> dict:
     far = datetime.max.replace(tzinfo=timezone.utc)
     out["upcoming"] = sorted(upcoming, key=lambda d: d["deadline"] or far)[:3]
     return out
+
+
+# ------------------------------------------------------------------ pilot (P6)
+
+async def pilot_metrics(db: AsyncSession, user: User, institution_id=None) -> dict:
+    """Numbers for the pilot review: profile completion, verification, and how drives move."""
+    institution_id = await _pick_institution(db, user, institution_id)
+    everyone = await members(db, institution_id)
+    total = len(everyone)
+    started = sum(1 for _u, _m, p in everyone if _completion_state(p) != "not_started")
+    finished = sum(1 for _u, _m, p in everyone if _completion_state(p) == "finished")
+    verified = sum(1 for _u, _m, p in everyone if _verification_state(p) == "verified")
+    drive_ids = list(
+        (await db.execute(select(CampusDrive.id).where(
+            CampusDrive.institution_id == institution_id, CampusDrive.status.in_(("published", "closed"))
+        ))).scalars()
+    )
+    statuses: dict = {}
+    if drive_ids:
+        for state, count in (
+            await db.execute(
+                select(PlacementApplication.status, func.count())
+                .where(PlacementApplication.drive_id.in_(drive_ids)).group_by(PlacementApplication.status)
+            )
+        ).all():
+            statuses[state] = count
+    selected = 0
+    if drive_ids:
+        selected = (
+            await db.execute(select(func.count()).select_from(PlacementApplication).where(
+                PlacementApplication.drive_id.in_(drive_ids), PlacementApplication.outcome == "selected"
+            ))
+        ).scalar_one()
+    interested = statuses.get("interested", 0) + statuses.get("shortlisted", 0)
+
+    def pct(part, whole):
+        return round(100 * part / whole) if whole else 0
+
+    return {
+        "students": total, "profiles_started": started, "profiles_finished": finished,
+        "profiles_with_verified_details": verified,
+        "percent_finished": pct(finished, total), "percent_verified": pct(verified, total),
+        "drives_run": len(drive_ids), "interested": interested, "shortlisted": statuses.get("shortlisted", 0),
+        "selected": selected, "percent_shortlisted": pct(statuses.get("shortlisted", 0), interested),
+    }
+
+
+async def compare_with_list(db: AsyncSession, user: User, drive_id, roll_numbers: list) -> dict:
+    """Compare the engine's eligible list with the college's own list of roll numbers (pilot agreement check)."""
+    data = await drive_students(db, user, drive_id, "all", None)
+    wanted = {str(r).strip().upper() for r in roll_numbers if str(r).strip()}
+    by_roll = {row["roll_number"].upper(): row for row in data["students"]}
+    engine = {roll for roll, row in by_roll.items() if row["result"] == ELIGIBLE}
+
+    def brief(roll):
+        row = by_roll.get(roll)
+        if row is None:
+            return {"roll_number": roll, "name": None, "result": None, "reasons": ["Not a linked student"]}
+        return {"roll_number": row["roll_number"], "name": row["name"], "result": row["result"], "reasons": row["reasons"]}
+
+    both = sorted(wanted & engine)
+    only_list = sorted(wanted - engine)
+    only_engine = sorted(engine - wanted)
+    union = len(wanted | engine)
+    return {
+        "agree": len(both), "only_on_your_list": [brief(r) for r in only_list],
+        "only_eligible_here": [brief(r) for r in only_engine],
+        "agreement_percent": round(100 * len(both) / union) if union else 100,
+    }
