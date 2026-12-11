@@ -29,6 +29,7 @@ import { Section, JourneyStrip, NextStepCard } from '@/components/layout';
 import CareerGuidanceWelcomeModal from '@/components/dashboard/CareerGuidanceWelcomeModal';
 import WhatsNewModal from '@/components/announcements/WhatsNewModal';
 import WhatsNewDashboardWidget from '@/components/dashboard/WhatsNewDashboardWidget';
+import PlacementProfileCard from '@/components/dashboard/PlacementProfileCard';
 import { getCompletedSteps, getNextStep } from '@/constants/journey';
 
 const COLLEGE_CALCULATORS = [
@@ -322,6 +323,9 @@ export default function DashboardPage() {
         onMaybeLater={handleMaybeLaterAnnouncement}
         onClose={handleDismissAnnouncementModal}
       />
+
+      {/* Placement profile comes first until it is complete (2.0). */}
+      {user?.role !== 'ADMIN' && <PlacementProfileCard />}
 
       {/* 1. Next step */}
       <Section id="next-step" title="Your next step">

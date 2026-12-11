@@ -105,6 +105,7 @@ const MyListingsPage = lazyWithRetry(studentPageImports.MyListingsPage);
 const LibraryPage = lazyWithRetry(studentPageImports.LibraryPage);
 const AdminMarketplacePage = lazyWithRetry(adminPageImports.AdminMarketplacePage);
 const MyCollegePage = lazyWithRetry(studentPageImports.MyCollegePage);
+const PlacementProfilePage = lazyWithRetry(studentPageImports.PlacementProfilePage);
 const AdminCollegesPage = lazyWithRetry(adminPageImports.AdminCollegesPage);
 
 export default function App() {
@@ -211,6 +212,7 @@ export default function App() {
                   <Route path="/saved" element={<SavedWorkspacePage />} />
                   <Route path="/marketplace" element={<MarketplacePage />} />
                   <Route path="/my-college" element={<MyCollegePage />} />
+                  <Route path="/placement-profile" element={<PlacementProfilePage />} />
                   <Route path="/marketplace/my-listings" element={<MyListingsPage />} />
                   <Route path="/marketplace/:projectId" element={<MarketplaceDetailPage />} />
                   <Route path="/library" element={<LibraryPage />} />

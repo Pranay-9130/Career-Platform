@@ -20,6 +20,7 @@ import {
   Store,
   Library,
   Building2,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { StudentNavbar } from '@/components/navbar';
@@ -202,6 +203,11 @@ export default function StudentLayout() {
           name: 'My college',
           path: '/my-college',
           icon: Building2,
+        },
+        {
+          name: 'Placement profile',
+          path: '/placement-profile',
+          icon: ClipboardList,
         },
         {
           name: 'Profile',

@@ -45,6 +45,7 @@ export const studentPageImports = {
   PlacementPrepRolePage: () => import('../pages/student/PlacementPrepRolePage'),
   MarketplacePage: () => import('../pages/student/MarketplacePage'),
   MyCollegePage: () => import('../pages/student/MyCollegePage'),
+  PlacementProfilePage: () => import('../pages/student/PlacementProfilePage'),
   MarketplaceDetailPage: () => import('../pages/student/MarketplaceDetailPage'),
   MyListingsPage: () => import('../pages/student/MyListingsPage'),
   LibraryPage: () => import('../pages/student/LibraryPage'),
