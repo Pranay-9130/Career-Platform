@@ -97,6 +97,7 @@ const AdminProjectCatalogPage = lazyWithRetry(adminPageImports.AdminProjectCatal
 const AdminSettingsPage = lazyWithRetry(adminPageImports.AdminSettingsPage);
 const AdminMonitoringPage = lazyWithRetry(adminPageImports.AdminMonitoringPage);
 const AdminJobApplicantsPage = lazyWithRetry(adminPageImports.AdminJobApplicantsPage);
+const AdminCareerRolesPage = lazyWithRetry(adminPageImports.AdminCareerRolesPage);
 
 export default function App() {
   return (
@@ -219,6 +220,7 @@ export default function App() {
                   <Route path="users" element={<AdminUsersPage />} />
                   <Route path="templates" element={<AdminDashboardPage />} />
                   <Route path="placement-preparation" element={<AdminPlacementPrepPage />} />
+                  <Route path="career-roles" element={<AdminCareerRolesPage />} />
                   <Route path="announcements" element={<AdminAnnouncementsPage />} />
                   <Route path="emails" element={<AdminEmailPage />} />
                   <Route path="audit-log" element={<AdminAuditLogPage />} />

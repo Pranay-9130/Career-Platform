@@ -36,6 +36,7 @@ import { getFitLevelBadgeClass, formatMatchPercentage } from '@/utils/skillIntel
 import OverviewPanel from '@/components/skillIntelligence/OverviewPanel';
 import SkillTabBar, { SKILL_PANEL_ID, skillTabId } from '@/components/skillIntelligence/SkillTabBar';
 import { tabFromParam } from '@/utils/skillTabs';
+import { pickerRoleTitles } from '@/utils/careerRoles';
 
 const COMMON_ROLES = [
   'Frontend Developer',
@@ -93,6 +94,7 @@ export default function SkillIntelligencePage() {
 
   // Target Role Setup Modal
   const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [catalogRoles, setCatalogRoles] = useState(null);
   const [selectedRole, setSelectedRole] = useState('Frontend Developer');
   const [customRoleInput, setCustomRoleInput] = useState('');
   const [selectedExpLevel, setSelectedExpLevel] = useState('Student / Entry Level');
@@ -186,6 +188,16 @@ export default function SkillIntelligencePage() {
       setLoading(false);
     }
   }, []);
+
+  // Roles come from the server so admin edits show up; the built-in list is the fallback.
+  useEffect(() => {
+    if (!roleModalOpen || catalogRoles) return undefined;
+    let active = true;
+    skillIntelligenceService.getTargetRoles()
+      .then((data) => { if (active) setCatalogRoles(Array.isArray(data) ? data : data?.roles || []); })
+      .catch(() => { if (active) setCatalogRoles([]); });
+    return () => { active = false; };
+  }, [roleModalOpen, catalogRoles]);
 
   useEffect(() => {
     loadWorkspaceData();
@@ -1404,7 +1416,7 @@ export default function SkillIntelligencePage() {
           <div className="space-y-2">
             <label className="text-xs font-bold text-brand-text block">Career Role</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {COMMON_ROLES.map((role) => (
+              {pickerRoleTitles(catalogRoles, targetRoleData?.target_role, COMMON_ROLES).map((role) => (
                 <button
                   key={role}
                   type="button"

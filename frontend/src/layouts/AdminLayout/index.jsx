@@ -23,6 +23,7 @@ import {
   Compass,
   PanelLeftClose,
   PanelLeftOpen,
+  Route,
 } from 'lucide-react';
 import { AdminNavbar } from '@/components/navbar';
 import PageSkeleton from '@/components/common/PageSkeleton';
@@ -77,6 +78,7 @@ export default function AdminLayout() {
         { name: 'User Accounts', path: '/admin/users', icon: UserCog },
         { name: 'Resume Templates', path: '/admin/templates', icon: FileText },
         { name: 'Placement Preparation', path: '/admin/placement-preparation', icon: BookOpen },
+        { name: 'Career Roles', path: '/admin/career-roles', icon: Route },
         { name: 'Feature Announcements', path: '/admin/announcements', icon: Megaphone },
         { name: 'Email Students', path: '/admin/emails', icon: Mail },
         { name: 'Action Log', path: '/admin/audit-log', icon: History },

@@ -60,4 +60,5 @@ export const adminPageImports = {
   AdminSettingsPage: () => import('../pages/admin/AdminSettingsPage'),
   AdminMonitoringPage: () => import('../pages/admin/AdminMonitoringPage'),
   AdminJobApplicantsPage: () => import('../pages/admin/AdminJobApplicantsPage'),
+  AdminCareerRolesPage: () => import('../pages/admin/AdminCareerRolesPage'),
 };
