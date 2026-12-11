@@ -24,7 +24,7 @@ from app.models.campus_drive import (
     EligibilityResult,
     PlacementApplication,
 )
-from app.models.institution import Institution, StudentMembership
+from app.models.institution import OPEN_CHANGE_STATUSES, Institution, MembershipRequest, StudentMembership
 from app.models.notification import Notification
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
 from app.models.user import User, UserRole
@@ -881,3 +881,81 @@ async def withdraw_interest(db: AsyncSession, user: User, drive_id) -> dict:
     app.status = "withdrawn"
     await db.commit()
     return {"drive_id": drive.id, "application": app.status}
+
+
+# ------------------------------------------------------------------ student dashboard (P5)
+
+LINK_STATES = (
+    "none", "pending_email", "pending_approval", "approved", "change_pending", "rejected", "revoked", "college_paused",
+)
+
+
+async def my_summary(db: AsyncSession, user: User) -> dict:
+    """Everything the dashboard campus card needs in one call. Never writes."""
+    if user.role == UserRole.ADMIN:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin accounts do not take part in campus drives.")
+    membership = (
+        await db.execute(
+            select(StudentMembership).where(StudentMembership.user_id == user.id)
+            .order_by(desc(StudentMembership.created_at)).limit(1)
+        )
+    ).scalar_one_or_none()
+    empty = {"open_drives": 0, "eligible": 0, "interested": 0, "shortlisted": 0}
+    if membership is None:
+        return {"state": "none", "college": None, "roll_number": None, "reason": None, "counts": empty, "upcoming": []}
+    college = await db.get(Institution, membership.institution_id)
+    state = membership.status
+    if state == "approved":
+        if not college or college.status != "approved":
+            state = "college_paused"
+        else:
+            change = (
+                await db.execute(
+                    select(MembershipRequest.id).where(
+                        MembershipRequest.user_id == user.id, MembershipRequest.status.in_(OPEN_CHANGE_STATUSES)
+                    ).limit(1)
+                )
+            ).scalar_one_or_none()
+            if change is not None:
+                state = "change_pending"
+    out = {
+        "state": state, "college": college.name if college else None, "roll_number": membership.roll_number,
+        "reason": membership.reason if state in ("rejected", "revoked") else None, "counts": dict(empty), "upcoming": [],
+    }
+    if state not in ("approved", "change_pending"):
+        return out
+    profile = (
+        await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == user.id))
+    ).scalar_one_or_none()
+    values = profile_values(profile)
+    drives = (
+        await db.execute(
+            select(CampusDrive).where(
+                CampusDrive.institution_id == membership.institution_id, CampusDrive.status == "published"
+            )
+        )
+    ).scalars().all()
+    apps = {
+        a.drive_id: a
+        for a in (await db.execute(select(PlacementApplication).where(PlacementApplication.user_id == user.id))).scalars()
+    }
+    for app in apps.values():
+        if app.status in ("interested", "shortlisted"):
+            out["counts"]["interested"] += 1
+        if app.status == "shortlisted":
+            out["counts"]["shortlisted"] += 1
+    now, upcoming = utcnow(), []
+    for drive in drives:
+        result = evaluate(await _current_criteria(db, drive), values)["result"]
+        out["counts"]["open_drives"] += 1
+        out["counts"]["eligible"] += 1 if result == ELIGIBLE else 0
+        deadline = _aware(drive.deadline)
+        if deadline is None or deadline > now:
+            app = apps.get(drive.id)
+            upcoming.append({
+                "id": drive.id, "title": drive.title, "company_name": drive.company_name, "deadline": deadline,
+                "result": result, "application": app.status if app else None,
+            })
+    far = datetime.max.replace(tzinfo=timezone.utc)
+    out["upcoming"] = sorted(upcoming, key=lambda d: d["deadline"] or far)[:3]
+    return out
