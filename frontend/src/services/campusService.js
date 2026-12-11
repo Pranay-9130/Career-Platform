@@ -35,8 +35,10 @@ export const campusService = {
   async setOutcome(id, userId, outcome) {
     return (await api.put(`/campus/drives/${id}/outcome`, { user_id: userId, outcome: outcome || null })).data;
   },
-  async exportList(id, list) {
-    const response = await api.get(`/campus/drives/${id}/export`, { params: { list }, responseType: 'blob' });
+  async exportList(id, list, userIds = []) {
+    const params = new URLSearchParams({ list });
+    userIds.forEach((userId) => params.append('user_id', userId));
+    const response = await api.get(`/campus/drives/${id}/export?${params}`, { responseType: 'blob' });
     const match = /filename="([^"]+)"/.exec(response.headers?.['content-disposition'] || '');
     return { blob: response.data, filename: match ? match[1] : `drive-${list}.csv` };
   },

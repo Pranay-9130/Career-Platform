@@ -84,3 +84,9 @@ test('pages, routes and nav are wired', () => {
   assert.match(layout, /isPlacementStaff/);
   assert.match(read('src/pages/public/JobsPage.jsx'), /\/campus-placements/);
 });
+
+test('export sends only the picked students (P4)', () => {
+  const service = read('src/services/campusService.js');
+  assert.match(service, /params\.append\('user_id', userId\)/);
+  assert.match(read('src/pages/student/DriveDetailPage.jsx'), /Export \$\{selected\.length\} selected/);
+});

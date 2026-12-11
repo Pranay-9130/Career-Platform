@@ -60,7 +60,7 @@ export default function DriveDetailPage() {
   const exportList = async () => {
     setBusy('export');
     try {
-      const { blob, filename } = await campusService.exportList(id, list);
+      const { blob, filename } = await campusService.exportList(id, list, selected);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -86,7 +86,8 @@ export default function DriveDetailPage() {
   const status = DRIVE_STATUS_VIEW[drive.status];
   const counts = drive.counts;
   const canShortlist = list === 'interested' && ['published', 'closed'].includes(drive.status);
-  const pickable = students.filter((s) => s.application === 'interested');
+  const pickable = canShortlist ? students.filter((s) => s.application === 'interested') : students;
+  const canPick = (s) => !canShortlist || s.application === 'interested';
   const toggle = (userId) => setSelected((s) => (s.includes(userId) ? s.filter((x) => x !== userId) : [...s, userId]));
   const countFor = (value) => (value === 'all' ? counts.students : counts[value]);
 
@@ -166,16 +167,19 @@ export default function DriveDetailPage() {
         <div className="flex gap-2">
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or roll" aria-label="Search name or roll"
             className="w-48 rounded-lg border border-brand-border px-3 py-2 text-sm focus:border-brand-primary focus:outline-none" />
-          <Button variant="outline" leftIcon={Download} isLoading={busy === 'export'} onClick={exportList}>Export CSV</Button>
+          <Button variant="outline" leftIcon={Download} isLoading={busy === 'export'} onClick={exportList}>
+            {selected.length ? `Export ${selected.length} selected` : 'Export CSV'}
+          </Button>
         </div>
       </div>
 
-      {canShortlist && pickable.length > 0 && (
+      {pickable.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 p-3 text-sm">
           <span>{selected.length} selected</span>
           <Button size="sm" variant="ghost" onClick={() => setSelected(selected.length === pickable.length ? [] : pickable.map((s) => s.user_id))}>
-            {selected.length === pickable.length ? 'Clear' : 'Select all interested'}
+            {selected.length === pickable.length ? 'Clear' : canShortlist ? 'Select all interested' : 'Select all'}
           </Button>
+          {canShortlist && (<>
           <Button size="sm" disabled={!selected.length} isLoading={busy === 'shortlist'}
             onClick={() => run('shortlist', () => campusService.shortlist(id, selected), (r) => {
               setSelected([]);
@@ -186,6 +190,8 @@ export default function DriveDetailPage() {
             Approve shortlist
           </Button>
           <span className="text-xs text-slate-500">Each student is checked again before they are shortlisted.</span>
+          </>)}
+          {!canShortlist && <span className="text-xs text-slate-500">Pick students to export only them.</span>}
         </div>
       )}
 
@@ -194,7 +200,7 @@ export default function DriveDetailPage() {
           <caption className="sr-only">Students in this list</caption>
           <thead className="bg-slate-50 text-xs text-slate-600">
             <tr>
-              {canShortlist && <th scope="col" className="w-10 px-4 py-2.5"><span className="sr-only">Select</span></th>}
+              <th scope="col" className="w-10 px-4 py-2.5"><span className="sr-only">Select</span></th>
               <th scope="col" className="px-4 py-2.5 font-semibold">Student</th>
               <th scope="col" className="px-4 py-2.5 font-semibold">Branch, batch</th>
               <th scope="col" className="px-4 py-2.5 font-semibold">CGPA</th>
@@ -208,9 +214,9 @@ export default function DriveDetailPage() {
               const view = RESULT_VIEW[s.result];
               return (
                 <tr key={s.user_id} className="align-top">
-                  {canShortlist && (
+                  {(
                     <td className="px-4 py-3">
-                      {s.application === 'interested' && (
+                      {canPick(s) && (
                         <input type="checkbox" aria-label={`Select ${s.name}`} checked={selected.includes(s.user_id)}
                           onChange={() => toggle(s.user_id)} className="h-4 w-4 rounded border-brand-border" />
                       )}
