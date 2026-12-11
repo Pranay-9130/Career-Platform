@@ -63,6 +63,12 @@ ACTION_LABELS = {
     "POST /api/admin/emails": "Sent a bulk email",
     "PUT /api/admin/marketplace/settings": "Changed marketplace settings",
     "POST /api/admin/marketplace/{listing_id}/review": "Reviewed a marketplace listing",
+    "POST /api/admin/institutions": "Added a college",
+    "PATCH /api/admin/institutions/{institution_id}": "Changed a college",
+    "POST /api/admin/institutions/{institution_id}/domains": "Added a college email domain",
+    "DELETE /api/admin/institutions/{institution_id}/domains/{domain_id}": "Removed a college email domain",
+    "POST /api/admin/institutions/students/{membership_id}/decision": "Decided a student college link",
+    "POST /api/admin/institutions/faculty/{membership_id}/decision": "Decided a faculty access request",
 }
 
 # Writes that change nothing, so they are not logged.
@@ -71,6 +77,7 @@ NOT_AUDITED = {"POST /api/admin/emails/preview"}
 # Only these request body fields are copied into the log. Never passwords, files or long text.
 SAFE_BODY_FIELDS = {
     "action", "status", "is_active", "title", "name", "subject", "company_name", "job_type", "audience",
+    "reason", "domain", "kind", "auto_link_enabled",
 }
 MAX_FIELD_CHARS = 200
 

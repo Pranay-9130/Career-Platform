@@ -220,10 +220,11 @@ class EmailService:
             "registration": "Verify Your Career Platform Account",
             "login": "Your Security Login Verification Code",
             "password_reset": "Reset Your Career Platform Password",
+            "college_email": "AspirePath: confirm your college email",
         }
         subject = subject_map.get(purpose, "Your Verification Code")
         safe_name = html.escape(recipient_name or "Student")
-        safe_purpose = html.escape(purpose)
+        safe_purpose = html.escape(purpose.replace("_", " "))
         expiry_minutes = int(settings.OTP_EXPIRE_MINUTES)
 
         html_body = f"""

@@ -36,6 +36,7 @@ from app.models.account_deletion import AccountDeletionRequest
 from app.models.ats_analysis import AtsAnalysis
 from app.models.admin_tools import AdminAuditLog, AdminEmailCampaign, EmailOptOut
 from app.models.marketplace import MarketplaceListing, MarketplaceOrder, MarketplaceSettings
+from app.models.institution import FacultyMembership, Institution, InstitutionDomain, StudentMembership
 
 __all__ = [
     "Base",
@@ -77,6 +78,10 @@ __all__ = [
     "MarketplaceSettings",
     "MarketplaceListing",
     "MarketplaceOrder",
+    "Institution",
+    "InstitutionDomain",
+    "StudentMembership",
+    "FacultyMembership",
 ]
 
 

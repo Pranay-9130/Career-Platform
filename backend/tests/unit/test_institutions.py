@@ -1,0 +1,333 @@
+"""AspirePath 2.0 P1: colleges, domains, student links and faculty requests."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+import pytest_asyncio
+from httpx import AsyncClient, ASGITransport
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+
+from app.main import app
+from app.api.dependencies.auth import get_current_active_user, get_current_user
+from app.core.database import Base, get_db
+from app.core.security import get_password_hash
+from app.models.admin_tools import AdminAuditLog
+from app.models.institution import FacultyMembership, Institution, InstitutionDomain, StudentMembership
+from app.models.notification import Notification
+from app.models.user import User, UserRole
+from app.services import institutions as links
+from app.services.account_deletion import anonymize_user
+from app.services.email_service import EmailService
+
+
+@pytest_asyncio.fixture(scope="function")
+async def db_session():
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
+    async with factory() as session:
+        yield session
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture(scope="function")
+async def client(db_session):
+    async def override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+async def make_user(db, email, role=UserRole.STUDENT):
+    user = User(email=email, hashed_password=get_password_hash("StrongPass123!"), full_name="Test Person",
+                role=role, is_active=True, is_verified=True)
+    db.add(user)
+    await db.commit()
+    return user
+
+
+def act_as(user):
+    app.dependency_overrides[get_current_active_user] = lambda: user
+    app.dependency_overrides[get_current_user] = lambda: user
+
+
+async def make_college(db, status="approved", auto=False, domains=(("aurora.edu.in", "student"),)):
+    college = Institution(name="Aurora University", slug=f"aurora-{status}-{auto}", status=status, auto_link_enabled=auto)
+    db.add(college)
+    await db.flush()
+    for domain, kind in domains:
+        db.add(InstitutionDomain(institution_id=college.id, domain=domain, kind=kind))
+    await db.commit()
+    return college
+
+
+def link_body(college, email="ravi@aurora.edu.in", roll="21AU001", consent=True):
+    return {"institution_id": str(college.id), "college_email": email, "roll_number": roll, "consent": consent}
+
+
+async def link_and_verify(client, user, college, email="ravi@aurora.edu.in", roll="21AU001"):
+    act_as(user)
+    res = await client.post("/api/institutions/me/student", json=link_body(college, email, roll))
+    assert res.status_code == 202, res.text
+    code = EmailService.get_last_dev_otp(email)
+    res = await client.post("/api/institutions/me/student/verify", json={"code": code})
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+# ------------------------------------------------------------------ admin setup
+
+@pytest.mark.asyncio
+async def test_admin_adds_college_and_domains(client, db_session):
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+    act_as(admin)
+    res = await client.post("/api/admin/institutions", json={"name": "Aurora University", "status": "approved"})
+    assert res.status_code == 201, res.text
+    college = res.json()
+    assert college["slug"] == "aurora-university"
+    assert college["auto_link_enabled"] is False  # safe default
+
+    res = await client.post(f"/api/admin/institutions/{college['id']}/domains", json={"domain": "@Aurora.edu.in"})
+    assert res.status_code == 201
+    assert res.json()["domains"] == [{"id": res.json()["domains"][0]["id"], "domain": "aurora.edu.in", "kind": "student"}]
+
+    assert (await client.post(f"/api/admin/institutions/{college['id']}/domains", json={"domain": "aurora.edu.in"})).status_code == 409
+    assert (await client.post(f"/api/admin/institutions/{college['id']}/domains", json={"domain": "gmail.com"})).status_code == 422
+    assert (await client.post(f"/api/admin/institutions/{college['id']}/domains", json={"domain": "not a domain"})).status_code == 422
+
+    logged = (await db_session.execute(select(AdminAuditLog.action))).scalars().all()
+    assert "POST /api/admin/institutions" in logged
+
+
+@pytest.mark.asyncio
+async def test_students_cannot_use_admin_college_routes(client, db_session):
+    student = await make_user(db_session, "s@example.com")
+    act_as(student)
+    assert (await client.get("/api/admin/institutions")).status_code == 403
+    assert (await client.post("/api/admin/institutions", json={"name": "Fake College"})).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_only_approved_colleges_are_listed(client, db_session):
+    await make_college(db_session, status="approved")
+    await make_college(db_session, status="draft", domains=(("draft.edu", "student"),))
+    student = await make_user(db_session, "s@example.com")
+    act_as(student)
+    names = [c["slug"] for c in (await client.get("/api/institutions")).json()]
+    assert names == ["aurora-approved-False"]
+
+
+# ------------------------------------------------------------------ student link
+
+@pytest.mark.asyncio
+async def test_student_link_needs_code_then_admin(client, db_session):
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+
+    link = await link_and_verify(client, student, college)
+    assert link["status"] == "pending_approval"
+    assert link["roll_number"] == "21AU001"
+
+    act_as(admin)
+    waiting = (await client.get("/api/admin/institutions/students?status=pending_approval")).json()
+    assert waiting["total"] == 1 and waiting["items"][0]["user_email"] == "ravi@example.com"
+
+    res = await client.post(f"/api/admin/institutions/students/{link['id']}/decision", json={"action": "approve"})
+    assert res.status_code == 200 and res.json()["status"] == "approved"
+
+    note = (await db_session.execute(select(Notification).where(Notification.user_id == student.id))).scalar_one()
+    assert "approved" in note.title
+
+    act_as(student)
+    me = (await client.get("/api/institutions/me")).json()
+    assert me["student"]["status"] == "approved"
+    assert me["student"]["institution_name"] == "Aurora University"
+    # An approved link cannot be replaced from the student side.
+    assert (await client.post("/api/institutions/me/student", json=link_body(college, roll="21AU002"))).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_link_rules(client, db_session):
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    act_as(student)
+    assert (await client.post("/api/institutions/me/student", json=link_body(college, consent=False))).status_code == 422
+    assert (await client.post("/api/institutions/me/student", json=link_body(college, email="ravi@gmail.com"))).status_code == 400
+    draft = await make_college(db_session, status="draft", domains=(("draft.edu", "student"),))
+    assert (await client.post("/api/institutions/me/student", json=link_body(draft, email="r@draft.edu"))).status_code == 404
+
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+    act_as(admin)
+    assert (await client.post("/api/institutions/me/student", json=link_body(college))).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_college_email_cannot_be_another_login(client, db_session):
+    college = await make_college(db_session)
+    await make_user(db_session, "ravi@aurora.edu.in")
+    other = await make_user(db_session, "someone@example.com")
+    act_as(other)
+    res = await client.post("/api/institutions/me/student", json=link_body(college))
+    assert res.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_own_login_email_can_be_the_college_email(client, db_session):
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@aurora.edu.in")
+    link = await link_and_verify(client, student, college)
+    assert link["status"] == "pending_approval"
+
+
+@pytest.mark.asyncio
+async def test_wrong_codes_are_counted_and_capped(client, db_session):
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    act_as(student)
+    assert (await client.post("/api/institutions/me/student", json=link_body(college))).status_code == 202
+    right = EmailService.get_last_dev_otp("ravi@aurora.edu.in")
+    wrong = "000000" if right != "000000" else "111111"
+    for _ in range(5):
+        assert (await client.post("/api/institutions/me/student/verify", json={"code": wrong})).status_code == 400
+    assert (await client.post("/api/institutions/me/student/verify", json={"code": right})).status_code == 429
+
+
+@pytest.mark.asyncio
+async def test_expired_code_is_refused_and_resend_waits(client, db_session):
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    act_as(student)
+    await client.post("/api/institutions/me/student", json=link_body(college))
+    assert (await client.post("/api/institutions/me/student/resend")).status_code == 429
+
+    row = (await db_session.execute(select(StudentMembership))).scalar_one()
+    row.otp_expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    row.otp_sent_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+    await db_session.commit()
+    code = EmailService.get_last_dev_otp("ravi@aurora.edu.in")
+    assert (await client.post("/api/institutions/me/student/verify", json={"code": code})).status_code == 400
+    assert (await client.post("/api/institutions/me/student/resend")).status_code == 202
+    code = EmailService.get_last_dev_otp("ravi@aurora.edu.in")
+    assert (await client.post("/api/institutions/me/student/verify", json={"code": code})).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_claimed_email_and_roll_number_are_protected(client, db_session):
+    college = await make_college(db_session)
+    first = await make_user(db_session, "first@example.com")
+    second = await make_user(db_session, "second@example.com")
+    await link_and_verify(client, first, college)
+
+    act_as(second)
+    res = await client.post("/api/institutions/me/student", json=link_body(college, email="other@aurora.edu.in"))
+    assert res.status_code == 409 and "roll number" in res.json()["detail"]
+    res = await client.post("/api/institutions/me/student", json=link_body(college, roll="21AU999"))
+    assert res.status_code == 409 and "email" in res.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_auto_link_only_for_student_domains(client, db_session):
+    college = await make_college(db_session, auto=True, domains=(("aurora.edu.in", "student"), ("aurora.ac.in", "shared")))
+    a = await make_user(db_session, "a@example.com")
+    b = await make_user(db_session, "b@example.com")
+    assert (await link_and_verify(client, a, college))["status"] == "approved"
+    assert (await link_and_verify(client, b, college, email="b@aurora.ac.in", roll="21AU002"))["status"] == "pending_approval"
+
+
+@pytest.mark.asyncio
+async def test_reject_needs_reason_and_student_can_fix_and_resend(client, db_session):
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+    link = await link_and_verify(client, student, college)
+
+    act_as(admin)
+    url = f"/api/admin/institutions/students/{link['id']}/decision"
+    assert (await client.post(url, json={"action": "reject"})).status_code == 422
+    assert (await client.post(url, json={"action": "revoke", "reason": "x"})).status_code == 409
+    res = await client.post(url, json={"action": "reject", "reason": "Roll number does not match our list."})
+    assert res.status_code == 200 and res.json()["status"] == "rejected"
+
+    act_as(student)
+    me = (await client.get("/api/institutions/me")).json()
+    assert me["student"]["reason"] == "Roll number does not match our list."
+    again = await link_and_verify(client, student, college, roll="21AU010")
+    assert again["status"] == "pending_approval" and again["id"] == link["id"]
+
+
+# ------------------------------------------------------------------ faculty
+
+@pytest.mark.asyncio
+async def test_faculty_domain_never_grants_access_without_admin(client, db_session):
+    college = await make_college(db_session, auto=True, domains=(("aurora.edu.in", "student"), ("staff.aurora.edu.in", "faculty")))
+    teacher = await make_user(db_session, "teacher@example.com")
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+    act_as(teacher)
+    body = {"institution_id": str(college.id), "college_email": "t@staff.aurora.edu.in", "designation": "Placement officer"}
+    # A student domain cannot be used for faculty.
+    assert (await client.post("/api/institutions/me/faculty", json={**body, "college_email": "t@aurora.edu.in"})).status_code == 400
+    res = await client.post("/api/institutions/me/faculty", json=body)
+    assert res.status_code == 202, res.text
+    request_id = res.json()["id"]
+    code = EmailService.get_last_dev_otp("t@staff.aurora.edu.in")
+    res = await client.post(f"/api/institutions/me/faculty/{request_id}/verify", json={"code": code})
+    assert res.json()["status"] == "pending_approval"
+    assert await links.approved_faculty_institution_ids(db_session, teacher) == []
+
+    act_as(admin)
+    res = await client.post(f"/api/admin/institutions/faculty/{request_id}/decision", json={"action": "approve"})
+    assert res.status_code == 200
+    assert await links.approved_faculty_institution_ids(db_session, teacher) == [college.id]
+
+    res = await client.post(f"/api/admin/institutions/faculty/{request_id}/decision",
+                            json={"action": "revoke", "reason": "Left the college."})
+    assert res.json()["status"] == "revoked"
+    assert await links.approved_faculty_institution_ids(db_session, teacher) == []
+
+
+@pytest.mark.asyncio
+async def test_faculty_rights_end_when_college_is_disabled(client, db_session):
+    college = await make_college(db_session, domains=(("staff.aurora.edu.in", "faculty"),))
+    teacher = await make_user(db_session, "teacher@example.com")
+    db_session.add(FacultyMembership(user_id=teacher.id, institution_id=college.id, institutional_email="t@staff.aurora.edu.in",
+                                     designation="HoD", proof_note="", status="approved", otp_attempts=0))
+    await db_session.commit()
+    assert await links.approved_faculty_institution_ids(db_session, teacher) == [college.id]
+    college.status = "disabled"
+    await db_session.commit()
+    assert await links.approved_faculty_institution_ids(db_session, teacher) == []
+
+
+@pytest.mark.asyncio
+async def test_people_cannot_verify_someone_elses_faculty_request(client, db_session):
+    college = await make_college(db_session, domains=(("staff.aurora.edu.in", "faculty"),))
+    teacher = await make_user(db_session, "teacher@example.com")
+    other = await make_user(db_session, "other@example.com")
+    act_as(teacher)
+    res = await client.post("/api/institutions/me/faculty", json={
+        "institution_id": str(college.id), "college_email": "t@staff.aurora.edu.in", "designation": "HoD"})
+    code = EmailService.get_last_dev_otp("t@staff.aurora.edu.in")
+    act_as(other)
+    res = await client.post(f"/api/institutions/me/faculty/{res.json()['id']}/verify", json={"code": code})
+    assert res.status_code == 404
+
+
+# ------------------------------------------------------------------ deletion
+
+@pytest.mark.asyncio
+async def test_account_deletion_removes_college_links(client, db_session):
+    college = await make_college(db_session, domains=(("aurora.edu.in", "shared"),))
+    student = await make_user(db_session, "ravi@example.com")
+    await link_and_verify(client, student, college)
+    db_session.add(FacultyMembership(user_id=student.id, institution_id=college.id, institutional_email="x@aurora.edu.in",
+                                     designation="TA", proof_note="", status="pending_approval", otp_attempts=0))
+    await db_session.commit()
+    await anonymize_user(db_session, student)
+    await db_session.commit()
+    assert (await db_session.execute(select(StudentMembership))).first() is None
+    assert (await db_session.execute(select(FacultyMembership))).first() is None
