@@ -29,6 +29,7 @@ from app.schemas.admin import (
 )
 from app.api.dependencies.auth import require_role, get_current_active_user
 from app.api.routes.projects import _map_project_to_detail_read
+from app.services.resume_template_library import seed_library
 from app.services.admin_audit import audit_admin_writes
 from app.services.email_service import EmailService
 from app.services.email_templates import load_templates
@@ -805,9 +806,14 @@ async def seed_default_templates(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Reload catalog and return currently active uploaded templates.
+    Reload the catalog and add any of the six built-in library templates that are missing.
+    Templates already in the catalog, and admin edits to them, are kept.
     """
     await ensure_templates_catalog_loaded(db)
+    added, _ = await seed_library(db, current_user.id, AVAILABLE_TEMPLATES)
+    await db.commit()
+    if added:
+        await persist_templates_catalog(db, current_user.id)
     return AVAILABLE_TEMPLATES
 
 

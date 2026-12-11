@@ -209,15 +209,19 @@ export default function TemplatesPage() {
     navigate('/ats-analyzer');
   };
 
-  const handleDownloadTemplate = async (template) => {
-    if (template.download_url && template.download_url.trim()) {
+  // kind 'word' downloads the editable .docx when the template has one; otherwise the main file.
+  const handleDownloadTemplate = async (template, kind = 'pdf') => {
+    const isWord = kind === 'word' && Boolean(template.docx_download_url);
+    const fileUrl = isWord ? template.docx_download_url : template.download_url;
+    const busyId = isWord ? `${template.id}:word` : template.id;
+    if (fileUrl && fileUrl.trim()) {
       try {
-        setDownloadingId(template.id);
+        setDownloadingId(busyId);
 
         // 1. If blob is already cached from preview, download immediately with 0 extra network calls
-        let blob = templateBlobCacheRef.current[template.id];
+        let blob = templateBlobCacheRef.current[busyId];
         if (!blob) {
-          const rawEndpoint = template.download_url || '';
+          const rawEndpoint = fileUrl || '';
           const endpoint = rawEndpoint.startsWith('/api/') ? rawEndpoint.slice(4) : rawEndpoint;
           const response = await api.get(
             endpoint.includes('?') ? `${endpoint}&download=1` : `${endpoint}?download=1`,
@@ -226,14 +230,15 @@ export default function TemplatesPage() {
           blob = new Blob([response.data], {
             type: response.headers?.['content-type'] || 'application/pdf',
           });
-          templateBlobCacheRef.current[template.id] = blob;
+          templateBlobCacheRef.current[busyId] = blob;
         }
 
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = blobUrl;
-        link.download =
-          template.uploaded_file_name || `${template.name || 'resume-template'}.pdf`;
+        link.download = isWord
+          ? `${template.id || 'resume-template'}.docx`
+          : template.uploaded_file_name || `${template.name || 'resume-template'}.pdf`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -241,7 +246,7 @@ export default function TemplatesPage() {
         return;
       } catch (err) {
         console.error('Blob download failed, using link fallback:', err);
-        let downloadLink = template.download_url;
+        let downloadLink = fileUrl;
         if (downloadLink.startsWith('/api/')) {
           downloadLink = `${downloadLink}${downloadLink.includes('?') ? '&' : '?'}download=1`;
         }
@@ -482,7 +487,12 @@ export default function TemplatesPage() {
                       <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-brand-veryLight text-brand-primary border border-brand-border">
                         {tpl.badge || 'Professional'}
                       </span>
-                      {tpl.download_url && (
+                      {tpl.docx_download_url && (
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-50 text-slate-700 border border-slate-200">
+                          PDF and Word
+                        </span>
+                      )}
+                      {tpl.download_url && !tpl.docx_download_url && (
                         <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {tpl.download_url.toLowerCase().includes('.docx')
                             ? 'DOCX'
@@ -521,8 +531,21 @@ export default function TemplatesPage() {
                       className="flex-1 py-2.5 px-4 rounded-xl border border-brand-primary text-brand-primary hover:bg-brand-veryLight font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                     >
                       <Download className={`w-4 h-4 ${downloadingId === tpl.id ? 'animate-bounce' : ''}`} />
-                      <span>{downloadingId === tpl.id ? 'Downloading...' : 'Download'}</span>
+                      <span>{downloadingId === tpl.id ? 'Downloading...' : tpl.docx_download_url ? 'PDF' : 'Download'}</span>
                     </button>
+
+                    {tpl.docx_download_url && (
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadTemplate(tpl, 'word')}
+                        disabled={downloadingId === `${tpl.id}:word`}
+                        aria-label={`Download ${tpl.name || 'template'} as Word`}
+                        className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>{downloadingId === `${tpl.id}:word` ? 'Downloading...' : 'Word'}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
