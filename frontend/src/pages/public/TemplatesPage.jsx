@@ -520,7 +520,7 @@ export default function TemplatesPage() {
                       className="flex-1 py-2.5 px-4 rounded-xl bg-brand-primary hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-colors"
                     >
                       <Eye className="w-4 h-4" />
-                      <span>ViewFull</span>
+                      <span>View</span>
                     </button>
 
                     {/* Download Button */}

@@ -13,3 +13,8 @@ test('templates with a Word file offer PDF and Word downloads', () => {
   assert.match(page, /template\.docx_download_url : template\.download_url/);
   assert.match(page, /\.docx`/);
 });
+
+test('admin templates page has a button that loads the built-in templates', () => {
+  const page = fs.readFileSync(path.join(root, 'src/pages/admin/AdminDashboardPage.jsx'), 'utf8');
+  assert.match(page, /onClick=\{handleSeedScreenshotTemplates\}[\s\S]{0,400}Add built-in templates/);
+});
