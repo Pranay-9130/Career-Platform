@@ -66,6 +66,15 @@ async def lifespan(app: FastAPI):
         import logging
         logging.getLogger("uvicorn.error").warning("Placement preparation/announcement seed check: %s", e)
 
+    # Apply the admin's career role changes before the first student request.
+    try:
+        async with AsyncSessionLocal() as session:
+            from app.services.career_roles import refresh_career_roles
+            await refresh_career_roles(session)
+    except Exception as e:
+        import logging
+        logging.getLogger("uvicorn.error").warning("Career roles load: %s", e)
+
     import asyncio
     from app.services.account_deletion import purge_loop
     purge_task = asyncio.create_task(purge_loop(AsyncSessionLocal))

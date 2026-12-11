@@ -1381,11 +1381,20 @@ CURATED_ROLES = {
     },
 }
 
+# Roles an admin hid (see app/services/career_roles.py). They stay in CURATED_ROLES so students who already
+# target one keep their roadmap, but they are left out of the role list and of suggestions.
+HIDDEN_ROLES: set[str] = set()
+
+
+def listed_roles() -> List[Tuple[str, Dict[str, Any]]]:
+    """(title, role) pairs students can browse or be suggested, as a snapshot that is safe to iterate."""
+    return [(title, role) for title, role in list(CURATED_ROLES.items()) if title not in HIDDEN_ROLES]
+
 
 def calculate_suggested_roles_for_skills(skill_names: List[str]) -> List[Dict[str, Any]]:
     """
     Given a list of skill names (extracted from resume or confirmed on profile),
-    evaluates deterministic alignment against all 13 curated engineering roles.
+    evaluates deterministic alignment against every listed career role.
     Returns ranked role fit recommendations with match percentages, matched skills,
     missing essential competencies, and fit levels.
     """
@@ -1400,7 +1409,7 @@ def calculate_suggested_roles_for_skills(skill_names: List[str]) -> List[Dict[st
 
     suggestions = []
 
-    for role_title, role_data in CURATED_ROLES.items():
+    for role_title, role_data in listed_roles():
         curated_skills = role_data.get("skills", [])
         domain = role_data.get("domain", "Engineering")
 

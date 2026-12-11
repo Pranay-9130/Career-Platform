@@ -11,9 +11,15 @@ from app.api.dependencies.auth import get_current_active_user
 from app.models.user import User
 from app.models.profile import Profile
 from app.services.career_discovery_service import CareerDiscoveryService
+from app.services.career_roles import keep_career_roles_fresh
 
 
-router = APIRouter(prefix="/career-discovery", tags=["Career Discovery"])
+# Role matches read the admin-managed role catalog, so keep it current like Skill Intelligence does.
+router = APIRouter(
+    prefix="/career-discovery",
+    tags=["Career Discovery"],
+    dependencies=[Depends(keep_career_roles_fresh)],
+)
 
 
 class QuestionnaireSaveRequest(BaseModel):

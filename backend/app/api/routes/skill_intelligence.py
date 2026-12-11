@@ -40,8 +40,10 @@ from app.schemas.skill_intelligence import (
     ResourceProgressRequest,
     ResourceProgressResponse,
 )
+from app.services.career_roles import keep_career_roles_fresh
 from app.services.skill_intelligence import (
     CURATED_ROLES,
+    listed_roles,
     normalize_skill_name,
     extract_text_from_pdf,
     extract_skills_from_text,
@@ -60,7 +62,12 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/skill-intelligence", tags=["Skill Intelligence"])
+# Admins edit the role catalog (admin_career_roles.py); student reads pick up their changes within a minute.
+router = APIRouter(
+    prefix="/skill-intelligence",
+    tags=["Skill Intelligence"],
+    dependencies=[Depends(keep_career_roles_fresh)],
+)
 
 
 # ==============================================================================
@@ -71,9 +78,10 @@ router = APIRouter(prefix="/skill-intelligence", tags=["Skill Intelligence"])
 async def list_target_roles():
     """
     Returns the supported career roles catalog, domain affiliations, and descriptions.
+    Roles an admin hid are left out.
     """
     roles_list = []
-    for title, data in CURATED_ROLES.items():
+    for title, data in listed_roles():
         roles_list.append({
             "title": title,
             "domain": data.get("domain", "Software Engineering"),

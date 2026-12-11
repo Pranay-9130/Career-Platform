@@ -6,7 +6,7 @@ from app.models.career_discovery import StudentCareerDiscovery
 from app.models.project import Project
 from app.models.job import Job
 from app.models.placement_preparation import PreparationMaterial
-from app.services.skill_intelligence import CURATED_ROLES
+from app.services.skill_intelligence import listed_roles
 
 
 QUESTION_BANK: List[Dict[str, Any]] = [
@@ -603,9 +603,9 @@ class CareerDiscoveryService:
         assessment_result = discovery_data.get("assessment_result") or {}
         accuracy = assessment_result.get("accuracy_percentage", 60)
 
-        # Match against CURATED_ROLES
+        # Match against the listed career roles
         scored_roles = []
-        for role_name, role_data in CURATED_ROLES.items():
+        for role_name, role_data in listed_roles():
             role_skills = [s.lower() for s in role_data.get("core_skills", [])]
             role_desc = role_data.get("description", "").lower()
             role_lower = role_name.lower()
@@ -795,7 +795,7 @@ class CareerDiscoveryService:
         accuracy = assessment_result.get("accuracy_percentage", 60)
 
         scored_roles = []
-        for role_name, role_data in CURATED_ROLES.items():
+        for role_name, role_data in listed_roles():
             role_skills = [s.lower() for s in role_data.get("core_skills", [])]
             role_desc = role_data.get("description", "").lower()
             role_lower = role_name.lower()
