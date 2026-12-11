@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  criteriaForm,
+  criteriaPayload,
+  drivePayload,
+  interestState,
+  isPlacementStaff,
+  splitList,
+  toLocalInput,
+  EMPTY_CRITERIA,
+} from '../src/utils/campus.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+test('splitList trims, drops blanks and repeats', () => {
+  assert.deepEqual(splitList(' CSE, it ,\nIT,, ECE '), ['CSE', 'it', 'ECE']);
+  assert.deepEqual(splitList(''), []);
+});
+
+test('empty boxes are no rule, and 0 stays 0', () => {
+  const out = criteriaPayload({ ...EMPTY_CRITERIA, max_active_backlogs: '0', min_cgpa: '7', batches: '2027, 2028' });
+  assert.equal(out.max_active_backlogs, 0);
+  assert.equal(out.max_gap_months, null);
+  assert.equal(out.min_cgpa, 7);
+  assert.equal(out.cgpa_scale, '10');
+  assert.equal(out.min_tenth, null);
+  assert.equal(out.tenth_scale, null); // no scale without a minimum
+  assert.deepEqual(out.batches, [2027, 2028]);
+  assert.equal(out.branches, null);
+});
+
+test('criteriaForm and criteriaPayload round trip', () => {
+  const api = {
+    degrees: ['B.Tech'], branches: ['CSE', 'IT'], batches: [2027], min_cgpa: 7, cgpa_scale: '10', min_tenth: 60,
+    tenth_scale: 'percent', min_twelfth: null, twelfth_scale: null, min_diploma: null, diploma_scale: null,
+    max_active_backlogs: 0, max_historical_backlogs: null, max_gap_months: null,
+  };
+  assert.deepEqual(criteriaPayload(criteriaForm(api)), api);
+});
+
+test('drivePayload sends nulls for empty optional text', () => {
+  const body = drivePayload({ title: ' SDE ', company_name: 'Acme', job_type: 'Full-time', location: ' ',
+    compensation: '', description: '', deadline: '' }, EMPTY_CRITERIA);
+  assert.equal(body.title, 'SDE');
+  assert.equal(body.location, null);
+  assert.equal(body.deadline, null);
+});
+
+test('toLocalInput keeps local time', () => {
+  const local = new Date(2027, 0, 5, 9, 30);
+  assert.equal(toLocalInput(local.toISOString()), '2027-01-05T09:30');
+  assert.equal(toLocalInput(null), '');
+});
+
+test('isPlacementStaff needs an approved faculty link or admin', () => {
+  assert.equal(isPlacementStaff(null, null), false);
+  assert.equal(isPlacementStaff({ role: 'ADMIN' }, null), true);
+  assert.equal(isPlacementStaff({ role: 'STUDENT' }, { faculty: [{ status: 'pending_approval' }] }), false);
+  assert.equal(isPlacementStaff({ role: 'STUDENT' }, { faculty: [{ status: 'approved' }] }), true);
+});
+
+test('interestState follows the server flags', () => {
+  assert.equal(interestState({ can_apply: true, status: 'published' }).action, 'interest');
+  assert.equal(interestState({ application: 'interested' }).action, 'withdraw');
+  assert.equal(interestState({ application: 'shortlisted' }).label, 'Shortlisted');
+  assert.equal(interestState({ status: 'closed', result: 'eligible' }).label, 'Closed');
+  assert.equal(interestState({ status: 'published', result: 'eligible', can_apply: false }).label, 'Deadline passed');
+  assert.equal(interestState({ status: 'published', result: 'ineligible' }).action, null);
+});
+
+test('pages, routes and nav are wired', () => {
+  const app = read('src/App.jsx');
+  for (const route of ['/campus-placements', '/placement-cell', '/placement-cell/drives/new',
+    '/placement-cell/drives/:id', '/placement-cell/drives/:id/edit']) {
+    assert.match(app, new RegExp(`path="${route.replace(/[/:]/g, (c) => `\\${c}`)}"`), route);
+  }
+  const layout = read('src/layouts/StudentLayout/index.jsx');
+  assert.match(layout, /'\/campus-placements'/);
+  assert.match(layout, /isPlacementStaff/);
+  assert.match(read('src/pages/public/JobsPage.jsx'), /\/campus-placements/);
+});

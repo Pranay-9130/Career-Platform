@@ -106,6 +106,10 @@ const LibraryPage = lazyWithRetry(studentPageImports.LibraryPage);
 const AdminMarketplacePage = lazyWithRetry(adminPageImports.AdminMarketplacePage);
 const MyCollegePage = lazyWithRetry(studentPageImports.MyCollegePage);
 const PlacementProfilePage = lazyWithRetry(studentPageImports.PlacementProfilePage);
+const CampusPlacementsPage = lazyWithRetry(studentPageImports.CampusPlacementsPage);
+const PlacementCellPage = lazyWithRetry(studentPageImports.PlacementCellPage);
+const DriveEditorPage = lazyWithRetry(studentPageImports.DriveEditorPage);
+const DriveDetailPage = lazyWithRetry(studentPageImports.DriveDetailPage);
 const AdminCollegesPage = lazyWithRetry(adminPageImports.AdminCollegesPage);
 
 export default function App() {
@@ -213,6 +217,11 @@ export default function App() {
                   <Route path="/marketplace" element={<MarketplacePage />} />
                   <Route path="/my-college" element={<MyCollegePage />} />
                   <Route path="/placement-profile" element={<PlacementProfilePage />} />
+                  <Route path="/campus-placements" element={<CampusPlacementsPage />} />
+                  <Route path="/placement-cell" element={<PlacementCellPage />} />
+                  <Route path="/placement-cell/drives/new" element={<DriveEditorPage />} />
+                  <Route path="/placement-cell/drives/:id" element={<DriveDetailPage />} />
+                  <Route path="/placement-cell/drives/:id/edit" element={<DriveEditorPage />} />
                   <Route path="/marketplace/my-listings" element={<MyListingsPage />} />
                   <Route path="/marketplace/:projectId" element={<MarketplaceDetailPage />} />
                   <Route path="/library" element={<LibraryPage />} />

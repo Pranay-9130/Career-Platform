@@ -21,6 +21,8 @@ import {
   Library,
   Building2,
   ClipboardList,
+  Landmark,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { StudentNavbar } from '@/components/navbar';
@@ -31,6 +33,8 @@ import { prefetchOnIdle } from '@/utils/prefetch';
 import { studentPageImports, publicPageImports } from '@/routes/pageImports';
 import Alert from '@/components/common/Alert';
 import { clearDeletionCancelled, peekDeletionCancelled } from '@/utils/accountDeletion';
+import { institutionService } from '@/services/institutionService';
+import { isPlacementStaff } from '@/utils/campus';
 
 export default function StudentLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -41,6 +45,21 @@ export default function StudentLayout() {
   const [counts, setCounts] = useState({ projects: null, applications: null, saved: null });
   const location = useLocation();
   const { user } = useAuth();
+  const [staff, setStaff] = useState(false);
+
+  // Placement cell link only for approved placement staff (or admins).
+  useEffect(() => {
+    let live = true;
+    if (!user) return undefined;
+    if (user.role === 'ADMIN') {
+      setStaff(true);
+      return undefined;
+    }
+    institutionService.getMine()
+      .then((mine) => live && setStaff(isPlacementStaff(user, mine)))
+      .catch(() => live && setStaff(false));
+    return () => { live = false; };
+  }, [user]);
 
   const fetchCounts = useCallback(async () => {
     if (!user) return;
@@ -209,6 +228,16 @@ export default function StudentLayout() {
           path: '/placement-profile',
           icon: ClipboardList,
         },
+        {
+          name: 'Campus placements',
+          path: '/campus-placements',
+          icon: Landmark,
+        },
+        ...(staff ? [{
+          name: 'Placement cell',
+          path: '/placement-cell',
+          icon: Users,
+        }] : []),
         {
           name: 'Profile',
           path: '/profile',

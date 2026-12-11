@@ -202,6 +202,16 @@ export default function JobsPage() {
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Page header (UX revamp: plain heading instead of the marketing hero) */}
         <div>
+          {isAuthenticated && user?.role !== 'ADMIN' && (
+            <nav aria-label="Job lists" className="mb-6 flex gap-1 border-b border-slate-200">
+              <span aria-current="page" className="border-b-2 border-brand-primary px-4 py-2 text-sm font-semibold text-brand-primary">
+                Public jobs
+              </span>
+              <Link to="/campus-placements" className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900">
+                Campus placements
+              </Link>
+            </nav>
+          )}
           <div className="space-y-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 tracking-tight">

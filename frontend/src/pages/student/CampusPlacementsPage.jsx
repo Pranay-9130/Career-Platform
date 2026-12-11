@@ -1,0 +1,155 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Building2, CalendarClock, CheckCircle2, MapPin, Wallet } from 'lucide-react';
+import Alert from '@/components/common/Alert';
+import Badge from '@/components/common/Badge';
+import Button from '@/components/common/Button';
+import LinkButton from '@/components/common/LinkButton';
+import { campusService } from '@/services/campusService';
+import { apiError } from '@/utils/institutions';
+import { RESULT_VIEW, formatDate, interestState } from '@/utils/campus';
+
+function JobTabs() {
+  return (
+    <nav aria-label="Job lists" className="flex gap-1 border-b border-slate-200">
+      <Link to="/jobs" className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900">Public jobs</Link>
+      <span aria-current="page" className="border-b-2 border-brand-primary px-4 py-2 text-sm font-semibold text-brand-primary">
+        Campus placements
+      </span>
+    </nav>
+  );
+}
+
+function DriveCard({ drive, busy, onInterest, onWithdraw }) {
+  const view = RESULT_VIEW[drive.result];
+  const state = interestState(drive);
+  return (
+    <article className="rounded-xl border border-brand-border bg-white p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-slate-900">{drive.title}</h2>
+          <p className="text-sm text-slate-600">{drive.company_name} · {drive.job_type}</p>
+        </div>
+        {view && <Badge variant={view.variant} size="sm">{view.label}</Badge>}
+      </div>
+
+      <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
+        {drive.location && <div className="flex items-center gap-1.5"><MapPin className="h-4 w-4" aria-hidden="true" /><dt className="sr-only">Location</dt><dd>{drive.location}</dd></div>}
+        {drive.compensation && <div className="flex items-center gap-1.5"><Wallet className="h-4 w-4" aria-hidden="true" /><dt className="sr-only">Pay</dt><dd>{drive.compensation}</dd></div>}
+        {drive.deadline && <div className="flex items-center gap-1.5"><CalendarClock className="h-4 w-4" aria-hidden="true" /><dt className="sr-only">Deadline</dt><dd>Apply by {formatDate(drive.deadline)}</dd></div>}
+      </dl>
+
+      {drive.description && <p className="mt-3 whitespace-pre-line text-sm text-slate-700">{drive.description}</p>}
+
+      {drive.summary?.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-xs font-semibold text-slate-900">Who can apply</h3>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {drive.summary.map((line) => <li key={line} className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700">{line}</li>)}
+          </ul>
+        </div>
+      )}
+
+      {drive.reasons?.length > 0 && (
+        <div className={`mt-4 rounded-lg p-3 text-sm ${drive.result === 'ineligible' ? 'bg-red-50 text-red-900' : 'bg-amber-50 text-amber-900'}`}>
+          <p className="font-medium">{drive.result === 'ineligible' ? 'Why you are not eligible' : 'What is missing'}</p>
+          <ul className="mt-1 list-disc pl-5">{drive.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          {drive.result === 'needs_review' && (
+            <p className="mt-2">
+              <Link to="/placement-profile" className="font-medium underline">Update your placement profile</Link>. Your placement team verifies the details.
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <span className="flex items-center gap-1.5 text-sm text-slate-700">
+          {drive.application === 'shortlisted' && <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />}
+          {state.label}
+          {drive.outcome && <> · Outcome: {drive.outcome.replace('_', ' ')}</>}
+        </span>
+        {state.action === 'interest' && <Button onClick={() => onInterest(drive)} isLoading={busy === drive.id}>I&apos;m interested</Button>}
+        {state.action === 'withdraw' && (
+          <Button variant="outline" onClick={() => onWithdraw(drive)} isLoading={busy === drive.id}>Withdraw interest</Button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default function CampusPlacementsPage() {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [message, setMessage] = useState({ type: '', text: '' });
+
+  const load = useCallback(async () => {
+    try {
+      setData(await campusService.myDrives());
+    } catch (err) {
+      setMessage({ type: 'error', text: apiError(err, 'Could not load campus drives.') });
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const run = async (drive, call, done) => {
+    setBusy(drive.id);
+    setMessage({ type: '', text: '' });
+    try {
+      await call(drive.id);
+      setMessage({ type: 'success', text: done });
+      await load();
+    } catch (err) {
+      setMessage({ type: 'error', text: apiError(err, 'Something went wrong. Try again.') });
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Campus placements</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Drives your college runs for its students. Eligibility is checked from your verified placement profile.
+        </p>
+      </div>
+      <JobTabs />
+
+      {message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })}>{message.text}</Alert>}
+
+      {!data && !message.text && <p className="text-sm text-slate-500">Loading...</p>}
+
+      {data && !data.linked && (
+        <div className="rounded-xl border border-brand-border bg-white p-6 text-center">
+          <Building2 className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
+          <h2 className="mt-2 text-base font-semibold text-slate-900">Link your college to see campus drives</h2>
+          <p className="mt-1 text-sm text-slate-600">Once your college approves the link, its drives show here.</p>
+          <LinkButton to="/my-college" className="mt-4">Link my college</LinkButton>
+        </div>
+      )}
+
+      {data?.linked && (
+        <>
+          <p className="text-sm text-slate-700">College: <strong>{data.college}</strong></p>
+          {data.drives.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
+              No campus drives yet. Keep your <Link className="font-medium text-brand-primary underline" to="/placement-profile">placement profile</Link> complete so you are ready when one opens.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {data.drives.map((drive) => (
+                <DriveCard key={drive.id} drive={drive} busy={busy}
+                  onInterest={(d) => run(d, campusService.interest, `Interest sent for ${d.title}.`)}
+                  onWithdraw={(d) => run(d, campusService.withdraw, 'Interest withdrawn.')} />
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-slate-500">
+            Your placement team sees your interest and shortlists from the eligible list.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}

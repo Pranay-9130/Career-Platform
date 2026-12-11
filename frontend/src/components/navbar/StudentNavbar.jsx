@@ -63,10 +63,14 @@ export default function StudentNavbar({ onToggleSidebar }) {
     '/library': { label: 'My library', icon: null },
     '/my-college': { label: 'My college', icon: null },
     '/placement-profile': { label: 'Placement profile', icon: null },
+    '/campus-placements': { label: 'Campus placements', icon: null },
+    '/placement-cell': { label: 'Placement cell', icon: null },
   };
 
   const currentMeta = pageMeta[location.pathname] || (location.pathname.startsWith('/resume-builder')
     ? { label: 'Resume Builder', icon: null }
+    : location.pathname.startsWith('/placement-cell/')
+    ? { label: 'Placement cell', icon: null }
     : location.pathname.startsWith('/marketplace/')
     ? { label: 'Marketplace', icon: null }
     : { label: location.pathname.split('/').filter(Boolean).pop()?.replace(/-/g, ' ') || 'Dashboard' });
