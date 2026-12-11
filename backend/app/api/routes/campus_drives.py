@@ -139,10 +139,11 @@ async def set_outcome(
 
 @router.get("/drives/{drive_id}/export")
 async def export(
-    drive_id: UUID, request: Request, list: ListName = "all", db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_active_user),
+    drive_id: UUID, request: Request, list: ListName = "all",
+    user_id: Optional[list[UUID]] = Query(None, max_length=2000),
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user),
 ):
-    body, filename = await drives.export_csv(db, user, drive_id, list, client_ip(request))
+    body, filename = await drives.export_csv(db, user, drive_id, list, client_ip(request), user_id)
     return Response(
         content=body.encode("utf-8"), media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"},

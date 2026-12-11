@@ -92,3 +92,12 @@ class PlacementApplication(BaseUUIDModel):
     # Set when a rerun changes the student's result after they showed interest.
     needs_review = Column(Boolean, nullable=False, default=False)
     review_note = Column(Text, nullable=True)
+
+
+class CampusNotice(BaseUUIDModel):
+    """One row per sent campus notice, so each (event, drive, student) is told only once."""
+
+    __tablename__ = "campus_notices"
+
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    key = Column(String(200), nullable=False, unique=True, index=True)

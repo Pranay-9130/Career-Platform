@@ -469,6 +469,11 @@ async def decide(db: AsyncSession, row: Membership, action: str, reason: Optiona
             link_url="/my-college",
         )
     )
+    if action == "approve" and isinstance(row, StudentMembership):
+        from app.services.campus_drives import rescreen_student
+
+        await db.flush()
+        await rescreen_student(db, row.user_id)
     await db.commit()
     return row
 

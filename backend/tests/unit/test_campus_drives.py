@@ -228,7 +228,7 @@ async def test_export_is_logged_without_student_details(client, db_session, setu
     assert text.splitlines()[0].startswith("Name,Roll number,Email")
     assert "21AU002" in text and len(text.splitlines()) == 4
     log = (await db_session.execute(select(AdminAuditLog))).scalars().all()
-    assert len(log) == 1 and log[0].details == {"list": "all", "rows": 3}
+    assert len(log) == 1 and log[0].details == {"list": "all", "rows": 3, "selected": False}
     assert "21AU" not in str(log[0].details)
 
 

@@ -19,11 +19,13 @@ from app.models.admin_tools import AdminAuditLog
 from app.models.campus_drive import (
     OUTCOMES,
     CampusDrive,
+    CampusNotice,
     EligibilityCriteria,
     EligibilityResult,
     PlacementApplication,
 )
 from app.models.institution import Institution, StudentMembership
+from app.models.notification import Notification
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
 from app.models.user import User, UserRole
 from app.services.eligibility import (
@@ -246,6 +248,39 @@ async def members(db: AsyncSession, institution_id) -> list[tuple]:
     return list(rows.all())
 
 
+# ------------------------------------------------------------------ notices (in-app only; email waits for the founder's answer)
+
+async def notify_once(
+    db: AsyncSession, user_id, key: str, title: str, message: str, kind: str = "INFO", link: str = "/campus-placements"
+) -> bool:
+    """Add a notification unless this key was already sent. Keys look like event:drive:student."""
+    seen = (await db.execute(select(CampusNotice.id).where(CampusNotice.key == key))).scalar_one_or_none()
+    if seen is not None:
+        return False
+    db.add(CampusNotice(user_id=user_id, key=key[:200]))
+    db.add(Notification(user_id=user_id, title=title, message=message, type=kind, link_url=link))
+    await db.flush()
+    return True
+
+
+async def _notice_for(db: AsyncSession, drive: CampusDrive, user_id, outcome: dict, app) -> None:
+    if drive.status != "published":
+        return
+    if outcome["result"] == ELIGIBLE:
+        await notify_once(
+            db, user_id, f"eligible:{drive.id}:{user_id}",
+            f"You are eligible for {drive.title} at {drive.company_name}",
+            "Open Campus placements to show interest before the deadline.", "SUCCESS",
+        )
+    elif app is not None and app.status in ("interested", "shortlisted"):
+        await notify_once(
+            db, user_id, f"no_longer_eligible:{drive.id}:{user_id}:{drive.criteria_version}",
+            f"Check your details for {drive.title}",
+            "You showed interest, but you no longer match the rules: " + "; ".join(outcome["reasons"])[:500],
+            "WARNING",
+        )
+
+
 # ------------------------------------------------------------------ screening
 
 async def _store_result(db: AsyncSession, drive: CampusDrive, user_id, outcome: dict, now: datetime) -> None:
@@ -293,8 +328,42 @@ async def screen(db: AsyncSession, drive: CampusDrive) -> dict:
         counts[outcome["result"]] += 1
         await _store_result(db, drive, user.id, outcome, now)
         _flag(apps.get(user.id), outcome)
+        await _notice_for(db, drive, user.id, outcome, apps.get(user.id))
     drive.last_screened_at = now
     return counts
+
+
+async def rescreen_student(db: AsyncSession, user_id) -> int:
+    """Recheck one student on every open drive of their college. Called when their profile, verification
+    or college link changes. The caller commits."""
+    institution_id = await _approved_institution_id(db, user_id)
+    if institution_id is None:
+        return 0
+    profile = (
+        await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == user_id))
+    ).scalar_one_or_none()
+    values = profile_values(profile)
+    drives = (
+        await db.execute(
+            select(CampusDrive).where(
+                CampusDrive.institution_id == institution_id, CampusDrive.status == "published"
+            )
+        )
+    ).scalars().all()
+    now = utcnow()
+    for drive in drives:
+        outcome = evaluate(await _current_criteria(db, drive), values)
+        app = (
+            await db.execute(
+                select(PlacementApplication).where(
+                    PlacementApplication.drive_id == drive.id, PlacementApplication.user_id == user_id
+                )
+            )
+        ).scalar_one_or_none()
+        await _store_result(db, drive, user_id, outcome, now)
+        _flag(app, outcome)
+        await _notice_for(db, drive, user_id, outcome, app)
+    return len(drives)
 
 
 async def preview(db: AsyncSession, user: User, institution_id, criteria: dict) -> dict:
@@ -524,6 +593,11 @@ async def shortlist(db: AsyncSession, user: User, drive_id, user_ids: list) -> d
         app.decided_by = user.id
         app.decided_at = now
         done += 1
+        await notify_once(
+            db, app.user_id, f"shortlisted:{drive.id}:{app.user_id}",
+            f"You are shortlisted for {drive.title} at {drive.company_name}",
+            "Your placement team will share the next steps.", "SUCCESS",
+        )
     for missing in wanted - found:
         skipped.append({"user_id": missing, "name": None, "reasons": ["Has not shown interest"]})
     await db.commit()
@@ -545,6 +619,14 @@ async def set_outcome(db: AsyncSession, user: User, drive_id, student_id, outcom
         raise HTTPException(status.HTTP_409_CONFLICT, "Only shortlisted students get an outcome.")
     app.outcome = outcome
     app.outcome_at = utcnow() if outcome else None
+    if outcome:
+        words = {"selected": "You are selected", "not_selected": "Result shared", "offer_declined": "Offer declined",
+                 "absent": "Marked absent"}
+        await notify_once(
+            db, student_id, f"outcome:{outcome}:{drive.id}:{student_id}",
+            f"{words[outcome]}: {drive.title} at {drive.company_name}",
+            "See Campus placements for details.", "SUCCESS" if outcome == "selected" else "INFO",
+        )
     await db.commit()
     return {"user_id": student_id, "outcome": app.outcome}
 
@@ -556,8 +638,13 @@ EXPORT_COLUMNS = (
 )
 
 
-async def export_csv(db: AsyncSession, user: User, drive_id, list_name: str, ip: Optional[str]) -> tuple[str, str]:
+async def export_csv(
+    db: AsyncSession, user: User, drive_id, list_name: str, ip: Optional[str], only: Optional[list] = None
+) -> tuple[str, str]:
     data = await drive_students(db, user, drive_id, list_name, None)
+    if only:
+        wanted = set(only)
+        data["students"] = [row for row in data["students"] if row["user_id"] in wanted]
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow([title for title, _ in EXPORT_COLUMNS])
@@ -576,7 +663,7 @@ async def export_csv(db: AsyncSession, user: User, drive_id, list_name: str, ip:
     # Only the count goes in the log, never student details.
     db.add(AdminAuditLog(
         admin_id=user.id, admin_email=user.email, action="Exported a campus drive list",
-        target_id=str(drive_id), details={"list": list_name, "rows": len(data["students"])},
+        target_id=str(drive_id), details={"list": list_name, "rows": len(data["students"]), "selected": bool(only)},
         ip_address=(ip or "")[:64] or None,
     ))
     await db.commit()

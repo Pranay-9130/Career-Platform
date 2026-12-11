@@ -354,6 +354,7 @@ async def save_step(db: AsyncSession, user: User, step: int, data: dict, note: O
     profile.wizard_step = min(TOTAL_STEPS, max(profile.wizard_step or 1, step + 1))
     if step == TOTAL_STEPS and profile.completed_at is None:
         profile.completed_at = utcnow()
+    await _rescreen(db, user.id)
     await db.commit()
     return {"requested": [field for field, _ in requested]}
 
@@ -449,6 +450,14 @@ async def profile_state(db: AsyncSession, user: User) -> dict:
 
 # ------------------------------------------------------------------ reviewers (admin or faculty of the college)
 
+async def _rescreen(db: AsyncSession, user_id) -> None:
+    """Open campus drives see profile changes at once (P4). Imported here to avoid an import loop."""
+    from app.services.campus_drives import rescreen_student
+
+    await db.flush()
+    await rescreen_student(db, user_id)
+
+
 async def reviewer_scope(db: AsyncSession, reviewer: User) -> Optional[list]:
     """None means every college (admin). A list limits faculty to their approved colleges."""
     if reviewer.role == UserRole.ADMIN:
@@ -487,6 +496,7 @@ async def verify_fields(db: AsyncSession, reviewer: User, student_id, fields: li
             raise HTTPException(status.HTTP_409_CONFLICT, f"{LABELS[field]} is empty, so it cannot be verified.")
         verification[field] = "verified"
     profile.verification = verification
+    await _rescreen(db, profile.user_id)
     await db.commit()
     return profile
 
@@ -544,6 +554,8 @@ async def decide_change(
             link_url="/placement-profile",
         )
     )
+    if action == "approve":
+        await _rescreen(db, row.user_id)
     await db.commit()
     return row
 
