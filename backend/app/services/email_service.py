@@ -221,6 +221,7 @@ class EmailService:
             "login": "Your Security Login Verification Code",
             "password_reset": "Reset Your Career Platform Password",
             "college_email": "AspirePath: confirm your college email",
+            "recovery_email": "AspirePath: confirm your recovery email",
         }
         subject = subject_map.get(purpose, "Your Verification Code")
         safe_name = html.escape(recipient_name or "Student")

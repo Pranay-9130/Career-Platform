@@ -51,6 +51,7 @@ from app.schemas.password_reset import (
     DeleteAccountRequest,
     DeleteAccountResponse,
 )
+from app.services import institutions as college_links
 from app.services.email_service import EmailService
 from app.services.account_deletion import cancel_deletion, schedule_deletion
 from app.api.dependencies.auth import (
@@ -869,6 +870,9 @@ async def forgot_password(
         select(User).where(User.email == normalized_email)
     )
     user = user_query.scalar_one_or_none()
+    if user is None:
+        # A student whose college email no longer works can reset through a verified recovery email.
+        user = await college_links.user_for_recovery_email(db, normalized_email)
 
     if user and user.is_active:
         now_utc = datetime.now(timezone.utc)
@@ -876,7 +880,7 @@ async def forgot_password(
         # 1. Invalidate any previous unexpired OTPs for this user
         prev_otps_query = await db.execute(
             select(PasswordResetOTP).where(
-                PasswordResetOTP.email == normalized_email,
+                PasswordResetOTP.user_id == user.id,
                 PasswordResetOTP.invalidated_at.is_(None),
                 PasswordResetOTP.is_used == False,
             )
@@ -1271,10 +1275,10 @@ async def reset_password(
         .values(invalidated_at=now_utc)
     )
 
-    # Invalidate all remaining OTPs for this email
+    # Invalidate all remaining OTPs for this account (login or recovery email)
     await db.execute(
         update(PasswordResetOTP)
-        .where(PasswordResetOTP.email == normalized_email, PasswordResetOTP.invalidated_at.is_(None))
+        .where(PasswordResetOTP.user_id == user.id, PasswordResetOTP.invalidated_at.is_(None))
         .values(invalidated_at=now_utc)
     )
 

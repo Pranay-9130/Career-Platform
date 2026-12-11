@@ -77,3 +77,63 @@ class FacultyMembership(_EmailCheck, BaseUUIDModel):
     designation = Column(String(120), nullable=False)
     proof_note = Column(Text, nullable=False, default="")
     decided_by = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+CHANGE_TYPES = ("change_institution", "change_email", "change_roll")
+CHANGE_STATUSES = ("pending_email", "pending_approval", "approved", "rejected", "cancelled")
+OPEN_CHANGE_STATUSES = ("pending_email", "pending_approval")
+
+
+class MembershipRequest(_EmailCheck, BaseUUIDModel):
+    """A change to an approved student link. The link keeps its old values until an admin approves.
+
+    `institutional_email` holds the new college email (the same as the old one when it does not change).
+    """
+
+    __tablename__ = "membership_requests"
+
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    membership_id = Column(
+        Uuid(as_uuid=True), ForeignKey("student_memberships.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    request_type = Column(String(30), nullable=False)
+    old_institution_id = Column(Uuid(as_uuid=True), ForeignKey("institutions.id", ondelete="SET NULL"), nullable=True)
+    new_institution_id = Column(
+        Uuid(as_uuid=True), ForeignKey("institutions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    old_email = Column(String(255), nullable=False)
+    old_roll_number = Column(String(40), nullable=False)
+    new_roll_number = Column(String(40), nullable=False, index=True)
+    consent_at = Column(DateTime(timezone=True), nullable=False)
+    decided_by = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class MembershipEvent(BaseUUIDModel):
+    """History of one student or faculty link, shown to admins. Never holds codes or passwords."""
+
+    __tablename__ = "membership_events"
+
+    membership_kind = Column(String(10), nullable=False)  # student or faculty
+    membership_id = Column(Uuid(as_uuid=True), nullable=False, index=True)
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    event = Column(String(40), nullable=False)
+    reason = Column(Text, nullable=True)
+    details = Column(Text, nullable=True)
+
+
+class RecoveryEmail(BaseUUIDModel):
+    """A personal email that can reset the password after the college email stops working."""
+
+    __tablename__ = "recovery_emails"
+
+    user_id = Column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+    )
+    email = Column(String(255), nullable=True, index=True)  # verified address
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    pending_email = Column(String(255), nullable=True)
+    otp_hash = Column(String(128), nullable=True)
+    otp_expires_at = Column(DateTime(timezone=True), nullable=True)
+    otp_sent_at = Column(DateTime(timezone=True), nullable=True)
+    otp_attempts = Column(Integer, nullable=False, default=0)

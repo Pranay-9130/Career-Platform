@@ -5,7 +5,11 @@ Rules:
 - A matching domain never grants faculty rights; faculty always need an admin.
 - Student links need an admin unless the college turned on auto link and the domain is a student domain.
 - A college email or roll number held by an approved or waiting link cannot be claimed by another account.
+- Changes to an approved link (college, email, roll number) go through a MembershipRequest; the link keeps
+  its old values until an admin approves, and a college change moves the link in the same transaction.
+- A student whose login is a college email is asked for a personal recovery email.
 """
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Union
@@ -17,9 +21,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models.institution import (
     CLAIMING_STATUSES,
+    OPEN_CHANGE_STATUSES,
     FacultyMembership,
     Institution,
     InstitutionDomain,
+    MembershipEvent,
+    MembershipRequest,
+    RecoveryEmail,
     StudentMembership,
 )
 from app.models.notification import Notification
@@ -28,6 +36,7 @@ from app.services.email_service import EmailService
 from app.utils.otp import generate_secure_otp, hash_otp, verify_otp_hash
 
 Membership = Union[StudentMembership, FacultyMembership]
+CodeRow = Union[StudentMembership, FacultyMembership, MembershipRequest, RecoveryEmail]
 
 DOMAIN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
 # Personal mail providers can never be a college domain.
@@ -99,27 +108,44 @@ async def _check_login_email(db: AsyncSession, user: User, email: str) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, "This college email belongs to another account.")
 
 
-async def _check_student_claims(db: AsyncSession, row: StudentMembership) -> None:
-    taken = (
+async def _check_claim(db: AsyncSession, user_id, institution_id, email: str, roll: str) -> None:
+    """A college email or roll number held by another account's link, or asked for in another
+    account's change request that is waiting for an admin, cannot be claimed."""
+    linked = (
         await db.execute(
-            select(StudentMembership.institutional_email, StudentMembership.roll_number).where(
-                StudentMembership.user_id != row.user_id,
+            select(StudentMembership.institutional_email).where(
+                StudentMembership.user_id != user_id,
                 StudentMembership.status.in_(CLAIMING_STATUSES),
-                (StudentMembership.institutional_email == row.institutional_email)
+                (StudentMembership.institutional_email == email)
+                | and_(StudentMembership.institution_id == institution_id, StudentMembership.roll_number == roll),
+            )
+        )
+    ).first()
+    asked = (
+        await db.execute(
+            select(MembershipRequest.institutional_email).where(
+                MembershipRequest.user_id != user_id,
+                MembershipRequest.status == "pending_approval",
+                (MembershipRequest.institutional_email == email)
                 | and_(
-                    StudentMembership.institution_id == row.institution_id,
-                    StudentMembership.roll_number == row.roll_number,
+                    MembershipRequest.new_institution_id == institution_id,
+                    MembershipRequest.new_roll_number == roll,
                 ),
             )
         )
     ).first()
+    taken = linked or asked
     if taken:
-        if taken.institutional_email == row.institutional_email:
+        if taken[0] == email:
             raise HTTPException(status.HTTP_409_CONFLICT, "This college email is already linked to another account.")
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "This roll number is already linked to another account. Contact your placement cell.",
         )
+
+
+async def _check_student_claims(db: AsyncSession, row: StudentMembership) -> None:
+    await _check_claim(db, row.user_id, row.institution_id, row.institutional_email, row.roll_number)
 
 
 async def _check_faculty_claims(db: AsyncSession, row: FacultyMembership) -> None:
@@ -136,7 +162,27 @@ async def _check_faculty_claims(db: AsyncSession, row: FacultyMembership) -> Non
         raise HTTPException(status.HTTP_409_CONFLICT, "This college email is already linked to another account.")
 
 
-async def _send_code(db: AsyncSession, row: Membership, user: User) -> None:
+def log_event(
+    db: AsyncSession, row: Membership, event: str, actor: Optional[User] = None,
+    reason: Optional[str] = None, details: Optional[dict] = None,
+) -> None:
+    """Adds one line to the link's history. Never pass codes or passwords in details."""
+    db.add(
+        MembershipEvent(
+            membership_kind="faculty" if isinstance(row, FacultyMembership) else "student",
+            membership_id=row.id,
+            user_id=row.user_id,
+            actor_id=actor.id if actor else None,
+            event=event,
+            reason=reason,
+            details=json.dumps(details, sort_keys=True) if details else None,
+        )
+    )
+
+
+async def _send_code(
+    db: AsyncSession, row: CodeRow, user: User, to_email: Optional[str] = None, purpose: str = "college_email"
+) -> None:
     sent_at = _aware(row.otp_sent_at)
     cooldown = timedelta(seconds=int(settings.OTP_RESEND_COOLDOWN_SECONDS))
     if sent_at and utcnow() - sent_at < cooldown:
@@ -148,10 +194,10 @@ async def _send_code(db: AsyncSession, row: Membership, user: User) -> None:
     row.otp_attempts = 0
     await db.flush()
     delivered = await EmailService.send_otp_email(
-        to_email=row.institutional_email,
+        to_email=to_email or row.institutional_email,
         otp_code=code,
         recipient_name=user.full_name or "Student",
-        purpose="college_email",
+        purpose=purpose,
     )
     if not delivered:
         await db.rollback()
@@ -159,9 +205,10 @@ async def _send_code(db: AsyncSession, row: Membership, user: User) -> None:
     await db.commit()
 
 
-def _check_code(row: Membership, code: str) -> bool:
+def _check_code(row: CodeRow, code: str) -> bool:
     """Returns True when the code is right. Counts wrong tries; raises when the code cannot be used."""
-    if row.status != "pending_email" or not row.otp_hash:
+    waiting = getattr(row, "status", "pending_email") == "pending_email"
+    if not waiting or not row.otp_hash:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "There is no code waiting for this request.")
     if row.otp_attempts >= int(settings.OTP_MAX_ATTEMPTS):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many wrong codes. Send a new code.")
@@ -174,7 +221,7 @@ def _check_code(row: Membership, code: str) -> bool:
     return True
 
 
-def _mark_email_verified(row: Membership) -> None:
+def _mark_email_verified(row: Union[Membership, MembershipRequest]) -> None:
     row.otp_hash = None
     row.otp_expires_at = None
     row.otp_attempts = 0
@@ -223,8 +270,35 @@ async def start_student_link(
     row.decided_at = None
     row.decided_by = None
     await _check_student_claims(db, row)
+    if _is_own_verified_login(user, email):
+        # The sign-up already proved this inbox, so no second code is needed.
+        await db.flush()
+        log_event(db, row, "requested", user, details={"institution": institution.name, "roll_number": roll})
+        await _finish_student_email_check(db, row, institution, user)
+        return row
+    await db.flush()
+    log_event(db, row, "requested", user, details={"institution": institution.name, "roll_number": roll})
     await _send_code(db, row, user)
     return row
+
+
+def _is_own_verified_login(user: User, email: str) -> bool:
+    return bool(user.is_verified) and normalize_email(user.email) == email
+
+
+async def _finish_student_email_check(
+    db: AsyncSession, row: StudentMembership, institution: Institution, user: User
+) -> None:
+    _mark_email_verified(row)
+    kind = await domain_kind(db, institution, row.institutional_email)
+    if institution.auto_link_enabled and kind == "student":
+        row.status = "approved"
+        row.decided_at = utcnow()
+        log_event(db, row, "auto_approved", user)
+    else:
+        row.status = "pending_approval"
+        log_event(db, row, "email_verified", user)
+    await db.commit()
 
 
 async def resend_student_code(db: AsyncSession, user: User) -> StudentMembership:
@@ -244,14 +318,7 @@ async def verify_student_link(db: AsyncSession, user: User, code: str) -> Studen
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "That code is not right.")
     await _check_student_claims(db, row)
     institution = await approved_institution(db, row.institution_id)
-    _mark_email_verified(row)
-    kind = await domain_kind(db, institution, row.institutional_email)
-    if institution.auto_link_enabled and kind == "student":
-        row.status = "approved"
-        row.decided_at = utcnow()
-    else:
-        row.status = "pending_approval"
-    await db.commit()
+    await _finish_student_email_check(db, row, institution, user)
     return row
 
 
@@ -301,6 +368,8 @@ async def start_faculty_request(
     row.decided_at = None
     row.decided_by = None
     await _check_faculty_claims(db, row)
+    await db.flush()
+    log_event(db, row, "requested", user, details={"institution": institution.name, "designation": row.designation})
     await _send_code(db, row, user)
     return row
 
@@ -328,6 +397,7 @@ async def verify_faculty_request(db: AsyncSession, user: User, membership_id, co
     await _check_faculty_claims(db, row)
     _mark_email_verified(row)
     row.status = "pending_approval"  # a domain match never makes someone faculty
+    log_event(db, row, "email_verified", user)
     await db.commit()
     return row
 
@@ -379,6 +449,9 @@ async def decide(db: AsyncSession, row: Membership, action: str, reason: Optiona
     row.reason = reason
     row.decided_by = admin.id
     row.decided_at = utcnow()
+    log_event(db, row, NEW_STATUS[action], admin, reason)
+    if action == "revoke" and isinstance(row, StudentMembership):
+        await _cancel_open_changes(db, row.user_id, "The college link was removed.")
     who = "faculty access" if isinstance(row, FacultyMembership) else "college link"
     college = institution.name if institution else "your college"
     titles = {
@@ -396,5 +469,294 @@ async def decide(db: AsyncSession, row: Membership, action: str, reason: Optiona
             link_url="/my-college",
         )
     )
+    await db.commit()
+    return row
+
+
+# ------------------------------------------------------------------ changes to an approved student link
+
+async def open_change_request(db: AsyncSession, user_id) -> Optional[MembershipRequest]:
+    return (
+        await db.execute(
+            select(MembershipRequest).where(
+                MembershipRequest.user_id == user_id, MembershipRequest.status.in_(OPEN_CHANGE_STATUSES)
+            )
+        )
+    ).scalars().first()
+
+
+async def latest_change_request(db: AsyncSession, user_id) -> Optional[MembershipRequest]:
+    return (
+        await db.execute(
+            select(MembershipRequest)
+            .where(MembershipRequest.user_id == user_id)
+            .order_by(MembershipRequest.created_at.desc())
+            .limit(1)
+        )
+    ).scalars().first()
+
+
+async def _cancel_open_changes(db: AsyncSession, user_id, reason: str) -> None:
+    for request in (
+        await db.execute(
+            select(MembershipRequest).where(
+                MembershipRequest.user_id == user_id, MembershipRequest.status.in_(OPEN_CHANGE_STATUSES)
+            )
+        )
+    ).scalars():
+        request.status = "cancelled"
+        request.reason = reason
+        request.otp_hash = None
+        request.decided_at = utcnow()
+
+
+def _change_type(link: StudentMembership, institution_id, email: str, roll: str) -> Optional[str]:
+    if institution_id != link.institution_id:
+        return "change_institution"
+    if email != link.institutional_email:
+        return "change_email"
+    if roll != link.roll_number:
+        return "change_roll"
+    return None
+
+
+async def start_change_request(
+    db: AsyncSession, user: User, institution_id, college_email: str, roll_number: str, consent: bool
+) -> MembershipRequest:
+    if not consent:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Please agree to share your details with your college.")
+    link = await get_student_membership(db, user)
+    if not link or link.status != "approved":
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can ask for a change once your college link is approved.")
+    institution = await approved_institution(db, institution_id)
+    email = normalize_email(college_email)
+    roll = (roll_number or "").strip().upper()
+    if not roll:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Enter your roll number.")
+    change = _change_type(link, institution.id, email, roll)
+    if change is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Nothing has changed.")
+    if await domain_kind(db, institution, email) not in STUDENT_DOMAIN_KINDS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Use your {institution.name} student email.")
+    await _check_login_email(db, user, email)
+    await _check_claim(db, user.id, institution.id, email, roll)
+
+    # One open change at a time: a new request replaces the one still waiting.
+    await _cancel_open_changes(db, user.id, "Replaced by a newer request.")
+    request = MembershipRequest(
+        user_id=user.id,
+        membership_id=link.id,
+        request_type=change,
+        old_institution_id=link.institution_id,
+        new_institution_id=institution.id,
+        old_email=link.institutional_email,
+        old_roll_number=link.roll_number,
+        institutional_email=email,
+        new_roll_number=roll,
+        consent_at=utcnow(),
+        otp_attempts=0,
+        status="pending_email",
+    )
+    db.add(request)
+    await db.flush()
+    log_event(db, link, "change_requested", user, details={
+        "type": change, "institution": institution.name, "college_email_changes": email != link.institutional_email,
+        "roll_number": roll,
+    })
+    if email == link.institutional_email or _is_own_verified_login(user, email):
+        _mark_email_verified(request)
+        request.status = "pending_approval"
+        await db.commit()
+        return request
+    await _send_code(db, request, user)
+    return request
+
+
+async def resend_change_code(db: AsyncSession, user: User) -> MembershipRequest:
+    request = await open_change_request(db, user.id)
+    if not request or request.status != "pending_email":
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "There is no code waiting for this request.")
+    await _send_code(db, request, user)
+    return request
+
+
+async def verify_change_request(db: AsyncSession, user: User, code: str) -> MembershipRequest:
+    request = await open_change_request(db, user.id)
+    if not request:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "There is no code waiting for this request.")
+    if not _check_code(request, code):
+        await db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That code is not right.")
+    await _check_claim(db, user.id, request.new_institution_id, request.institutional_email, request.new_roll_number)
+    _mark_email_verified(request)
+    request.status = "pending_approval"
+    link = await db.get(StudentMembership, request.membership_id)
+    if link:
+        log_event(db, link, "change_email_verified", user)
+    await db.commit()
+    return request
+
+
+async def cancel_change_request(db: AsyncSession, user: User) -> MembershipRequest:
+    request = await open_change_request(db, user.id)
+    if not request:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "There is no change waiting.")
+    await _cancel_open_changes(db, user.id, "Cancelled by the student.")
+    link = await db.get(StudentMembership, request.membership_id)
+    if link:
+        log_event(db, link, "change_cancelled", user)
+    await db.commit()
+    return request
+
+
+async def decide_change(
+    db: AsyncSession, request: MembershipRequest, action: str, reason: Optional[str], admin: User
+) -> MembershipRequest:
+    if action not in ("approve", "reject"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown action.")
+    if request.status != "pending_approval":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {request.status.replace('_', ' ')}.")
+    reason = (reason or "").strip() or None
+    if action == "reject" and not reason:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a reason the person will see.")
+    link = await db.get(StudentMembership, request.membership_id)
+    if not link or link.status != "approved":
+        raise HTTPException(status.HTTP_409_CONFLICT, "The college link is no longer approved.")
+    institution = await db.get(Institution, request.new_institution_id)
+    if action == "approve":
+        if not institution or institution.status != "approved":
+            raise HTTPException(status.HTTP_409_CONFLICT, "Approve the college first.")
+        await _check_claim(db, request.user_id, institution.id, request.institutional_email, request.new_roll_number)
+        # Moving to another college ends access to the old one in the same commit.
+        link.institution_id = institution.id
+        link.institutional_email = request.institutional_email
+        link.roll_number = request.new_roll_number
+        link.consent_at = request.consent_at
+        link.decided_by = admin.id
+        link.decided_at = utcnow()
+    request.status = "approved" if action == "approve" else "rejected"
+    request.reason = reason
+    request.decided_by = admin.id
+    request.decided_at = utcnow()
+    log_event(db, link, f"change_{request.status}", admin, reason, details={"type": request.request_type})
+    college = institution.name if institution else "your college"
+    db.add(
+        Notification(
+            user_id=request.user_id,
+            title=(
+                f"Your college details change for {college} is approved"
+                if action == "approve" else "Your college details change was not approved"
+            ),
+            message=reason or "Your college link now shows the new details.",
+            type="SUCCESS" if action == "approve" else "WARNING",
+            link_url="/my-college",
+        )
+    )
+    await db.commit()
+    return request
+
+
+# ------------------------------------------------------------------ sign-up suggestion and recovery email
+
+async def suggested_institution(db: AsyncSession, user: User) -> Optional[Institution]:
+    """The approved college whose student or shared domain matches the login email, if any."""
+    return (
+        await db.execute(
+            select(Institution)
+            .join(InstitutionDomain, InstitutionDomain.institution_id == Institution.id)
+            .where(
+                Institution.status == "approved",
+                InstitutionDomain.domain == email_domain(normalize_email(user.email)),
+                InstitutionDomain.kind.in_(STUDENT_DOMAIN_KINDS),
+            )
+        )
+    ).scalars().first()
+
+
+async def login_is_college_email(db: AsyncSession, user: User) -> bool:
+    found = (
+        await db.execute(
+            select(InstitutionDomain.id).where(InstitutionDomain.domain == email_domain(normalize_email(user.email)))
+        )
+    ).first()
+    return found is not None
+
+
+async def get_recovery_email(db: AsyncSession, user: User) -> Optional[RecoveryEmail]:
+    return (await db.execute(select(RecoveryEmail).where(RecoveryEmail.user_id == user.id))).scalar_one_or_none()
+
+
+async def user_for_recovery_email(db: AsyncSession, email: str) -> Optional[User]:
+    """The account whose verified recovery email this is. Used by forgot password."""
+    return (
+        await db.execute(
+            select(User)
+            .join(RecoveryEmail, RecoveryEmail.user_id == User.id)
+            .where(RecoveryEmail.email == normalize_email(email), RecoveryEmail.verified_at.is_not(None))
+        )
+    ).scalars().first()
+
+
+async def start_recovery_email(db: AsyncSession, user: User, address: str) -> RecoveryEmail:
+    email = normalize_email(address)
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) or len(email) > 255:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Enter a valid email address.")
+    if email == normalize_email(user.email):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Use a different email from your login email.")
+    if (await db.execute(select(InstitutionDomain.id).where(InstitutionDomain.domain == email_domain(email)))).first():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Use a personal email, not a college email.")
+    await _check_login_email(db, user, email)
+    taken = (
+        await db.execute(
+            select(RecoveryEmail.id).where(
+                RecoveryEmail.user_id != user.id, RecoveryEmail.email == email, RecoveryEmail.verified_at.is_not(None)
+            )
+        )
+    ).first()
+    if taken:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This email is already used by another account.")
+    row = await get_recovery_email(db, user)
+    if row is None:
+        row = RecoveryEmail(user_id=user.id, otp_attempts=0)
+        db.add(row)
+    if row.pending_email != email:
+        row.otp_sent_at = None  # a new address gets a code right away
+    row.pending_email = email
+    await _send_code(db, row, user, to_email=email, purpose="recovery_email")
+    return row
+
+
+async def resend_recovery_code(db: AsyncSession, user: User) -> RecoveryEmail:
+    row = await get_recovery_email(db, user)
+    if not row or not row.pending_email:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "There is no code waiting for this request.")
+    await _send_code(db, row, user, to_email=row.pending_email, purpose="recovery_email")
+    return row
+
+
+async def verify_recovery_email(db: AsyncSession, user: User, code: str) -> RecoveryEmail:
+    row = await get_recovery_email(db, user)
+    if not row or not row.pending_email:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "There is no code waiting for this request.")
+    if not _check_code(row, code):
+        await db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That code is not right.")
+    taken = (
+        await db.execute(
+            select(RecoveryEmail.id).where(
+                RecoveryEmail.user_id != user.id,
+                RecoveryEmail.email == row.pending_email,
+                RecoveryEmail.verified_at.is_not(None),
+            )
+        )
+    ).first()
+    if taken:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This email is already used by another account.")
+    row.otp_hash = None
+    row.otp_expires_at = None
+    row.otp_attempts = 0
+    row.verified_at = utcnow()
+    row.email = row.pending_email
+    row.pending_email = None
     await db.commit()
     return row

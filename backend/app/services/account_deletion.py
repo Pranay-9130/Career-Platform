@@ -24,7 +24,13 @@ from app.models.auth_session import AuthSession
 from app.models.career_discovery import StudentCareerDiscovery
 from app.models.job_application import JobApplication
 from app.models.job_bookmark import JobBookmark
-from app.models.institution import FacultyMembership, StudentMembership
+from app.models.institution import (
+    FacultyMembership,
+    MembershipEvent,
+    MembershipRequest,
+    RecoveryEmail,
+    StudentMembership,
+)
 from app.models.marketplace import ACCESS_ORDER_STATUSES, MarketplaceListing, MarketplaceOrder
 from app.models.notification import Notification
 from app.models.password_reset import PasswordResetOTP, PasswordResetToken
@@ -159,7 +165,8 @@ async def anonymize_user(db: AsyncSession, user: User) -> None:
     for model in (
         ProjectBookmark, JobBookmark, Notification, Resume, StudentSkill, StudentTargetRole,
         StudentCareerDiscovery, UserAnnouncementTracking, PasswordResetToken, PasswordResetOTP,
-        AuthSession, Profile, AccountDeletionRequest, AtsAnalysis, EmailOptOut, StudentMembership, FacultyMembership,
+        AuthSession, Profile, AccountDeletionRequest, AtsAnalysis, EmailOptOut,
+        MembershipRequest, MembershipEvent, RecoveryEmail, StudentMembership, FacultyMembership,
     ):
         await db.execute(delete(model).where(model.user_id == uid))
 

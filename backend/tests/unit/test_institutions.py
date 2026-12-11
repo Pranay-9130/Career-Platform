@@ -180,8 +180,10 @@ async def test_college_email_cannot_be_another_login(client, db_session):
 async def test_own_login_email_can_be_the_college_email(client, db_session):
     college = await make_college(db_session)
     student = await make_user(db_session, "ravi@aurora.edu.in")
-    link = await link_and_verify(client, student, college)
-    assert link["status"] == "pending_approval"
+    act_as(student)
+    res = await client.post("/api/institutions/me/student", json=link_body(college))
+    # A verified sign-up already proved this inbox, so the link waits for the admin straight away.
+    assert res.status_code == 202 and res.json()["status"] == "pending_approval"
 
 
 @pytest.mark.asyncio

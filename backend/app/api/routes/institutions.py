@@ -1,4 +1,5 @@
 """College linking: students and faculty prove a college email, then an admin approves (AspirePath 2.0, P1)."""
+import json
 from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
@@ -18,6 +19,8 @@ from app.models.institution import (
     FacultyMembership,
     Institution,
     InstitutionDomain,
+    MembershipEvent,
+    MembershipRequest,
     StudentMembership,
 )
 from app.models.user import User, UserRole
@@ -67,9 +70,62 @@ class FacultyLinkRead(BaseModel):
     created_at: datetime
 
 
+class ChangeRequestRead(BaseModel):
+    id: UUID
+    request_type: str
+    old_institution_name: str = ""
+    new_institution_id: UUID
+    new_institution_name: str = ""
+    old_email: str
+    new_email: str
+    old_roll_number: str
+    new_roll_number: str
+    status: str
+    reason: Optional[str] = None
+    decided_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class RecoveryRead(BaseModel):
+    email: Optional[str] = None
+    pending_email: Optional[str] = None
+    needed: bool = False
+
+
 class MyLinks(BaseModel):
     student: Optional[StudentLinkRead] = None
     faculty: List[FacultyLinkRead] = []
+    change_request: Optional[ChangeRequestRead] = None
+    suggested_college: Optional[InstitutionOption] = None
+    recovery: RecoveryRead = RecoveryRead()
+
+
+class RecoveryEmailInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(..., min_length=5, max_length=255)
+
+
+class ChangeDecisionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["approve", "reject"]
+    reason: Optional[str] = Field(None, max_length=1000)
+
+
+class AdminChangeRequest(ChangeRequestRead):
+    user_id: UUID
+    user_name: str
+    user_email: str
+
+
+class HistoryItem(BaseModel):
+    id: UUID
+    event: str
+    actor_name: Optional[str] = None
+    reason: Optional[str] = None
+    details: dict = {}
+    created_at: datetime
 
 
 class StudentLinkInput(BaseModel):
@@ -198,6 +254,31 @@ def _faculty_read(row: FacultyMembership, names: dict) -> dict:
     )
 
 
+def _change_read(row: MembershipRequest, names: dict) -> dict:
+    return dict(
+        id=row.id, request_type=row.request_type, old_institution_name=names.get(row.old_institution_id, ""),
+        new_institution_id=row.new_institution_id, new_institution_name=names.get(row.new_institution_id, ""),
+        old_email=row.old_email, new_email=row.institutional_email, old_roll_number=row.old_roll_number,
+        new_roll_number=row.new_roll_number, status=row.status, reason=row.reason, decided_at=row.decided_at,
+        created_at=row.created_at,
+    )
+
+
+async def _change_out(db: AsyncSession, row: MembershipRequest) -> ChangeRequestRead:
+    names = await _names(db, [row.old_institution_id, row.new_institution_id])
+    return ChangeRequestRead(**_change_read(row, names))
+
+
+async def _recovery_out(db: AsyncSession, user: User) -> RecoveryRead:
+    row = await links.get_recovery_email(db, user)
+    verified = row.email if row and row.verified_at else None
+    return RecoveryRead(
+        email=verified,
+        pending_email=row.pending_email if row else None,
+        needed=not verified and await links.login_is_college_email(db, user),
+    )
+
+
 def _limit_codes(user: User) -> None:
     account_rate_limiter.check_key(f"college-code:{user.id}")
 
@@ -221,10 +302,24 @@ async def list_colleges(db: AsyncSession = Depends(get_db)):
 async def my_links(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     student = await links.get_student_membership(db, user)
     faculty = await links.list_faculty_memberships(db, user)
-    names = await _names(db, [student.institution_id if student else None] + [f.institution_id for f in faculty])
+    change = await links.latest_change_request(db, user.id)
+    suggestion = None
+    if user.role != UserRole.ADMIN and (not student or student.status in ("rejected", "revoked")):
+        suggestion = await links.suggested_institution(db, user)
+    names = await _names(
+        db,
+        [student.institution_id if student else None]
+        + [f.institution_id for f in faculty]
+        + ([change.old_institution_id, change.new_institution_id] if change else []),
+    )
     return MyLinks(
         student=StudentLinkRead(**_student_read(student, names)) if student else None,
         faculty=[FacultyLinkRead(**_faculty_read(f, names)) for f in faculty],
+        change_request=ChangeRequestRead(**_change_read(change, names)) if change else None,
+        suggested_college=(
+            InstitutionOption(id=suggestion.id, name=suggestion.name, slug=suggestion.slug) if suggestion else None
+        ),
+        recovery=await _recovery_out(db, user),
     )
 
 
@@ -251,6 +346,60 @@ async def verify_college_email(
 ):
     row = await links.verify_student_link(db, user, body.code)
     return StudentLinkRead(**_student_read(row, await _names(db, [row.institution_id])))
+
+
+@router.post("/me/student/change", response_model=ChangeRequestRead, status_code=status.HTTP_202_ACCEPTED)
+async def ask_for_change(
+    body: StudentLinkInput, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    _not_admin(user)
+    _limit_codes(user)
+    row = await links.start_change_request(
+        db, user, body.institution_id, body.college_email, body.roll_number, body.consent
+    )
+    return await _change_out(db, row)
+
+
+@router.post("/me/student/change/resend", response_model=ChangeRequestRead, status_code=status.HTTP_202_ACCEPTED)
+async def resend_change_code(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    _limit_codes(user)
+    return await _change_out(db, await links.resend_change_code(db, user))
+
+
+@router.post("/me/student/change/verify", response_model=ChangeRequestRead)
+async def verify_change_email(
+    body: CodeInput, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    return await _change_out(db, await links.verify_change_request(db, user, body.code))
+
+
+@router.delete("/me/student/change", response_model=ChangeRequestRead)
+async def cancel_change(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    return await _change_out(db, await links.cancel_change_request(db, user))
+
+
+@router.post("/me/recovery-email", response_model=RecoveryRead, status_code=status.HTTP_202_ACCEPTED)
+async def add_recovery_email(
+    body: RecoveryEmailInput, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    _limit_codes(user)
+    await links.start_recovery_email(db, user, body.email)
+    return await _recovery_out(db, user)
+
+
+@router.post("/me/recovery-email/resend", response_model=RecoveryRead, status_code=status.HTTP_202_ACCEPTED)
+async def resend_recovery_code(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    _limit_codes(user)
+    await links.resend_recovery_code(db, user)
+    return await _recovery_out(db, user)
+
+
+@router.post("/me/recovery-email/verify", response_model=RecoveryRead)
+async def verify_recovery_email(
+    body: CodeInput, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    await links.verify_recovery_email(db, user, body.code)
+    return await _recovery_out(db, user)
 
 
 @router.post("/me/faculty", response_model=FacultyLinkRead, status_code=status.HTTP_202_ACCEPTED)
@@ -451,3 +600,76 @@ async def admin_decide_faculty(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Request not found.")
     row = await links.decide(db, row, body.action, body.reason, admin)
     return FacultyLinkRead(**_faculty_read(row, await _names(db, [row.institution_id])))
+
+
+# ------------------------------------------------------------------ admin: change requests and history
+
+@admin_router.get("/changes", response_model=AdminLinkPage)
+async def admin_change_requests(
+    status_filter: Optional[str] = Query(None, alias="status"), institution_id: Optional[UUID] = None,
+    limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0), db: AsyncSession = Depends(get_db),
+):
+    query = select(MembershipRequest, User.full_name, User.email).join(User, User.id == MembershipRequest.user_id)
+    count_query = select(func.count()).select_from(MembershipRequest)
+    statuses = _statuses(status_filter)
+    if statuses:
+        query = query.where(MembershipRequest.status.in_(statuses))
+        count_query = count_query.where(MembershipRequest.status.in_(statuses))
+    if institution_id:
+        either = (MembershipRequest.new_institution_id == institution_id) | (
+            MembershipRequest.old_institution_id == institution_id
+        )
+        query = query.where(either)
+        count_query = count_query.where(either)
+    total = (await db.execute(count_query)).scalar_one()
+    rows = (await db.execute(query.order_by(MembershipRequest.updated_at.desc()).limit(limit).offset(offset))).all()
+    names = await _names(db, [i for r in rows for i in (r[0].old_institution_id, r[0].new_institution_id)])
+    items = [
+        AdminChangeRequest(**_change_read(r[0], names), user_id=r[0].user_id, user_name=r[1], user_email=r[2])
+        for r in rows
+    ]
+    return {"items": items, "total": total}
+
+
+@admin_router.post("/changes/{request_id}/decision", response_model=ChangeRequestRead)
+async def admin_decide_change(
+    request_id: UUID, body: ChangeDecisionInput, admin: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    row = await db.get(MembershipRequest, request_id)
+    if not row:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Request not found.")
+    row = await links.decide_change(db, row, body.action, body.reason, admin)
+    return await _change_out(db, row)
+
+
+async def _history(db: AsyncSession, kind: str, membership_id: UUID) -> List[HistoryItem]:
+    rows = (
+        await db.execute(
+            select(MembershipEvent, User.full_name)
+            .outerjoin(User, User.id == MembershipEvent.actor_id)
+            .where(MembershipEvent.membership_kind == kind, MembershipEvent.membership_id == membership_id)
+            .order_by(MembershipEvent.created_at, MembershipEvent.id)
+        )
+    ).all()
+    return [
+        HistoryItem(
+            id=event.id, event=event.event, actor_name=actor, reason=event.reason,
+            details=json.loads(event.details) if event.details else {}, created_at=event.created_at,
+        )
+        for event, actor in rows
+    ]
+
+
+@admin_router.get("/students/{membership_id}/history", response_model=List[HistoryItem])
+async def admin_student_history(membership_id: UUID, db: AsyncSession = Depends(get_db)):
+    if not await db.get(StudentMembership, membership_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Link not found.")
+    return await _history(db, "student", membership_id)
+
+
+@admin_router.get("/faculty/{membership_id}/history", response_model=List[HistoryItem])
+async def admin_faculty_history(membership_id: UUID, db: AsyncSession = Depends(get_db)):
+    if not await db.get(FacultyMembership, membership_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Request not found.")
+    return await _history(db, "faculty", membership_id)

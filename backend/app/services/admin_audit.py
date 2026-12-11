@@ -69,6 +69,7 @@ ACTION_LABELS = {
     "DELETE /api/admin/institutions/{institution_id}/domains/{domain_id}": "Removed a college email domain",
     "POST /api/admin/institutions/students/{membership_id}/decision": "Decided a student college link",
     "POST /api/admin/institutions/faculty/{membership_id}/decision": "Decided a faculty access request",
+    "POST /api/admin/institutions/changes/{request_id}/decision": "Decided a college details change",
 }
 
 # Writes that change nothing, so they are not logged.
