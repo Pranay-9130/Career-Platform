@@ -37,7 +37,7 @@ export default function CampusCard() {
           <h2 id="campus-card" className="text-lg font-semibold text-slate-900">{view.title}</h2>
           {view.body && <p className="mt-1 text-sm text-slate-600">{view.body}</p>}
           {view.stats && (
-            <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
               {[['Open drives', counts.open_drives], ['Eligible', counts.eligible], ['Interested', counts.interested],
                 ['Shortlisted', counts.shortlisted]].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-slate-50 px-3 py-2">
