@@ -45,6 +45,7 @@ from app.models.institution import (
     RecoveryEmail,
     StudentMembership,
 )
+from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
 
 __all__ = [
     "Base",
@@ -93,6 +94,8 @@ __all__ = [
     "MembershipRequest",
     "MembershipEvent",
     "RecoveryEmail",
+    "PlacementProfile",
+    "AcademicChangeRequest",
 ]
 
 

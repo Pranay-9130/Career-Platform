@@ -1,0 +1,168 @@
+"""Placement profile wizard for students and review routes for placement staff (AspirePath 2.0, P2)."""
+from datetime import datetime
+from typing import Any, List, Literal, Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.dependencies.auth import get_current_active_user
+from app.core.database import get_db
+from app.core.profile_links import clean_social_profile_url, normalize_profile_url
+from app.models.institution import Institution
+from app.models.placement_profile import VERIFIABLE_FIELDS, PlacementProfile
+from app.models.user import User
+from app.services import placement_profile as placement
+
+router = APIRouter(prefix="/placement-profile", tags=["Placement profile"])
+campus_router = APIRouter(prefix="/campus", tags=["Campus review"])
+
+
+class ChangeRead(BaseModel):
+    id: UUID
+    field: str
+    label: str
+    old_value: Any = None
+    new_value: Any = None
+    note: Optional[str] = None
+    status: str
+    reason: Optional[str] = None
+    decided_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class StepInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    values: dict = Field(default_factory=dict)
+    note: Optional[str] = Field(None, max_length=1000)
+
+
+class DecisionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: Literal["approve", "reject"]
+    reason: Optional[str] = Field(None, max_length=1000)
+
+
+class VerifyInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fields: List[str] = Field(..., min_length=1, max_length=len(VERIFIABLE_FIELDS))
+
+
+class ReviewerChange(ChangeRead):
+    user_id: UUID
+    user_name: str
+    user_email: str
+
+
+async def _profile_out(db: AsyncSession, user: User, profile: PlacementProfile, requested=None) -> dict:
+    career = await placement._career_profile(db, user)
+    resume = await placement._resume(db, user)
+    institution = await db.get(Institution, profile.institution_id) if profile.institution_id else None
+    progress = placement.progress(user, profile, career, resume)
+    changes = await placement.open_changes(db, profile)
+    from app.api.routes.users import calculate_profile_completion
+
+    return {
+        "values": {
+            "full_name": user.full_name,
+            **{f: getattr(profile, f) for f in sorted(placement.PROFILE_FIELDS)},
+            "preferences": profile.preferences or {},
+            "skills": list(career.skills or []) if career else [],
+            "github_url": clean_social_profile_url(career.github_url, "github") if career else None,
+            "linkedin_url": clean_social_profile_url(career.linkedin_url, "linkedin") if career else None,
+            "portfolio_url": normalize_profile_url(career.portfolio_url) if career else None,
+        },
+        "email": user.email,
+        "college": {"id": str(institution.id), "name": institution.name} if institution else None,
+        "verification": profile.verification or {},
+        "wizard_step": profile.wizard_step,
+        "completed_at": profile.completed_at,
+        "resume": placement.resume_summary(resume),
+        "progress": progress,
+        "career_percent": calculate_profile_completion(user, career) if career else 0,
+        "pending_changes": [placement.change_read(c) for c in changes],
+        "requested": requested or [],
+        "steps": [{"step": n, "name": placement.STEP_NAMES[n]} for n in range(1, placement.TOTAL_STEPS + 1)],
+    }
+
+
+@router.get("/me")
+async def my_placement_profile(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    profile = await placement.get_or_create(db, user)
+    await db.commit()
+    return await _profile_out(db, user, profile)
+
+
+@router.get("/me/state")
+async def my_profile_state(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    return await placement.profile_state(db, user)
+
+
+@router.put("/me/steps/{step}")
+async def save_step(
+    step: int, body: StepInput, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    result = await placement.save_step(db, user, step, body.values, body.note)
+    from app.api.routes.users import invalidate_dashboard_summary_cache
+
+    invalidate_dashboard_summary_cache(user.id)
+    profile = await placement.get_or_create(db, user)
+    await db.commit()
+    return await _profile_out(db, user, profile, result["requested"])
+
+
+@router.delete("/me/changes/{change_id}", response_model=ChangeRead)
+async def cancel_change(
+    change_id: UUID, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    return ChangeRead(**placement.change_read(await placement.cancel_change(db, user, change_id)))
+
+
+# ------------------------------------------------------------------ placement staff and admins
+
+@campus_router.get("/academic-changes", response_model=List[ReviewerChange])
+async def list_academic_changes(
+    status_filter: Optional[str] = Query("pending", alias="status"),
+    limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
+    reviewer: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db),
+):
+    statuses = [s for s in (status_filter or "").split(",") if s]
+    rows = await placement.list_changes(db, reviewer, statuses, limit, offset)
+    return [
+        ReviewerChange(**placement.change_read(row), user_id=row.user_id, user_name=name or "", user_email=email)
+        for row, name, email in rows
+    ]
+
+
+@campus_router.post("/academic-changes/{change_id}/decision", response_model=ChangeRead)
+async def decide_academic_change(
+    change_id: UUID, body: DecisionInput, reviewer: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    row = await placement.decide_change(db, reviewer, change_id, body.action, body.reason)
+    return ChangeRead(**placement.change_read(row))
+
+
+@campus_router.get("/students/{student_id}/placement-profile")
+async def student_placement_profile(
+    student_id: UUID, reviewer: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    profile = await placement.profile_for_reviewer(db, reviewer, student_id)
+    student = await db.get(User, student_id)
+    if not student:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Student not found.")
+    await db.commit()
+    return await _profile_out(db, student, profile)
+
+
+@campus_router.post("/students/{student_id}/verify")
+async def verify_student_fields(
+    student_id: UUID, body: VerifyInput = Body(...), reviewer: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    profile = await placement.verify_fields(db, reviewer, student_id, body.fields)
+    return {"verification": profile.verification}

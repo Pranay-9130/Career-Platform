@@ -23,6 +23,10 @@ from app.api.routes.institutions import (
     router as institutions_router,
     admin_router as admin_institutions_router,
 )
+from app.api.routes.placement_profile import (
+    router as placement_profile_router,
+    campus_router,
+)
 from app.api.routes.marketplace import (
     router as marketplace_router,
     admin_router as admin_marketplace_router,
@@ -84,6 +88,8 @@ api_router.include_router(marketplace_router)
 api_router.include_router(admin_marketplace_router)
 api_router.include_router(institutions_router)
 api_router.include_router(admin_institutions_router)
+api_router.include_router(placement_profile_router)
+api_router.include_router(campus_router)
 
 __all__ = ["api_router"]
 
