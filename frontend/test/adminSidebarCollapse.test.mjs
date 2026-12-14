@@ -43,10 +43,12 @@ test('admin sidebar has an accessible collapse control and keeps labels for scre
   assert.match(src, /aria-controls="admin-sidebar-nav"/);
   assert.match(src, /collapsed \? 'Expand sidebar' : 'Collapse sidebar'/);
   // Icons only when collapsed, but the name stays readable and shows as a tooltip.
-  assert.match(src, /title=\{compact \? item\.name : undefined\}/);
-  assert.match(src, /compact \? 'sr-only' : ''/);
+  const nav = readFileSync(new URL('../src/components/nav/SidebarNav.jsx', import.meta.url), 'utf8');
+  assert.match(nav, /title=\{compact \? item\.name : undefined\}/);
+  assert.match(nav, /compact \? 'sr-only' : 'min-w-0 flex-1 truncate'/);
+  assert.match(src, /compact=\{collapsed\}/);
   assert.match(src, /data-collapsed=\{collapsed \? 'true' : 'false'\}/);
   assert.match(src, /data-\[collapsed=true\]:w-16/);
   // The phone drawer always shows full labels.
-  assert.match(src, /renderNavLinks\(\{ compact: false \}\)/);
+  assert.match(src, /compact=\{false\}/);
 });
