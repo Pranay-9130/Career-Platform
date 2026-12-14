@@ -76,7 +76,7 @@ test('switching a tool or admin view keeps the page alive', () => {
 test('no made-up names or emails in the shell', () => {
   assert.equal(initials(''), '');
   assert.equal(initials('Asha Rao'), 'AR');
-  for (const file of ['components/nav/AccountMenu.jsx']) {
+  for (const file of ['components/nav/AccountMenu.jsx', 'layouts/StudentLayout/index.jsx', 'components/navbar/StudentNavbar.jsx']) {
     const src = fs.readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /Computer Science Student|student@aspirepath\.com|Super Administrator|'AD'/, file);
   }

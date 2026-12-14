@@ -89,7 +89,7 @@ test('admin pages are routed and linked, and students can opt out on Profile', (
   const app = read('App.jsx');
   assert.match(app, /path="emails" element=\{<AdminEmailPage \/>\}/);
   assert.match(app, /path="audit-log" element=\{<AdminAuditLogPage \/>\}/);
-  const layout = read('layouts', 'AdminLayout', 'index.jsx');
+  const layout = read('constants', 'navigation.js');
   assert.match(layout, /path: '\/admin\/emails'/);
   assert.match(layout, /path: '\/admin\/audit-log'/);
   assert.match(read('pages', 'student', 'ProfilePage.jsx'), /<EmailPreferencesCard \/>/);

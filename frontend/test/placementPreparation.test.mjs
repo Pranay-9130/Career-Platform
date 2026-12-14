@@ -20,7 +20,7 @@ test('placementPrepService exports required student and admin methods', async ()
 });
 
 test('StudentLayout places Placement Preparation below Skill Intelligence in Career Tools', () => {
-  const layoutFile = path.resolve('src/layouts/StudentLayout/index.jsx');
+  const layoutFile = path.resolve('src/constants/navigation.js');
   const content = fs.readFileSync(layoutFile, 'utf8');
 
   assert.match(content, /Placement Preparation/, 'Must include Placement Preparation in navigation');
@@ -35,7 +35,7 @@ test('StudentLayout places Placement Preparation below Skill Intelligence in Car
 });
 
 test('AdminLayout includes Placement Preparation in Platform Administration navigation', () => {
-  const adminLayoutFile = path.resolve('src/layouts/AdminLayout/index.jsx');
+  const adminLayoutFile = path.resolve('src/constants/navigation.js');
   const content = fs.readFileSync(adminLayoutFile, 'utf8');
 
   assert.match(content, /Placement Preparation/, 'Must include Placement Preparation in admin nav');

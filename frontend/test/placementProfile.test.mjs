@@ -97,7 +97,7 @@ test('stepFromQuery accepts only real steps', () => {
 test('wizard page, route, nav and dashboard card are wired', () => {
   assert.match(read('src/App.jsx'), /path="\/placement-profile"/);
   assert.match(read('src/routes/pageImports.js'), /PlacementProfilePage/);
-  assert.match(read('src/layouts/StudentLayout/index.jsx'), /'\/placement-profile'/);
+  assert.match(read('src/constants/navigation.js'), /'\/placement-profile'/);
   const page = read('src/pages/student/PlacementProfilePage.jsx');
   assert.match(page, /Save and finish later/);
   assert.match(page, /Not applicable|TWELFTH_ROUTES/);

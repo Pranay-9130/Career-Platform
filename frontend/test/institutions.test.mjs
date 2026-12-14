@@ -87,9 +87,9 @@ test('college pages are routed and in the menus', () => {
   const imports = read('src/routes/pageImports.js');
   assert.match(imports, /MyCollegePage: \(\) => import\('..\/pages\/student\/MyCollegePage'\)/);
   assert.match(imports, /AdminCollegesPage: \(\) => import\('..\/pages\/admin\/AdminCollegesPage'\)/);
-  assert.match(read('src/layouts/StudentLayout/index.jsx'), /path: '\/my-college'/);
-  assert.match(read('src/layouts/AdminLayout/index.jsx'), /path: '\/admin\/colleges'/);
-  assert.match(read('src/components/navbar/StudentNavbar.jsx'), /'\/my-college': \{ label: 'My college'/);
+  assert.match(read('src/constants/navigation.js'), /path: '\/my-college'/);
+  assert.match(read('src/constants/navigation.js'), /path: '\/admin\/colleges'/);
+  assert.match(read('src/constants/navigation.js'), /name: 'My college', path: '\/my-college'/);
 });
 
 test('college copy has no long dashes', () => {

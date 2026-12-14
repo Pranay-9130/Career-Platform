@@ -38,16 +38,16 @@ test('App.jsx registers Career Discovery page and routes', () => {
 
 test('StudentLayout lists Career Discovery as step 1 and Resume Templates under More tools', () => {
   const layoutSource = fs.readFileSync(
-    path.join(projectRoot, 'src', 'layouts', 'StudentLayout', 'index.jsx'),
+    path.join(projectRoot, 'src', 'constants', 'navigation.js'),
     'utf-8'
   );
 
   assert.match(layoutSource, /name:\s*'Career Discovery'/, 'Sidebar must include Career Discovery');
   assert.match(layoutSource, /path:\s*'\/career-discovery'/, 'Sidebar must link to /career-discovery');
 
-  // UX revamp (docs/ux-revamp/decisions.md): sidebar groups are "Your 5 steps", "More tools", "My stuff".
+  // Nav redesign: templates live in the Resume hub next to the ATS check and the builder.
   assert.match(layoutSource, /title:\s*'Your 5 steps'[\s\S]*name:\s*'Career Discovery',\s*step:\s*1/, 'Career Discovery must be step 1');
-  assert.match(layoutSource, /title:\s*'More tools'[\s\S]*name:\s*'Resume Templates'/, 'Resume Templates must be under More tools');
+  assert.match(layoutSource, /resume: \{[\s\S]*name: 'Templates', path: '\/templates'/, 'Templates must be in the Resume hub');
 });
 
 test('DashboardPage includes Career Discovery start card and the journey strip', () => {

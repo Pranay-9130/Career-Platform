@@ -79,10 +79,10 @@ test('pages, routes and nav are wired', () => {
     '/placement-cell/drives/:id', '/placement-cell/drives/:id/edit']) {
     assert.match(app, new RegExp(`path="${route.replace(/[/:]/g, (c) => `\\${c}`)}"`), route);
   }
-  const layout = read('src/layouts/StudentLayout/index.jsx');
+  const layout = read('src/constants/navigation.js');
   assert.match(layout, /'\/campus-placements'/);
-  assert.match(layout, /isPlacementStaff/);
-  assert.match(read('src/pages/public/JobsPage.jsx'), /\/campus-placements/);
+  assert.match(read('src/layouts/StudentLayout/index.jsx'), /isPlacementStaff/);
+  assert.match(layout, /name: 'Campus drives', path: '\/campus-placements', crossLink: true/);
 });
 
 test('export sends only the picked students (P4)', () => {

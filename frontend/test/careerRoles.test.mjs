@@ -117,7 +117,7 @@ test('pickerRoleTitles uses server roles, falls back, and keeps the saved role',
 test('admin career roles page is routed, in the nav and uses confirmations', () => {
   assert.match(read('src/App.jsx'), /path="career-roles" element={<AdminCareerRolesPage \/>}/);
   assert.match(read('src/routes/pageImports.js'), /AdminCareerRolesPage: \(\) => import\('..\/pages\/admin\/AdminCareerRolesPage'\)/);
-  assert.match(read('src/layouts/AdminLayout/index.jsx'), /path: '\/admin\/career-roles'/);
+  assert.match(read('src/constants/navigation.js'), /path: '\/admin\/career-roles'/);
   const page = read('src/pages/admin/AdminCareerRolesPage.jsx');
   assert.match(page, /useConfirmDialog/);
   for (const q of ['hideQuestion', 'resetQuestion', 'deleteQuestion', 'DISCARD_QUESTION']) assert.ok(page.includes(q), q);

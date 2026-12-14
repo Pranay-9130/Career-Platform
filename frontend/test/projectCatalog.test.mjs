@@ -25,6 +25,6 @@ test('cards show a featured badge and the catalog page is routed', () => {
   assert.match(card, /is_featured \?/);
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.match(app, /path="project-catalog"/);
-  const layout = readFileSync(new URL('../src/layouts/AdminLayout/index.jsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../src/constants/navigation.js', import.meta.url), 'utf8');
   assert.match(layout, /\/admin\/project-catalog/);
 });

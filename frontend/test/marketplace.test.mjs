@@ -108,13 +108,13 @@ test('marketplace pages are routed and linked', () => {
   }
   // The fixed path must come before the :projectId one.
   assert.ok(app.indexOf('path="/marketplace/my-listings"') < app.indexOf('path="/marketplace/:projectId"'));
-  assert.match(read('layouts', 'StudentLayout', 'index.jsx'), /path: '\/marketplace'/);
-  assert.match(read('layouts', 'StudentLayout', 'index.jsx'), /path: '\/library'/);
-  assert.match(read('layouts', 'AdminLayout', 'index.jsx'), /'\/admin\/marketplace'/);
+  assert.match(read('constants', 'navigation.js'), /path: '\/marketplace'/);
+  assert.match(read('constants', 'navigation.js'), /path: '\/library'/);
+  assert.match(read('constants', 'navigation.js'), /'\/admin\/marketplace'/);
 });
 
 test('navbar names marketplace pages instead of showing the project id', () => {
-  const navbar = read('components', 'navbar', 'StudentNavbar.jsx');
-  assert.match(navbar, /'\/marketplace\/my-listings': \{ label: 'My listings'/);
-  assert.match(navbar, /startsWith\('\/marketplace\/'\)/);
+  const navbar = read('constants', 'navigation.js');
+  assert.match(navbar, /path: '\/marketplace\/my-listings', title: 'My listings'/);
+  assert.match(navbar, /path: '\/marketplace\/:projectId', title: 'Marketplace'/);
 });

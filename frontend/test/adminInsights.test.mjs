@@ -22,6 +22,6 @@ test('insights page is routed, linked and reads the API', () => {
   assert.match(page, /\/admin\/insights/);
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.match(app, /path="insights"/);
-  const layout = readFileSync(new URL('../src/layouts/AdminLayout/index.jsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../src/constants/navigation.js', import.meta.url), 'utf8');
   assert.match(layout, /\/admin\/insights/);
 });

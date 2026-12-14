@@ -28,7 +28,8 @@ for (const [layout, group] of [
   test(`${layout} preloads its pages and shows a skeleton per page`, () => {
     const src = read('layouts', layout, 'index.jsx');
     assert.match(src, new RegExp(`prefetchOnIdle\\(${group}\\)`));
-    assert.match(src, /<Suspense key=\{location\.pathname\} fallback=\{<PageSkeleton( padded)? \/>\}>/);
+    // A page restarts (and shows its skeleton) only when a different page opens.
+    assert.match(src, /<Suspense key=\{(location\.pathname|getPageKey\(location\.pathname\))\} fallback=\{<PageSkeleton( padded)? \/>\}>/);
   });
 }
 

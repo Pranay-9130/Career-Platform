@@ -56,7 +56,7 @@ test('AdminAnnouncementsPage provides full announcement management', () => {
 
 test('App.jsx and AdminLayout register announcement route and navigation', () => {
   const appPath = path.join(projectRoot, 'src', 'App.jsx');
-  const layoutPath = path.join(projectRoot, 'src', 'layouts', 'AdminLayout', 'index.jsx');
+  const layoutPath = path.join(projectRoot, 'src', 'constants', 'navigation.js');
 
   const appSrc = fs.readFileSync(appPath, 'utf8');
   const layoutSrc = fs.readFileSync(layoutPath, 'utf8');

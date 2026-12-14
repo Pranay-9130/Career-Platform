@@ -37,7 +37,7 @@ test('App.jsx registers College Survival Kit preview and interactive calculator 
 
 test('StudentLayout registers College Survival Kit under Career Tools in sidebar', () => {
   const layoutSource = fs.readFileSync(
-    path.join(projectRoot, 'src', 'layouts', 'StudentLayout', 'index.jsx'),
+    path.join(projectRoot, 'src', 'constants', 'navigation.js'),
     'utf-8'
   );
 

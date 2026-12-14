@@ -255,6 +255,11 @@ export default function PublicNavbar() {
 
         {/* Account area */}
         <div className="flex items-center gap-2">
+          {isAuthenticated && (
+            <LinkButton to={getDashboardPath(user)} size="sm" className="hidden sm:inline-flex whitespace-nowrap font-semibold">
+              {user?.role === 'ADMIN' ? 'Admin console' : 'Dashboard'}
+            </LinkButton>
+          )}
           {isAuthenticated ? (
             <div className="relative" ref={userMenuRef}>
               <button

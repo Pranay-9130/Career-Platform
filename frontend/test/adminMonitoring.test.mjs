@@ -21,6 +21,6 @@ test('error rate and database label', () => {
 test('monitoring page is routed and in the nav', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.match(app, /path="monitoring"/);
-  const layout = readFileSync(new URL('../src/layouts/AdminLayout/index.jsx', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../src/constants/navigation.js', import.meta.url), 'utf8');
   assert.match(layout, /\/admin\/monitoring/);
 });

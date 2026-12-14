@@ -15,8 +15,8 @@ test('resume builder routes render the builder instead of redirecting', () => {
 });
 
 test('student navigation links to the resume builder', () => {
-  const layout = read('src/layouts/StudentLayout/index.jsx');
-  assert.match(layout, /name: 'Resume Builder',\s*path: '\/resume-builder'/);
+  const layout = read('src/constants/navigation.js');
+  assert.match(layout, /name: 'Resume builder', path: '\/resume-builder'/);
 });
 
 test('service talks to the owner scoped resume builder API', () => {
