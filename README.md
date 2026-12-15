@@ -1,8 +1,10 @@
-# Student Career Platform
+# AspirePath
+
+Live at [aspirespath.com](https://aspirespath.com). Repository: Career-Platform.
 
 > **“From your first project to your first job.”**
 
-A production-grade, unified career development web platform engineered to help students move seamlessly through:
+A career platform for students and the colleges that place them. Students move through:
 
 $$\textbf{DISCOVER} \longrightarrow \textbf{BUILD} \longrightarrow \textbf{SHOWCASE} \longrightarrow \textbf{PREPARE} \longrightarrow \textbf{APPLY} \longrightarrow \textbf{GET HIRED}$$
 
@@ -20,25 +22,35 @@ To become a trusted career development platform for students worldwide, making c
 
 ## 2. Core Modules & Features
 
-- **Project Discovery & Detail:** Curated project ideas categorized by domain, difficulty, and technology with comprehensive guides, prerequisites, and resource links.
-- **Student Project Showcase:** Multi-step submission system allowing students to upload project details, screenshots, and ZIP archives without requiring GitHub knowledge.
-- **Secure ZIP Ingestion:** Untrusted upload validation (magic bytes, 50MB ceiling, zip bomb defense, zero server execution).
-- **Resume Builder & ATS Templates:** Two-pane split-screen builder with ATS-friendly templates and live updating preview.
-- **ATS Analyzer (AI-Powered):** Compares student resumes against job descriptions using Google Gemini API on the backend with skill match breakdowns and actionable suggestions.
-- **Jobs & Internships Catalog:** Curated entry-level jobs and internships with rich filtering by domain, stipend, and remote/hybrid work modes.
-- **Application Tracker:** Kanban-style pipeline tracking application stages (`Saved` $\rightarrow$ `Applied` $\rightarrow$ `Interview` $\rightarrow$ `Selected`).
-- **Student Profile & Public Portfolio:** Public portfolio showcase at `/u/:username` displaying verified, approved projects.
-- **Immediate Account Access:** Email/password registration starts a secure session immediately; optional email verification remains available without blocking sign-in.
-- **Admin Moderation Console:** Review queue for inspecting submissions, approving, requesting changes, or rejecting with feedback notes.
+### For students
+- **Projects:** curated project ideas by domain and difficulty, a three step submission with screenshots, media and ZIP upload (no GitHub needed), bookmarks and a public portfolio at `/u/:username`.
+- **Project marketplace:** every listed project is free; authors list, admins review, students get a copy into their library.
+- **Resume builder:** split screen builder with live preview, ATS friendly and Technical formats, internships and achievements, PDF export and a template library.
+- **ATS analyzer:** compares a resume with a job description using Google Gemini on the backend and suggests fixes.
+- **Career discovery and skill tools:** role suggestions, a stage by stage roadmap, skill gaps, learning progress and a career mentor chat.
+- **Placement prep:** role guides with topics and downloadable PDFs.
+- **Jobs and applications:** jobs and internships with filters, saved jobs, and a tracker from Saved to Selected.
+- **Campus placements:** link to your college, keep a placement profile, see and apply to your college's drives.
+- **College survival kit:** CGPA and attendance calculators, including CGPA from semesters with decimal credits.
+- **Accounts:** email and password or Sign in with Google, password reset by email code, "Keep me signed in", and account deletion from Profile.
+
+### For placement staff
+- **Placement dashboard** at `/placement`: what needs attention, drives (create, copy, close), student review, and college details. Staff land here after signing in.
+- **Add your college:** an officer verifies an institutional email with a code and requests a new college; an admin approves it, which creates the college and gives the officer staff access.
+
+### For admins
+- Grouped admin menu with project review and reports, project catalog, marketplace review, colleges and college requests, jobs and applicants, placement prep, career roles, announcements, email to students, users, metrics, insights, monitoring, audit log and settings.
+
+See [complete-features-guide.md](docs/complete-features-guide.md) and [campus-placements-guide.md](docs/campus-placements-guide.md) for walkthroughs.
 
 ---
 
 ## 3. Technology Stack
 
 ### Frontend
-- **Framework:** React.js 18+ (Functional Components, Hooks, Context API)
-- **Styling:** Tailwind CSS with custom **Light Blue** palette (`#3B82F6`, `#60A5FA`, `#EFF6FF`, `#F8FBFF`, `#06B6D4`)
-- **Routing:** React Router v6+ with nested layouts and route guards
+- **Framework:** React 18 with Vite 6 (function components, hooks, Context API)
+- **Styling:** Tailwind CSS 3 with one brand blue; see [design-system.md](docs/design-system.md)
+- **Routing:** React Router 7 with nested layouts, route guards and one navigation config for every menu
 - **Icons:** Lucide React icons
 - **HTTP Client:** Axios with centralized interceptors
 
@@ -54,11 +66,11 @@ To become a trusted career development platform for students worldwide, making c
 - **Migrations:** Alembic
 
 ### Artificial Intelligence
-- **Engine:** Google Gemini API (Strictly isolated on backend, zero client credential exposure)
+- **Engine:** Google Gemini API, backend only, with key rotation and model fallback
 
 ### Storage & Infrastructure
-- **Object Storage:** S3-compatible cloud storage (Cloudflare R2, AWS S3)
-- **Hosting Target:** Vercel (Frontend), Render / Docker (Backend), Managed PostgreSQL
+- **Storage:** uploads are stored in the database today; S3 compatible storage settings are reserved
+- **Hosting:** Vercel (frontend, aspirespath.com), Render with Docker (API), managed PostgreSQL. Migrations run on API start.
 
 ---
 
@@ -77,9 +89,8 @@ To become a trusted career development platform for students worldwide, making c
 │       ├── hooks/            # Custom React hooks
 │       ├── context/          # React contexts (Auth, Toast, etc.)
 │       ├── utils/            # Formatting and helper utilities
-│       ├── constants/        # App constants and status maps
-│       ├── types/            # Type definitions
-│       └── styles/           # Tailwind configuration & global CSS
+│       ├── constants/        # App constants and navigation config
+│       └── seo/              # Page meta and sitemaps
 │
 ├── backend/                  # FastAPI backend application
 │   ├── app/
@@ -91,9 +102,11 @@ To become a trusted career development platform for students worldwide, making c
 │   │   ├── repositories/     # Data access layer
 │   │   ├── middleware/       # CORS, rate limiting, request logging
 │   │   ├── utils/            # ZIP validators, file sanitizers, OTP crypto
+│   │   ├── static/           # Bundled static files
 │   │   └── main.py           # Application entrypoint
 │   ├── tests/                # Unit, integration, and security test suites
 │   ├── migrations/           # Alembic database migrations
+│   ├── scripts/              # Server start, admin setup, migration checks
 │   └── requirements.txt      # Python dependencies
 │
 ├── docs/                     # Comprehensive architectural documentation
@@ -103,7 +116,9 @@ To become a trusted career development platform for students worldwide, making c
 │   ├── database-design.md
 │   ├── api-documentation.md
 │   ├── security.md
-│   └── deployment.md
+│   ├── deployment.md
+│   ├── campus-placements-guide.md
+│   └── rollback.md
 │
 ├── progress/                 # 40-Day progress tracking
 │   ├── development-roadmap.md
@@ -119,8 +134,9 @@ To become a trusted career development platform for students worldwide, making c
 ## 5. Local Setup & Getting Started
 
 For production deployment, follow [deploy-now.md](docs/deploy-now.md).
-The default Render blueprint packages the website and API on one domain, with
-database migrations, persistent ZIP storage, and revocable authentication sessions.
+The live setup serves the website from Vercel at aspirespath.com and proxies `/api`
+to the Render API, which runs database migrations on start. See
+[rollback.md](docs/rollback.md) to undo a release.
 
 ### Prerequisites
 - Node.js 24.12+ and npm 10.9.4+ (Docker uses npm 10.9.4)
@@ -188,12 +204,12 @@ The script prompts for a password and stores its hash in the configured database
 `ADMIN_USERNAME` and `ADMIN_EMAIL` configure the administrator login alias and
 internal email identity. Keep administrator passwords out of source control.
 
-1. Register with email and password and continue directly to the dashboard.
+1. Register with email and password (or Sign in with Google) and continue to the dashboard; placement staff go to `/placement`.
 2. Sign-ins issue a short-lived bearer token and a rotating HttpOnly refresh cookie regardless of optional email-verification status.
 3. The client validates restored sessions on startup and automatically refreshes an expired access token once.
 4. Signing out clears both browser storage and the refresh cookie.
 
-The public login and registration screens use email and password authentication.
+The login and registration screens offer email and password, plus Google when `GOOGLE_CLIENT_ID` is set.
 Password recovery continues to use the configured transactional email provider.
 
 ---
