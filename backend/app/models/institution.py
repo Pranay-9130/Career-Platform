@@ -137,3 +137,30 @@ class RecoveryEmail(BaseUUIDModel):
     otp_expires_at = Column(DateTime(timezone=True), nullable=True)
     otp_sent_at = Column(DateTime(timezone=True), nullable=True)
     otp_attempts = Column(Integer, nullable=False, default=0)
+
+COLLEGE_REQUEST_STATUSES = ("pending_email", "pending_approval", "approved", "rejected", "cancelled")
+OPEN_COLLEGE_REQUEST_STATUSES = ("pending_email", "pending_approval")
+
+
+class CollegeRequest(_EmailCheck, BaseUUIDModel):
+    """A college asks to join AspirePath. The requester proves an official email, then an admin decides.
+
+    Approval creates the college with its domains and makes the requester its first placement staff member.
+    `institutional_email` holds the requester's official college email.
+    """
+
+    __tablename__ = "college_requests"
+
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    college_name = Column(String(200), nullable=False)
+    city = Column(String(120), nullable=False)
+    state = Column(String(120), nullable=True)
+    website = Column(String(255), nullable=True)
+    domains = Column(Text, nullable=False)  # JSON list of cleaned domains
+    designation = Column(String(120), nullable=False)
+    phone = Column(String(30), nullable=True)
+    student_count = Column(Integer, nullable=True)
+    grading_scale = Column(String(20), nullable=True)
+    note = Column(Text, nullable=True)
+    institution_id = Column(Uuid(as_uuid=True), ForeignKey("institutions.id", ondelete="SET NULL"), nullable=True)
+    decided_by = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

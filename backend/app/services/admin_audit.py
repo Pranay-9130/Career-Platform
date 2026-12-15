@@ -70,6 +70,7 @@ ACTION_LABELS = {
     "POST /api/admin/institutions/students/{membership_id}/decision": "Decided a student college link",
     "POST /api/admin/institutions/faculty/{membership_id}/decision": "Decided a faculty access request",
     "POST /api/admin/institutions/changes/{request_id}/decision": "Decided a college details change",
+    "POST /api/admin/institutions/requests/{request_id}/decision": "Decided a request to add a college",
 }
 
 # Writes that change nothing, so they are not logged.

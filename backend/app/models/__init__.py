@@ -37,6 +37,7 @@ from app.models.ats_analysis import AtsAnalysis
 from app.models.admin_tools import AdminAuditLog, AdminEmailCampaign, EmailOptOut
 from app.models.marketplace import MarketplaceListing, MarketplaceOrder, MarketplaceSettings
 from app.models.institution import (
+    CollegeRequest,
     FacultyMembership,
     Institution,
     InstitutionDomain,
@@ -96,6 +97,7 @@ __all__ = [
     "Institution",
     "InstitutionDomain",
     "StudentMembership",
+    "CollegeRequest",
     "FacultyMembership",
     "MembershipRequest",
     "MembershipEvent",

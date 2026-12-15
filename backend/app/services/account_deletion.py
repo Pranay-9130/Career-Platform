@@ -25,6 +25,7 @@ from app.models.career_discovery import StudentCareerDiscovery
 from app.models.job_application import JobApplication
 from app.models.job_bookmark import JobBookmark
 from app.models.institution import (
+    CollegeRequest,
     FacultyMembership,
     MembershipEvent,
     MembershipRequest,
@@ -169,7 +170,7 @@ async def anonymize_user(db: AsyncSession, user: User) -> None:
         StudentCareerDiscovery, UserAnnouncementTracking, PasswordResetToken, PasswordResetOTP,
         AuthSession, Profile, AccountDeletionRequest, AtsAnalysis, EmailOptOut,
         CampusNotice, EligibilityResult, PlacementApplication, AcademicChangeRequest, PlacementProfile,
-        MembershipRequest, MembershipEvent, RecoveryEmail, StudentMembership, FacultyMembership,
+        MembershipRequest, MembershipEvent, RecoveryEmail, StudentMembership, FacultyMembership, CollegeRequest,
     ):
         await db.execute(delete(model).where(model.user_id == uid))
 
