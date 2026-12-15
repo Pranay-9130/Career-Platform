@@ -65,6 +65,7 @@ test('shared pages stay in the workspace for signed-in people and routes match',
   }
   assert.ok(!isSharedPath('/about'));
   assert.ok(!isSharedPath('/u/asha'));
+  assert.match(app, /<Route element={<SharedLayout \/>}>/);
 });
 
 test('switching a tool or admin view keeps the page alive', () => {

@@ -80,3 +80,11 @@
     color: transparent;
   }
 }
+
+/* Pages built for the public website wrap themselves in a full-height padded
+   block. Inside the workspace the shell already pads the page, so drop it there. */
+main[data-shell='workspace'] > div.min-h-screen {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}

@@ -36,7 +36,7 @@ function lazyWithRetry(componentImport) {
   });
 }
 
-const StudentLayout = lazyWithRetry(() => import('./layouts/StudentLayout'));
+const SharedLayout = lazyWithRetry(() => import('./layouts/SharedLayout'));
 const AdminLayout = lazyWithRetry(() => import('./layouts/AdminLayout'));
 
 // Eagerly loaded entry page for instant initial rendering
@@ -125,6 +125,38 @@ export default function App() {
               <Route element={<PublicLayout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/terms-and-conditions" element={<Navigate to="/terms" replace />} />
+                <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+                <Route path="/download-app" element={<DownloadAppPage />} />
+                <Route path="/download" element={<Navigate to="/download-app" replace />} />
+                <Route path="/design-system" element={<><NoIndex path="/design-system" /><DesignSystemShowcasePage /></>} />
+
+                {/* Public Feature Preview Pages */}
+                <Route path="/features/career-discovery" element={<Navigate to="/career-discovery" replace />} />
+                <Route path="/features/ats-analyzer" element={<PublicAtsAnalyzerPage />} />
+                <Route path="/features/skill-intelligence" element={<PublicSkillIntelligencePage />} />
+                <Route path="/features/resume-builder" element={<Navigate to="/templates" replace />} />
+                <Route path="/features/placement-preparation" element={<PublicPlacementPrepPage />} />
+                <Route path="/features/college-survival-kit" element={<PublicCollegeSurvivalKitPage />} />
+
+                {/* Public Student Portfolio Routes */}
+                <Route path="/u/:username" element={<PublicProfilePage />} />
+                <Route path="/profile/:username" element={<PublicProfilePage />} />
+                <Route path="/portfolio/:username" element={<PublicProfilePage />} />
+
+                {/* Auth Flow */}
+                <Route path="/login" element={<><NoIndex path="/login" /><LoginPage /></>} />
+                <Route path="/register" element={<><NoIndex path="/register" /><RegisterPage /></>} />
+                <Route path="/forgot-password" element={<><NoIndex path="/forgot-password" /><ForgotPasswordPage /></>} />
+                <Route path="/reset-password" element={<><NoIndex title="Reset Password" /><ResetPasswordPage /></>} />
+              </Route>
+
+              {/* Workspace: signed-in people keep the sidebar on every app page; shared pages fall back to the public layout for visitors */}
+              <Route element={<SharedLayout />}>
                 <Route path="/projects" element={<ProjectsPage />} />
                 <Route
                   path="/projects/submit"
@@ -167,43 +199,10 @@ export default function App() {
                   }
                 />
                 <Route path="/templates" element={<TemplatesPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route path="/terms" element={<TermsPage />} />
-                <Route path="/terms-and-conditions" element={<Navigate to="/terms" replace />} />
-                <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
-                <Route path="/download-app" element={<DownloadAppPage />} />
-                <Route path="/download" element={<Navigate to="/download-app" replace />} />
-                <Route path="/design-system" element={<><NoIndex path="/design-system" /><DesignSystemShowcasePage /></>} />
-
-                {/* Public Feature Preview Pages */}
-                <Route path="/features/career-discovery" element={<Navigate to="/career-discovery" replace />} />
-                <Route path="/features/ats-analyzer" element={<PublicAtsAnalyzerPage />} />
-                <Route path="/features/skill-intelligence" element={<PublicSkillIntelligencePage />} />
-                <Route path="/features/resume-builder" element={<Navigate to="/templates" replace />} />
-                <Route path="/features/placement-preparation" element={<PublicPlacementPrepPage />} />
-                <Route path="/features/college-survival-kit" element={<PublicCollegeSurvivalKitPage />} />
-
-                {/* College Survival Kit Public Hub & Direct Tools */}
                 <Route path="/college-survival-kit" element={<CollegeSurvivalKitPage />} />
                 <Route path="/college-survival-kit/:toolId" element={<CollegeSurvivalKitPage />} />
-
-                {/* Public Student Portfolio Routes */}
-                <Route path="/u/:username" element={<PublicProfilePage />} />
-                <Route path="/profile/:username" element={<PublicProfilePage />} />
-                <Route path="/portfolio/:username" element={<PublicProfilePage />} />
-
-                {/* Auth Flow */}
-                <Route path="/login" element={<><NoIndex path="/login" /><LoginPage /></>} />
-                <Route path="/register" element={<><NoIndex path="/register" /><RegisterPage /></>} />
-                <Route path="/forgot-password" element={<><NoIndex path="/forgot-password" /><ForgotPasswordPage /></>} />
-                <Route path="/reset-password" element={<><NoIndex title="Reset Password" /><ResetPasswordPage /></>} />
-              </Route>
-
-              {/* Student Workspace Routes: Protected by Session */}
-              <Route element={<ProtectedRoute allowedRoles={['STUDENT', 'CONTRIBUTOR', 'ADMIN']} />}>
-                <Route element={<StudentLayout />}>
+                {/* Student Workspace Routes: Protected by Session */}
+                <Route element={<ProtectedRoute allowedRoles={['STUDENT', 'CONTRIBUTOR', 'ADMIN']} />}>
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/career-discovery" element={<CareerDiscoveryPage />} />
                   <Route path="/my-projects" element={<MyProjectsPage />} />
