@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Button from '@/components/common/Button';
 import { campusService } from '@/services/campusService';
@@ -54,9 +54,6 @@ export default function StudentReviewPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
       <div>
-        <Link to="/placement-cell?tab=students" className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Students
-        </Link>
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">{data.values.full_name}</h1>
         <p className="mt-1 text-sm text-slate-600">{data.email} · Placement profile {data.progress.percent}% complete</p>
       </div>

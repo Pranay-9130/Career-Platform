@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
 import Alert from '@/components/common/Alert';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
@@ -107,9 +106,6 @@ export default function DriveEditorPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
       <div>
-        <Link to={id ? `/placement-cell/drives/${id}` : '/placement-cell?tab=drives'} className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
-        </Link>
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">{id ? 'Edit drive' : 'New campus drive'}</h1>
         {drive?.status === 'published' && (
           <p className="mt-1 text-sm text-amber-800">This drive is open. Changing the rules screens every student again and flags anyone who showed interest but no longer matches.</p>

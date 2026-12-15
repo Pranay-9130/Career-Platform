@@ -341,7 +341,7 @@ export default function TemplatesPage() {
             <div>
               <h3 className="text-lg font-bold text-slate-800">No templates yet</h3>
               <p className="text-xs sm:text-sm text-brand-muted mt-1 max-w-md mx-auto">
-                Templates added and published from the Admin Portal will appear here.
+                New templates show up here as soon as they are published.
               </p>
             </div>
             {user?.role === 'ADMIN' && (

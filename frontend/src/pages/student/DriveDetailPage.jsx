@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Download, Pencil, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Download, Pencil, RefreshCw } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
@@ -141,9 +141,6 @@ export default function DriveDetailPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div>
-        <Link to="/placement-cell?tab=drives" className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All drives
-        </Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">

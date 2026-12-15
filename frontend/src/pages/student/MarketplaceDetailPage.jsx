@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download } from 'lucide-react';
+import { Download } from 'lucide-react';
 import Button from '@/components/common/Button';
 import useMarketplaceDownload from '@/components/marketplace/useMarketplaceDownload';
 import { useAuth } from '@/context/AuthContext';
@@ -58,9 +58,6 @@ export default function MarketplaceDetailPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
-      <Link to="/marketplace" className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-blue-700">
-        <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Marketplace
-      </Link>
 
       {listing.cover_image_url ? (
         <img src={listing.cover_image_url} alt="" className="w-full max-h-72 object-cover rounded-2xl bg-slate-100" />

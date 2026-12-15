@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
 import Badge from '@/components/common/Badge';
 import { useConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -108,12 +108,7 @@ export default function AdminJobApplicantsPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
-      <div>
-        <Link to="/admin/jobs" className="inline-flex items-center gap-1 text-sm font-medium text-brand-primary hover:underline">
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All jobs
-        </Link>
-      </div>
-
+      
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">

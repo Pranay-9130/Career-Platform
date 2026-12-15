@@ -9,17 +9,6 @@ import { campusService } from '@/services/campusService';
 import { apiError } from '@/utils/institutions';
 import { RESULT_VIEW, formatDate, interestState } from '@/utils/campus';
 
-function JobTabs() {
-  return (
-    <nav aria-label="Job lists" className="flex gap-1 border-b border-slate-200">
-      <Link to="/jobs" className="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900">Public jobs</Link>
-      <span aria-current="page" className="border-b-2 border-brand-primary px-4 py-2 text-sm font-semibold text-brand-primary">
-        Campus placements
-      </span>
-    </nav>
-  );
-}
-
 function DriveCard({ drive, busy, onInterest, onWithdraw }) {
   const view = RESULT_VIEW[drive.result];
   const state = interestState(drive);
@@ -114,7 +103,6 @@ export default function CampusPlacementsPage() {
           Drives your college runs for its students. Eligibility is checked from your verified placement profile.
         </p>
       </div>
-      <JobTabs />
 
       {message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })}>{message.text}</Alert>}
 
