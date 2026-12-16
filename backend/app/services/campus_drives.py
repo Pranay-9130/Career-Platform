@@ -8,7 +8,7 @@ Scope rules:
 """
 import csv
 import io
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -24,7 +24,14 @@ from app.models.campus_drive import (
     EligibilityResult,
     PlacementApplication,
 )
-from app.models.institution import OPEN_CHANGE_STATUSES, Institution, MembershipRequest, StudentMembership
+from app.models.institution import (
+    OPEN_CHANGE_STATUSES,
+    FacultyMembership,
+    Institution,
+    InstitutionDomain,
+    MembershipRequest,
+    StudentMembership,
+)
 from app.models.notification import Notification
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
 from app.models.user import User, UserRole
@@ -433,6 +440,22 @@ async def change_status(db: AsyncSession, user: User, drive_id, action: str) -> 
     return drive
 
 
+async def copy_drive(db: AsyncSession, user: User, drive_id) -> CampusDrive:
+    """A new draft with the same details and rules, for a company that visits every year. No deadline."""
+    source = await _drive_in_scope(db, user, drive_id)
+    drive = CampusDrive(
+        institution_id=source.institution_id, created_by=user.id, status="draft",
+        title=f"{source.title} (copy)"[:200], company_name=source.company_name, job_type=source.job_type,
+        location=source.location, compensation=source.compensation, description=source.description,
+        deadline=None,
+    )
+    db.add(drive)
+    await db.flush()
+    await _save_criteria(db, drive, user, await _current_criteria(db, source), 1)
+    await db.commit()
+    return drive
+
+
 async def rescreen(db: AsyncSession, user: User, drive_id) -> dict:
     drive = await _drive_in_scope(db, user, drive_id)
     if drive.status != "published":
@@ -701,11 +724,91 @@ async def overview(db: AsyncSession, user: User) -> dict:
             )
         ).all():
             drives[state] = count
+    upcoming, flagged, waiting_links = [], 0, 0
+    if ids:
+        now = utcnow()
+        soon = (
+            await db.execute(
+                select(CampusDrive).where(
+                    CampusDrive.institution_id.in_(ids), CampusDrive.status == "published",
+                    CampusDrive.deadline.is_not(None),
+                ).order_by(CampusDrive.deadline)
+            )
+        ).scalars()
+        for drive in soon:
+            deadline = _aware(drive.deadline)
+            if deadline and now <= deadline <= now + timedelta(days=14):
+                upcoming.append({"id": drive.id, "title": drive.title, "company_name": drive.company_name,
+                                 "deadline": deadline})
+        flagged = (
+            await db.execute(
+                select(func.count()).select_from(PlacementApplication)
+                .join(CampusDrive, CampusDrive.id == PlacementApplication.drive_id)
+                .where(
+                    CampusDrive.institution_id.in_(ids), PlacementApplication.needs_review.is_(True),
+                    PlacementApplication.status.in_(("interested", "shortlisted")),
+                )
+            )
+        ).scalar_one()
+        waiting_links = (
+            await db.execute(
+                select(func.count()).select_from(StudentMembership).where(
+                    StudentMembership.institution_id.in_(ids), StudentMembership.status == "pending_approval"
+                )
+            )
+        ).scalar_one()
     return {
         "colleges": [{"id": c.id, "name": c.name} for c in colleges],
         "students": linked, "profiles_finished": finished, "pending_changes": pending,
         "drives": {s: drives.get(s, 0) for s in ("draft", "published", "closed", "cancelled")},
+        "upcoming": upcoming[:5], "flagged_interest": flagged, "waiting_links": waiting_links,
     }
+
+
+async def college_details(db: AsyncSession, user: User) -> list[dict]:
+    """The colleges a staff member works for: settings, domains and the placement team."""
+    scope = await reviewer_scope(db, user)
+    stmt = select(Institution).where(Institution.status == "approved").order_by(Institution.name)
+    if scope is not None:
+        stmt = stmt.where(Institution.id.in_(scope))
+    out = []
+    for college in (await db.execute(stmt)).scalars():
+        domains = (
+            await db.execute(
+                select(InstitutionDomain).where(InstitutionDomain.institution_id == college.id)
+                .order_by(InstitutionDomain.domain)
+            )
+        ).scalars()
+        team = (
+            await db.execute(
+                select(FacultyMembership, User.full_name)
+                .join(User, User.id == FacultyMembership.user_id)
+                .where(FacultyMembership.institution_id == college.id, FacultyMembership.status == "approved")
+                .order_by(User.full_name)
+            )
+        ).all()
+        counts = dict(
+            (
+                await db.execute(
+                    select(StudentMembership.status, func.count()).where(
+                        StudentMembership.institution_id == college.id,
+                        StudentMembership.status.in_(("approved", "pending_approval")),
+                    ).group_by(StudentMembership.status)
+                )
+            ).all()
+        )
+        out.append({
+            "id": college.id, "name": college.name, "grading_scale": college.grading_scale,
+            "cgpa_rule": college.cgpa_rule, "auto_link_enabled": college.auto_link_enabled,
+            "domains": [{"domain": d.domain, "kind": d.kind} for d in domains],
+            "team": [
+                {"name": name, "designation": row.designation, "email": row.institutional_email,
+                 "since": row.decided_at, "is_you": row.user_id == user.id}
+                for row, name in team
+            ],
+            "students": counts.get("approved", 0), "waiting_links": counts.get("pending_approval", 0),
+        })
+    return out
 
 
 def _verification_state(profile: Optional[PlacementProfile]) -> str:

@@ -170,6 +170,17 @@ async def compare(
     return await drives.compare_with_list(db, user, drive_id, payload.roll_numbers)
 
 
+@router.post("/drives/{drive_id}/copy", status_code=201)
+async def copy_drive(drive_id: UUID, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
+    drive = await drives.copy_drive(db, user, drive_id)
+    return await drives.drive_read(db, drive)
+
+
+@router.get("/college")
+async def college_details(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
+    return await drives.college_details(db, user)
+
+
 # Last among the drive routes so /shortlist is not read as an action.
 @router.post("/drives/{drive_id}/{action}")
 async def change_status(
