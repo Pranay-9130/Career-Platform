@@ -38,6 +38,7 @@ function lazyWithRetry(componentImport) {
 
 const SharedLayout = lazyWithRetry(() => import('./layouts/SharedLayout'));
 const AdminLayout = lazyWithRetry(() => import('./layouts/AdminLayout'));
+const PlacementLayout = lazyWithRetry(() => import('./layouts/PlacementLayout'));
 
 // Eagerly loaded entry page for instant initial rendering
 import HomePage from './pages/public/HomePage';
@@ -107,7 +108,12 @@ const AdminMarketplacePage = lazyWithRetry(adminPageImports.AdminMarketplacePage
 const MyCollegePage = lazyWithRetry(studentPageImports.MyCollegePage);
 const PlacementProfilePage = lazyWithRetry(studentPageImports.PlacementProfilePage);
 const CampusPlacementsPage = lazyWithRetry(studentPageImports.CampusPlacementsPage);
-const PlacementCellPage = lazyWithRetry(studentPageImports.PlacementCellPage);
+const PlacementOverviewPage = lazyWithRetry(studentPageImports.PlacementOverviewPage);
+const PlacementDrivesPage = lazyWithRetry(studentPageImports.PlacementDrivesPage);
+const PlacementStudentsPage = lazyWithRetry(studentPageImports.PlacementStudentsPage);
+const PlacementChangesPage = lazyWithRetry(studentPageImports.PlacementChangesPage);
+const PlacementCollegePage = lazyWithRetry(studentPageImports.PlacementCollegePage);
+const LegacyPlacementRedirect = lazyWithRetry(studentPageImports.LegacyPlacementRedirect);
 const DriveEditorPage = lazyWithRetry(studentPageImports.DriveEditorPage);
 const DriveDetailPage = lazyWithRetry(studentPageImports.DriveDetailPage);
 const StudentReviewPage = lazyWithRetry(studentPageImports.StudentReviewPage);
@@ -218,16 +224,27 @@ export default function App() {
                   <Route path="/my-college" element={<MyCollegePage />} />
                   <Route path="/placement-profile" element={<PlacementProfilePage />} />
                   <Route path="/campus-placements" element={<CampusPlacementsPage />} />
-                  <Route path="/placement-cell" element={<PlacementCellPage />} />
-                  <Route path="/placement-cell/drives/new" element={<DriveEditorPage />} />
-                  <Route path="/placement-cell/drives/:id" element={<DriveDetailPage />} />
-                  <Route path="/placement-cell/drives/:id/edit" element={<DriveEditorPage />} />
-                  <Route path="/placement-cell/students/:id" element={<StudentReviewPage />} />
+                  <Route path="/placement-cell/*" element={<LegacyPlacementRedirect />} />
                   <Route path="/marketplace/my-listings" element={<MyListingsPage />} />
                   <Route path="/marketplace/:projectId" element={<MarketplaceDetailPage />} />
                   <Route path="/library" element={<LibraryPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/settings" element={<Navigate to="/profile" replace />} />
+                </Route>
+              </Route>
+
+              {/* Placement dashboard: a separate layout for college placement staff */}
+              <Route element={<ProtectedRoute allowedRoles={['STUDENT', 'CONTRIBUTOR', 'ADMIN']} />}>
+                <Route path="/placement" element={<PlacementLayout />}>
+                  <Route index element={<PlacementOverviewPage />} />
+                  <Route path="drives" element={<PlacementDrivesPage />} />
+                  <Route path="drives/new" element={<DriveEditorPage />} />
+                  <Route path="drives/:id" element={<DriveDetailPage />} />
+                  <Route path="drives/:id/edit" element={<DriveEditorPage />} />
+                  <Route path="students" element={<PlacementStudentsPage />} />
+                  <Route path="students/:id" element={<StudentReviewPage />} />
+                  <Route path="changes" element={<PlacementChangesPage />} />
+                  <Route path="college" element={<PlacementCollegePage />} />
                 </Route>
               </Route>
 

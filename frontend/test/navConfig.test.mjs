@@ -2,20 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  ADMIN_SECTIONS, HUBS, WORKSPACE_SECTIONS, getPageKey, getPageMeta, hubFor, hubTabs, initials, isItemActive,
+  ADMIN_SECTIONS, HUBS, PLACEMENT_SECTIONS, WORKSPACE_SECTIONS, getPageKey, getPageMeta, hubFor, hubTabs, initials, isItemActive,
   isSharedPath, matchPattern,
 } from '../src/constants/navigation.js';
 
 const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-const routes = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]);
-const adminRoutes = routes.filter((r) => !r.startsWith('/') && r !== '*').map((r) => `/admin/${r}`);
-const allRoutes = [...routes.filter((r) => r.startsWith('/')), ...adminRoutes];
+const pathsIn = (text) => [...text.matchAll(/path="([^"]+)"/g)].map((m) => m[1]);
+const routes = pathsIn(app);
+// Nested routes are relative to their parent: the placement dashboard block, then the admin block.
+const placementBlock = app.slice(app.indexOf('path="/placement"'), app.indexOf('path="/admin"'));
+const adminBlock = app.slice(app.indexOf('path="/admin"'));
+const nested = (block, prefix) => pathsIn(block).filter((r) => !r.startsWith('/') && r !== '*').map((r) => `${prefix}/${r}`);
+const placementRoutes = nested(placementBlock, '/placement');
+const adminRoutes = nested(adminBlock, '/admin');
+const allRoutes = [...routes.filter((r) => r.startsWith('/')), ...placementRoutes, ...adminRoutes];
 const registered = (path) => allRoutes.some((route) => matchPattern(route, path.split('?')[0]));
 
 test('every menu and hub link opens a real route', () => {
   const links = [
     ...WORKSPACE_SECTIONS.flatMap((s) => s.items),
     ...ADMIN_SECTIONS.flatMap((s) => s.items),
+    ...PLACEMENT_SECTIONS.flatMap((s) => s.items),
     ...Object.values(HUBS).flatMap((h) => h.tabs),
   ].map((i) => i.path);
   for (const path of links) assert.ok(registered(path), `${path} is not a route`);
@@ -33,7 +40,7 @@ test('related pages share one hub, and the sidebar item stays lit across it', ()
   assert.equal(hubFor('/resume-builder/abc'), 'resume');
   assert.equal(hubFor('/projects/my-app'), 'projects');
   assert.equal(hubFor('/jobs/12'), 'jobs');
-  assert.equal(hubFor('/placement-cell/drives/1'), 'campus');
+  assert.equal(hubFor('/placement/drives/1'), null);
   const resume = WORKSPACE_SECTIONS[1].items.find((i) => i.name === 'Resume');
   assert.ok(isItemActive(resume, '/templates'));
   assert.ok(!isItemActive(resume, '/jobs'));
@@ -46,9 +53,9 @@ test('the campus cross link on Jobs never steals the campus hub', () => {
   assert.ok(hubTabs('/jobs').tabs.some((t) => t.crossLink && t.path === '/campus-placements'));
 });
 
-test('placement cell tab only shows for staff', () => {
-  assert.ok(!hubTabs('/my-college').tabs.some((t) => t.path === '/placement-cell'));
-  assert.ok(hubTabs('/my-college', { staff: true }).tabs.some((t) => t.path === '/placement-cell'));
+test('placement dashboard tab only shows for staff', () => {
+  assert.ok(!hubTabs('/my-college').tabs.some((t) => t.path === '/placement'));
+  assert.ok(hubTabs('/my-college', { staff: true }).tabs.some((t) => t.path === '/placement'));
 });
 
 test('detail pages get a back link to their list', () => {

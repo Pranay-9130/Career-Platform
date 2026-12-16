@@ -11,7 +11,7 @@ import PageTitle from '@/components/nav/PageTitle';
  * search that stays inside the workspace, notifications and the account menu.
  * Page titles come from constants/navigation.js.
  */
-export default function StudentNavbar({ onToggleSidebar, menuButtonRef }) {
+export default function StudentNavbar({ onToggleSidebar, menuButtonRef, showSearch = true }) {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -42,6 +42,7 @@ export default function StudentNavbar({ onToggleSidebar, menuButtonRef }) {
         <PageTitle />
       </div>
 
+      {showSearch && (
       <form onSubmit={onSearch} role="search" className="relative hidden w-full max-w-xs md:block">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input
@@ -53,6 +54,7 @@ export default function StudentNavbar({ onToggleSidebar, menuButtonRef }) {
           className="w-full rounded-xl border border-brand-border bg-slate-50 py-2 pl-9 pr-3 text-sm text-brand-text placeholder:text-slate-500 transition-colors focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
         />
       </form>
+      )}
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {user?.role === 'ADMIN' && (

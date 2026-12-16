@@ -154,7 +154,7 @@ export default function DriveDetailPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {['draft', 'published'].includes(drive.status) && (
-              <LinkButton to={`/placement-cell/drives/${id}/edit`} variant="outline" leftIcon={Pencil}>Edit</LinkButton>
+              <LinkButton to={`/placement/drives/${id}/edit`} variant="outline" leftIcon={Pencil}>Edit</LinkButton>
             )}
             {drive.status === 'draft' && (
               <Button isLoading={busy === 'publish'} onClick={() => run('publish', () => campusService.action(id, 'publish'), 'Drive published. Eligible students can now see it.')}>

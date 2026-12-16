@@ -75,8 +75,7 @@ test('interestState follows the server flags', () => {
 
 test('pages, routes and nav are wired', () => {
   const app = read('src/App.jsx');
-  for (const route of ['/campus-placements', '/placement-cell', '/placement-cell/drives/new',
-    '/placement-cell/drives/:id', '/placement-cell/drives/:id/edit']) {
+  for (const route of ['/campus-placements', '/placement', 'drives/new', 'drives/:id', 'drives/:id/edit']) {
     assert.match(app, new RegExp(`path="${route.replace(/[/:]/g, (c) => `\\${c}`)}"`), route);
   }
   const layout = read('src/constants/navigation.js');
@@ -113,7 +112,7 @@ test('pilot numbers and list compare are wired (P6)', () => {
   assert.match(service, /\/campus\/pilot-metrics/);
   assert.match(service, /\/compare`/);
   assert.match(read('src/pages/student/DriveDetailPage.jsx'), /Compare with your own list/);
-  assert.match(read('src/pages/student/PlacementCellPage.jsx'), /Pilot numbers/);
+  assert.match(read('src/pages/placement/shared.jsx'), /Pilot numbers/);
 });
 
 test('staff can verify details and decide changes (P6)', async () => {
@@ -122,6 +121,6 @@ test('staff can verify details and decide changes (P6)', async () => {
   for (const [field] of VERIFIABLE) assert.match(model, new RegExp(`"${field}"`), field);
   assert.deepEqual(verifiableNow({ cgpa: 8, branch: 'CSE', degree: null, active_backlogs: 0 }, { branch: 'verified' }),
     ['cgpa', 'active_backlogs']);
-  assert.match(read('src/App.jsx'), /path="\/placement-cell\/students\/:id"/);
-  assert.match(read('src/pages/student/PlacementCellPage.jsx'), /Detail changes/);
+  assert.match(read('src/App.jsx'), /path="students\/:id" element={<StudentReviewPage \/>}/);
+  assert.match(read('src/pages/placement/PlacementChangesPage.jsx'), /Detail changes/);
 });

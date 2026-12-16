@@ -41,7 +41,8 @@ export const HUBS = {
       { name: 'Campus drives', path: '/campus-placements' },
       { name: 'Placement profile', path: '/placement-profile' },
       { name: 'My college', path: '/my-college' },
-      { name: 'Placement cell', path: '/placement-cell', match: ['/placement-cell/*'], staffOnly: true },
+      // Staff only: opens the separate placement dashboard.
+      { name: 'Placement dashboard', path: '/placement', staffOnly: true, crossLink: true },
     ],
   },
 };
@@ -132,6 +133,33 @@ export const ADMIN_SECTIONS = [
   },
 ];
 
+// ------------------------------------------------------------------ placement dashboard
+// A separate dashboard for college placement staff, with no student menus.
+export const PLACEMENT_SECTIONS = [
+  {
+    title: null,
+    items: [{ name: 'Overview', path: '/placement', icon: 'dashboard', exact: true }],
+  },
+  {
+    title: 'Drives',
+    items: [
+      { name: 'All drives', path: '/placement/drives', icon: 'briefcase', except: ['/placement/drives/new'] },
+      { name: 'New drive', path: '/placement/drives/new', icon: 'plus', exact: true },
+    ],
+  },
+  {
+    title: 'Students',
+    items: [
+      { name: 'Students', path: '/placement/students', icon: 'users', match: ['/placement/students/:id'] },
+      { name: 'Detail changes', path: '/placement/changes', icon: 'check', badge: 'changes' },
+    ],
+  },
+  {
+    title: 'College',
+    items: [{ name: 'College and team', path: '/placement/college', icon: 'building' }],
+  },
+];
+
 // ------------------------------------------------------------------ titles and back links
 // Pages not in a menu, or detail pages that need a way back to their list.
 const EXTRA_PAGES = [
@@ -147,10 +175,10 @@ const EXTRA_PAGES = [
   { path: '/college-survival-kit/:toolId', title: 'College Survival Kit', back: { label: 'All tools', path: '/college-survival-kit' } },
   { path: '/marketplace/my-listings', title: 'My listings', back: { label: 'Marketplace', path: '/marketplace' } },
   { path: '/marketplace/:projectId', title: 'Marketplace', back: { label: 'Marketplace', path: '/marketplace' } },
-  { path: '/placement-cell/drives/new', title: 'New drive', back: { label: 'Placement cell', path: '/placement-cell' } },
-  { path: '/placement-cell/drives/:id/edit', title: 'Edit drive', back: { label: 'Placement cell', path: '/placement-cell' } },
-  { path: '/placement-cell/drives/:id', title: 'Drive', back: { label: 'Placement cell', path: '/placement-cell' } },
-  { path: '/placement-cell/students/:id', title: 'Student', back: { label: 'Students', path: '/placement-cell?tab=students' } },
+  { path: '/placement/drives/:id/edit', title: 'Edit drive', back: { label: 'All drives', path: '/placement/drives' } },
+  { path: '/placement/drives/:id', title: 'Drive', back: { label: 'All drives', path: '/placement/drives' } },
+  { path: '/placement/students/:id', title: 'Student', back: { label: 'Students', path: '/placement/students' } },
+  { path: '/register-college', title: 'Add your college', back: { label: 'My college', path: '/my-college' } },
   { path: '/admin/jobs/:jobId/applicants', title: 'Job applicants', back: { label: 'Jobs', path: '/admin/jobs' } },
 ];
 
@@ -183,6 +211,7 @@ export function isTabActive(tab, pathname) {
 /** Sidebar item: active on its own path, its children, or any page of its hub. */
 export function isItemActive(item, pathname) {
   if (pathname === item.path) return true;
+  if ((item.except || []).includes(pathname)) return false;
   if (item.hub) return hubFor(pathname) === item.hub;
   if (item.exact) return false;
   if ((item.match || []).some((p) => matchPattern(p, pathname))) return true;
@@ -193,6 +222,7 @@ const ALL_ITEMS = [
   ...WORKSPACE_SECTIONS.flatMap((s) => s.items),
   ...Object.values(HUBS).flatMap((h) => h.tabs),
   ...ADMIN_SECTIONS.flatMap((s) => s.items),
+  ...PLACEMENT_SECTIONS.flatMap((s) => s.items),
 ];
 
 /** Title for the top bar, plus a back link on detail pages. */

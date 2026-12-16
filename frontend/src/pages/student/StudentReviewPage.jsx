@@ -7,7 +7,7 @@ import { campusService } from '@/services/campusService';
 import { apiError } from '@/utils/institutions';
 import { displayValue } from '@/utils/placementProfile';
 import { VERIFIABLE, verifiableNow } from '@/utils/campus';
-import { ChangeList } from './PlacementCellPage';
+import { ChangeList } from '../placement/shared';
 
 const panel = 'rounded-xl border border-brand-border bg-white';
 

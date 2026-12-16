@@ -95,7 +95,7 @@ export default function DriveEditorPage() {
       const saved = id
         ? await campusService.updateDrive(id, body)
         : await campusService.createDrive({ ...body, institution_id: collegeId || null });
-      navigate(`/placement-cell/drives/${saved.id}`);
+      navigate(`/placement/drives/${saved.id}`);
     } catch (err) {
       setError(apiError(err, 'Could not save the drive.'));
       setSaving(false);

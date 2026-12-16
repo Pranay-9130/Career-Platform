@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { PLACEMENT_SECTIONS, getPageMeta, isItemActive } from '../src/constants/navigation.js';
+
+const read = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const items = PLACEMENT_SECTIONS.flatMap((s) => s.items);
+const item = (name) => items.find((i) => i.name === name);
+
+test('placement dashboard has its own layout and no student menus', () => {
+  const layout = read('src/layouts/PlacementLayout/index.jsx');
+  assert.match(layout, /PLACEMENT_SECTIONS/);
+  assert.doesNotMatch(layout, /WORKSPACE_SECTIONS/);
+  assert.match(layout, /Student workspace/);
+  assert.match(layout, /This dashboard is for placement staff/);
+  assert.match(read('src/App.jsx'), /<Route path="\/placement" element={<PlacementLayout \/>}>/);
+});
+
+test('the right sidebar item stays lit on placement pages', () => {
+  assert.ok(isItemActive(item('All drives'), '/placement/drives/abc'));
+  assert.ok(!isItemActive(item('All drives'), '/placement/drives/new'));
+  assert.ok(isItemActive(item('New drive'), '/placement/drives/new'));
+  assert.ok(isItemActive(item('Students'), '/placement/students/abc'));
+  assert.ok(!isItemActive(item('Overview'), '/placement/drives'));
+  assert.equal(getPageMeta('/placement/drives/7').back.path, '/placement/drives');
+  assert.equal(getPageMeta('/placement/students/7').back.path, '/placement/students');
+  assert.equal(getPageMeta('/placement/college').title, 'College and team');
+});
+
+test('old placement cell links open the new pages', () => {
+  const redirect = read('src/pages/placement/LegacyPlacementRedirect.jsx');
+  assert.match(redirect, /replace\(\/\^\\\/placement-cell\/, '\/placement'\)/);
+  assert.match(read('src/App.jsx'), /path="\/placement-cell\/\*"/);
+});

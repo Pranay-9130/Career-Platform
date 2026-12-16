@@ -74,7 +74,7 @@ export default function StudentLayout() {
     if (deletionCancelled) clearDeletionCancelled();
   }, [deletionCancelled]);
 
-  // Placement cell only for approved placement staff (or admins).
+  // The placement dashboard link only shows for approved placement staff (or admins).
   useEffect(() => {
     let live = true;
     if (!user) return undefined;
@@ -156,10 +156,10 @@ export default function StudentLayout() {
     };
   }, [drawerOpen]);
 
-  // Staff see the placement cell in the Campus group.
+  // Staff get a link to their separate placement dashboard in the Campus group.
   const sections = useMemo(() => WORKSPACE_SECTIONS.map((section) => (
     section.title === 'Campus' && staff
-      ? { ...section, items: [...section.items, { name: 'Placement cell', path: '/placement-cell', icon: 'users' }] }
+      ? { ...section, items: [...section.items, { name: 'Placement dashboard', path: '/placement', icon: 'building' }] }
       : section
   )), [staff]);
 
