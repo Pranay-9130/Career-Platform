@@ -116,10 +116,6 @@ export default function SubmissionGuidelinesPage() {
   const handleProceed = () => {
     if (!isAllAcknowledged) return;
 
-    // Persist acknowledgement flag in localStorage
-    localStorage.setItem('student_guidelines_acknowledged', 'true');
-    localStorage.setItem('student_guidelines_acknowledged_at', new Date().toISOString());
-
     if (isAuthenticated) {
       navigate('/projects/submit');
     } else {

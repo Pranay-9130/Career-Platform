@@ -125,7 +125,7 @@ export default function DashboardPage() {
   const [skillSummary, setSkillSummary] = useState(null);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [dismissDiscoveryCard, setDismissDiscoveryCard] = useState(
-    () => localStorage.getItem('dismiss_discovery_welcome') === 'true'
+    () => localStorage.getItem(`dismiss_discovery_welcome_${user?.id}`) === 'true'
   );
   const [announcementsData, setAnnouncementsData] = useState({
     announcements: [],
@@ -352,7 +352,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => {
-                  localStorage.setItem('dismiss_discovery_welcome', 'true');
+                  localStorage.setItem(`dismiss_discovery_welcome_${user?.id}`, 'true');
                   setDismissDiscoveryCard(true);
                 }}
                 className="text-sm text-slate-500 hover:text-slate-800 py-1.5"
