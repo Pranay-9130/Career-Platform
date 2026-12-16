@@ -345,3 +345,35 @@ async def test_tracking_requires_a_published_announcement(client, db_session):
 
     resp = await client.post(f"/api/announcements/{live_id}/track", json={"status": "SEEN"}, headers=headers)
     assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_two_tracking_calls_at_once_keep_the_later_status(db_session, monkeypatch):
+    from sqlalchemy import select
+    from sqlalchemy.exc import IntegrityError
+    from app.models.announcement import FeatureAnnouncement, UserAnnouncementTracking
+    from app.services.announcement_service import AnnouncementService
+
+    student = await _user(db_session, "ann-race@test.com")
+    live = FeatureAnnouncement(title="Live", description="Out now", status="PUBLISHED")
+    db_session.add(live)
+    await db_session.commit()
+    user_id, live_id = student.id, live.id
+    real_commit = db_session.commit
+    calls = {"n": 0}
+
+    async def racing_commit():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            # The other request ("SEEN") inserted its row first.
+            await db_session.rollback()
+            db_session.add(UserAnnouncementTracking(user_id=user_id, announcement_id=live_id, status="SEEN"))
+            await real_commit()
+            raise IntegrityError("INSERT", {}, Exception("uq_user_announcement"))
+        return await real_commit()
+
+    monkeypatch.setattr(db_session, "commit", racing_commit)
+    row = await AnnouncementService.track_announcement(db_session, user_id, live_id, "DISMISSED")
+    assert row.status == "DISMISSED"
+    rows = (await db_session.execute(select(UserAnnouncementTracking))).scalars().all()
+    assert [r.status for r in rows] == ["DISMISSED"]

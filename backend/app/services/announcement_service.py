@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
 from sqlalchemy import select, desc, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.announcement import FeatureAnnouncement, UserAnnouncementTracking
 from app.models.user import User
@@ -155,7 +156,15 @@ class AnnouncementService:
             )
             db.add(tracking)
 
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            # Another request for the same user and announcement inserted first; update that row.
+            await db.rollback()
+            tracking = (await db.execute(stmt)).scalar_one()
+            tracking.status = new_status
+            tracking.updated_at = datetime.now(timezone.utc)
+            await db.commit()
         await db.refresh(tracking)
         return tracking
 
