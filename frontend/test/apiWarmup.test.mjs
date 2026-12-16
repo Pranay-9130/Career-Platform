@@ -69,3 +69,10 @@ test('isColdStartError matches timeouts, lost connections and gateway errors onl
   assert.equal(isColdStartError({ response: { status: 422 } }), false);
   assert.equal(isColdStartError({ response: { status: 429 } }), false);
 });
+
+test('the app starts waking the API as soon as it loads', async () => {
+  const { readFileSync } = await import('node:fs');
+  const main = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8');
+  assert.match(main, /import \{ warmUpApi \} from '@\/services\/apiWarmup';/);
+  assert.match(main, /warmUpApi\(\);/);
+});
