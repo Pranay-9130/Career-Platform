@@ -98,9 +98,9 @@ export const ADMIN_SECTIONS = [
   {
     title: 'Moderation',
     items: [
-      { name: 'Review projects', path: '/admin/projects', icon: 'check' },
+      { name: 'Review projects', path: '/admin/projects', icon: 'check', badge: 'pending_submissions' },
       { name: 'Live projects', path: '/admin/project-catalog', icon: 'sparkles' },
-      { name: 'Project reports', path: '/admin/project-reports', icon: 'flag' },
+      { name: 'Project reports', path: '/admin/project-reports', icon: 'flag', badge: 'flagged_reports' },
       { name: 'Marketplace', path: '/admin/marketplace', icon: 'store' },
     ],
   },
