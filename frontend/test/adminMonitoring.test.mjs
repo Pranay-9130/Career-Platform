@@ -15,7 +15,11 @@ test('error rate and database label', () => {
   assert.equal(errorRate({ requests: 0, server_errors: 0 }), '0%');
   assert.equal(databaseLabel({ ok: false }).tone, 'bad');
   assert.equal(databaseLabel({ ok: true, migration: 'abc', migration_current: false }).tone, 'warn');
-  assert.deepEqual(databaseLabel({ ok: true, latency_ms: 4.2, migration_current: true }), { text: 'Healthy, 4.2 ms', tone: 'good' });
+  assert.deepEqual(databaseLabel({ ok: true, latency_ms: 4.2, migration_current: true }), { text: 'Healthy', detail: '4.2 ms to answer', tone: 'good' });
+  // A long migration id stays out of the big number so the card keeps its size.
+  const behind = databaseLabel({ ok: true, migration: 'b5c6d7e80028', migration_current: false });
+  assert.equal(behind.text, 'Needs migration');
+  assert.match(behind.detail, /b5c6d7e80028/);
 });
 
 test('monitoring page is routed and in the nav', () => {

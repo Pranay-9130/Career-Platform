@@ -13,8 +13,9 @@ export function errorRate(report) {
   return `${((report.server_errors / report.requests) * 100).toFixed(1)}%`;
 }
 
+// text is the short status for the card; detail is the line under it.
 export function databaseLabel(db) {
-  if (!db?.ok) return { text: 'Not reachable', tone: 'bad' };
-  if (!db.migration_current) return { text: `Reachable, migration ${db.migration || 'unknown'} is not the latest`, tone: 'warn' };
-  return { text: `Healthy, ${db.latency_ms} ms`, tone: 'good' };
+  if (!db?.ok) return { text: 'Not reachable', detail: 'The server cannot reach the database.', tone: 'bad' };
+  if (!db.migration_current) return { text: 'Needs migration', detail: `On ${db.migration || 'an unknown version'}, not the latest`, tone: 'warn' };
+  return { text: 'Healthy', detail: `${db.latency_ms} ms to answer`, tone: 'good' };
 }

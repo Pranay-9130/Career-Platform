@@ -6,11 +6,12 @@ import { databaseLabel, errorRate, formatUptime } from '@/utils/adminMonitoring'
 
 const TONES = { good: 'text-emerald-700', warn: 'text-amber-700', bad: 'text-red-600' };
 
-function Stat({ label, value, tone }) {
+function Stat({ label, value, tone, detail }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 p-4">
+    <div className="min-w-0 bg-white rounded-2xl border border-slate-200 p-4">
       <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className={`text-lg font-bold mt-1 ${tone ? TONES[tone] : 'text-slate-900'}`}>{value}</p>
+      <p className={`mt-1 truncate text-lg font-semibold ${tone ? TONES[tone] : 'text-slate-900'}`}>{value}</p>
+      {detail && <p className="mt-0.5 break-words text-xs text-slate-500">{detail}</p>}
     </div>
   );
 }
@@ -74,8 +75,8 @@ export default function AdminMonitoringPage() {
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Monitoring</h1>
-          <p className="text-sm text-slate-600 mt-1">Counts cover this server process and reset when it restarts.</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Monitoring</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">Counts cover this server process and reset when it restarts.</p>
         </div>
         <Button variant="outline" size="sm" leftIcon={RefreshCw} isLoading={loading} onClick={load}>Refresh</Button>
       </div>
@@ -85,7 +86,7 @@ export default function AdminMonitoringPage() {
       {report ? (
         <>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <Stat label="Database" value={db.text} tone={db.tone} />
+            <Stat label="Database" value={db.text} detail={db.detail} tone={db.tone} />
             <Stat label="Up for" value={formatUptime(report.uptime_seconds)} />
             <Stat label="Requests" value={report.requests.toLocaleString('en-IN')} />
             <Stat label="Server errors" value={`${report.server_errors} (${errorRate(report)})`} tone={report.server_errors ? 'warn' : undefined} />
