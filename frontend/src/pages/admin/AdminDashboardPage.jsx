@@ -1,13 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import {
-  ShieldCheck,
   Clock,
   Users,
-  AlertCircle,
   CheckCircle2,
-  XCircle,
-  MessageSquare,
   ExternalLink,
   Eye,
   RefreshCw,
@@ -17,8 +13,6 @@ import {
   Github,
   Globe,
   Download,
-  Layers,
-  ChevronRight,
   Briefcase,
   Plus,
   Edit,
@@ -27,24 +21,25 @@ import {
   ToggleRight,
   Mail,
   GraduationCap,
-  Star,
   Palette,
   Check,
   X,
   Building,
   MapPin,
-  DollarSign,
   Send,
   Upload,
   Lightbulb,
   Workflow,
-  LayoutDashboard,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
 import { jobApplicantService } from '../../services/jobApplicantService';
 import { Button, Badge, Modal, Input, Alert } from '@/components/common';
 import { apiError } from '@/utils/institutions';
 import AccountBreakdown from '@/components/admin/AccountBreakdown';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import AdminStatStrip from '@/components/admin/AdminStatStrip';
+import NeedsAttention from '@/components/admin/NeedsAttention';
+import { announceAdminStats } from '@/utils/adminStatsEvent';
 import {
   formatSalary,
   formatDeadline,
@@ -58,13 +53,26 @@ import {
   CANDIDATE_TYPE_OPTIONS,
   ELIGIBLE_QUALIFICATION_OPTIONS,
   EXPERIENCE_REQUIREMENT_OPTIONS,
+  cleanExperience,
   formatCustomExperience,
   parseExperienceRequirements,
 } from '@/utils/jobHelpers';
 
+// Heading for each view this page serves (the sidebar picks the view by address).
+const TAB_HEADINGS = {
+  overview: { title: 'Overview' },
+  projects: { title: 'Review projects', description: 'Approve, return or reject student submissions. Each decision emails the student.' },
+  jobs: { title: 'Jobs', description: 'Post jobs and internships, change their status and see who applied.' },
+  students: { title: 'Students', description: 'Look up a student to see their profile, projects and activity.' },
+  templates: { title: 'Resume templates', description: 'The templates students pick from in the resume builder.' },
+};
+
+function todayLabel() {
+  return new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 export default function AdminDashboardPage() {
   const location = useLocation();
-  const navigate = useNavigate();
 
   // Active Tab: overview | projects | jobs | students | templates
   const getTabFromPath = () => {
@@ -81,11 +89,6 @@ export default function AdminDashboardPage() {
     setActiveTab(getTabFromPath());
   }, [location.pathname]);
 
-  const handleTabChange = (tabId) => {
-    setActiveTab(tabId);
-    if (tabId === 'overview') navigate('/admin/dashboard');
-    else navigate(`/admin/${tabId}`);
-  };
 
   // Global KPI Stats
   const [stats, setStats] = useState({
@@ -201,6 +204,7 @@ export default function AdminDashboardPage() {
       setLoadingStats(true);
       const data = await adminService.getAdminStats();
       setStats(data);
+      announceAdminStats(data);
     } catch (err) {
       showError(err, 'Could not load the admin numbers.');
     } finally {
@@ -447,8 +451,8 @@ export default function AdminDashboardPage() {
       eligible_batches: Array.isArray(job.eligible_batches) ? job.eligible_batches : [],
       candidate_type: job.candidate_type || '',
       eligible_qualifications: Array.isArray(job.eligible_qualifications) ? job.eligible_qualifications : [],
-      experience_requirements: job.experience_requirements || '',
-      is_custom_experience: Boolean(job.experience_requirements && !EXPERIENCE_REQUIREMENT_OPTIONS.includes(job.experience_requirements)),
+      experience_requirements: cleanExperience(job.experience_requirements || ''),
+      is_custom_experience: Boolean(job.experience_requirements && !EXPERIENCE_REQUIREMENT_OPTIONS.includes(cleanExperience(job.experience_requirements))),
       custom_min_experience: parseExperienceRequirements(job.experience_requirements).min || '',
       custom_max_experience: parseExperienceRequirements(job.experience_requirements).max || '',
     });
@@ -963,178 +967,58 @@ export default function AdminDashboardPage() {
           {pageError}
         </Alert>
       )}
-      {/* Console Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-brand-primary/10 text-brand-primary">
-              Admin Governance Console
-            </span>
-            <span className="text-xs text-slate-500">Live Management</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-slate-900 mt-1">
-            Admin Control Center
-          </h1>
-          <p className="text-sm text-slate-500">
-            Moderate student projects with email feedback, manage opportunities, inspect students, and configure ATS templates.
-          </p>
-        </div>
+      <AdminPageHeader
+        title={TAB_HEADINGS[activeTab].title}
+        description={activeTab === 'overview' ? todayLabel() : TAB_HEADINGS[activeTab].description}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={RefreshCw}
+            isLoading={loadingStats || loadingQueue || loadingJobs}
+            onClick={() => {
+              fetchStats();
+              if (activeTab === 'projects' || activeTab === 'overview') fetchQueue();
+              if (activeTab === 'jobs') fetchJobs();
+              if (activeTab === 'students') fetchStudents();
+              if (activeTab === 'templates') fetchTemplates();
+            }}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => {
-            fetchStats();
-            if (activeTab === 'projects' || activeTab === 'overview') fetchQueue();
-            if (activeTab === 'jobs') fetchJobs();
-            if (activeTab === 'students') fetchStudents();
-            if (activeTab === 'templates') fetchTemplates();
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-brand-border rounded-xl shadow-xs hover:bg-slate-50 transition"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loadingQueue || loadingJobs ? 'animate-spin' : ''}`} />
-          Refresh Console
-        </button>
-      </div>
-
-      {/* KPI Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Pending Submissions */}
-        <div
-          onClick={() => handleTabChange('projects')}
-          className={`p-5 rounded-2xl border transition cursor-pointer ${
-            activeTab === 'projects'
-              ? 'bg-amber-50/60 border-amber-300 ring-2 ring-amber-200/50 shadow-md'
-              : 'bg-white border-brand-border shadow-xs hover:border-amber-200'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
-              Pending Submissions
-            </span>
-            <div className="p-2 rounded-lg bg-amber-100 text-amber-700">
-              <Clock className="w-4 h-4" />
+      {activeTab === 'overview' && (
+        <>
+          <AdminStatStrip
+            loading={loadingStats}
+            items={[
+              { label: 'Waiting for review', value: stats.pending_submissions, hint: 'Student projects to approve or return', to: '/admin/projects', attention: stats.pending_submissions > 0 },
+              { label: 'Live projects', value: stats.published_projects, hint: 'Showing in the project showcase', to: '/admin/project-catalog' },
+              { label: 'Students', value: stats.total_students, hint: 'Students and contributors', to: '/admin/students' },
+              { label: 'Jobs', value: stats.total_jobs, hint: 'Jobs and internships posted', to: '/admin/jobs' },
+            ]}
+          />
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <AccountBreakdown stats={stats} loading={loadingStats} />
             </div>
+            <NeedsAttention stats={stats} loading={loadingStats} />
           </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900">
-            {loadingStats ? '...' : stats.pending_submissions}
-          </div>
-          <span className="text-xs text-amber-700 font-medium mt-1 inline-block">
-            Moderate & publish with comments
-          </span>
-        </div>
-
-        {/* Published Projects */}
-        <div
-          onClick={() => {
-            setProjectStatusFilter('Published');
-            handleTabChange('projects');
-          }}
-          className="p-5 bg-white rounded-2xl border border-brand-border shadow-xs hover:border-emerald-200 cursor-pointer transition"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
-              Published Projects
-            </span>
-            <div className="p-2 rounded-lg bg-emerald-100 text-emerald-600">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900">
-            {loadingStats ? '...' : stats.published_projects}
-          </div>
-          <span className="text-xs text-slate-500 mt-1 inline-block">Live in student catalog</span>
-        </div>
-
-        {/* Total Students */}
-        <div
-          onClick={() => handleTabChange('students')}
-          className={`p-5 rounded-2xl border transition cursor-pointer ${
-            activeTab === 'students'
-              ? 'bg-blue-50/60 border-blue-300 ring-2 ring-blue-200/50 shadow-md'
-              : 'bg-white border-brand-border shadow-xs hover:border-blue-200'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-brand-primary uppercase tracking-wider">
-              Registered Students
-            </span>
-            <div className="p-2 rounded-lg bg-brand-primary/10 text-brand-primary">
-              <Users className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900">
-            {loadingStats ? '...' : stats.total_students}
-          </div>
-          <span className="text-xs text-slate-500 mt-1 inline-block">Students and contributors</span>
-        </div>
-
-        {/* Total Jobs */}
-        <div
-          onClick={() => handleTabChange('jobs')}
-          className={`p-5 rounded-2xl border transition cursor-pointer ${
-            activeTab === 'jobs'
-              ? 'bg-blue-50/60 border-blue-300 ring-2 ring-blue-200/50 shadow-md'
-              : 'bg-white border-brand-border shadow-xs hover:border-blue-200'
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
-              Total Opportunities
-            </span>
-            <div className="p-2 rounded-lg bg-blue-100 text-blue-600">
-              <Briefcase className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 text-3xl font-bold text-slate-900">
-            {loadingStats ? '...' : stats.total_jobs}
-          </div>
-          <span className="text-xs text-slate-500 mt-1 inline-block">Jobs & internships</span>
-        </div>
-      </div>
-
-      <AccountBreakdown stats={stats} loading={loadingStats} />
-
-      {/* Main Tabbed Interface Navigation */}
-      <div className="border-b border-brand-border flex items-center gap-3 overflow-x-auto pb-px">
-        {[
-          { id: 'overview', label: 'Console Overview', icon: LayoutDashboard },
-          { id: 'projects', label: `Moderate Projects (${stats.pending_submissions})`, icon: Clock },
-          { id: 'jobs', label: `Manage Jobs (${stats.total_jobs})`, icon: Briefcase },
-          { id: 'students', label: `Students Directory (${stats.total_students})`, icon: Users },
-          { id: 'templates', label: 'Resume Templates', icon: FileText },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => handleTabChange(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all whitespace-nowrap ${
-                active
-                  ? 'border-brand-primary text-brand-primary'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+        </>
+      )}
 
       {/* ========================================================================= */}
       {/* TAB 1: OVERVIEW & PROJECTS MODERATION QUEUE */}
       {/* ========================================================================= */}
       {(activeTab === 'overview' || activeTab === 'projects') && (
-        <div className="bg-white rounded-2xl border border-brand-border shadow-xs overflow-hidden space-y-0">
-          <div className="p-5 border-b border-brand-border flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-slate-50/50">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden space-y-0">
+          <div className="px-5 py-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h2 className="font-display font-bold text-base text-slate-900 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-500" />
-                Project Submission Review Queue
-              </h2>
-              <p className="text-xs text-slate-500">
-                Audit student code, review demo links, publish projects, or reject with feedback notes sent directly to student email.
+              <h2 className="text-sm font-semibold text-slate-900">{activeTab === 'overview' ? 'Review queue' : 'Submissions'}</h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Open the code and demo, then approve, ask for changes or reject with a note.
               </p>
             </div>
 
@@ -1254,25 +1138,9 @@ export default function AdminDashboardPage() {
       {/* ========================================================================= */}
       {activeTab === 'jobs' && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 className="font-display font-bold text-xl text-slate-900 flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-blue-600" />
-                Opportunities & Job Postings
-              </h2>
-              <p className="text-xs text-slate-500">
-                Post new roles with full requirements, edit listings, unpublish/publish, or delete opportunities.
-              </p>
-            </div>
-
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon={Plus}
-              onClick={handleOpenCreateJob}
-              className="shadow-sm"
-            >
-              Post New Opportunity
+          <div className="flex justify-end">
+            <Button variant="primary" size="sm" leftIcon={Plus} onClick={handleOpenCreateJob}>
+              Post a job
             </Button>
           </div>
 
@@ -1494,15 +1362,9 @@ export default function AdminDashboardPage() {
       {activeTab === 'students' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 className="font-display font-bold text-xl text-slate-900 flex items-center gap-2">
-                <Users className="w-5 h-5 text-brand-primary" />
-                Registered Students Directory
-              </h2>
-              <p className="text-xs text-slate-500">
-                Inspect registered student accounts, universities, project portfolios, and technical skills.
-              </p>
-            </div>
+            <p className="text-sm text-slate-500">
+              {loadingStudents ? 'Loading students...' : `${studentsList.length} ${studentsList.length === 1 ? 'student' : 'students'}`}
+            </p>
 
             <div className="relative w-full sm:w-72">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1638,109 +1500,71 @@ export default function AdminDashboardPage() {
       {/* ========================================================================= */}
       {activeTab === 'templates' && (
         <div className="space-y-6">
-          {/* Top Bar with Clear Header and Action Controls */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-brand-veryLight text-brand-primary border border-brand-border">
-                  Candidate Catalog
-                </span>
-                <span className="text-xs text-slate-500">Total: {templatesList.length} templates</span>
-              </div>
-              <h2 className="font-display font-bold text-2xl text-slate-900 flex items-center gap-2 mt-1">
-                <FileText className="w-6 h-6 text-brand-primary" />
-                Resume Templates Manager
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
-                Add and customize the resume templates available to candidates. Each template card features a 
-                <strong> Title</strong>, <strong>Category Badge</strong> (e.g. Professional), <strong>Description</strong>, 
-                <strong>Preview Mockup</strong>, and download actions.
+          {/* Toolbar: count, upload and add */}
+          <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">
+                {templatesList.length} {templatesList.length === 1 ? 'template' : 'templates'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Uploaded files publish to the templates page straight away, with a preview and a download button.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <Link
                 to="/templates"
                 target="_blank"
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors inline-flex items-center gap-1.5"
-                title="Open Candidate Resume Templates Page"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
               >
-                <span>View Candidate Page</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                View page
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-
-
               <button
                 type="button"
                 onClick={handleSeedScreenshotTemplates}
                 disabled={loadingTemplates}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors disabled:opacity-60"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
                 title="Adds the six built-in templates (PDF and Word). Templates you already edited are kept."
               >
                 Add built-in templates
               </button>
-
               {templatesList.length > 0 && (
                 <button
                   type="button"
                   onClick={handleClearAllTemplates}
                   disabled={loadingTemplates}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50 border border-red-200 transition-colors inline-flex items-center gap-1"
-                  title="Clear all templates to start completely fresh"
+                  className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50"
+                  title="Delete every template"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Clear All</span>
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear all
                 </button>
               )}
-
-              <Button
-                variant="primary"
-                size="sm"
-                leftIcon={Plus}
+              <button
+                type="button"
                 onClick={handleOpenCreateTemplate}
-                className="font-bold shadow-sm"
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
               >
-                Add New Template
-              </Button>
-            </div>
-          </div>
-
-          {/* 1-Click Direct Template Upload Hero */}
-          <div className="bg-brand-primary p-6 rounded-3xl text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-5 border border-blue-400/30">
-            <div className="space-y-1.5 max-w-2xl">
-              <h3 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-                Upload Resume Templates
-              </h3>
-              <p className="text-xs text-blue-100 leading-relaxed">
-                Directly upload resume template files (.pdf, .docx, .doc, image). They will <strong>automatically publish to the student portal</strong> with real document preview and direct candidate download, <em>no manual form entry required!</em>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <label className={`cursor-pointer px-5 py-3 rounded-2xl font-bold text-xs shadow-md transition-all inline-flex items-center gap-2 ${
-                directUploading
-                  ? 'bg-blue-200 text-blue-800 cursor-not-allowed'
-                  : 'bg-white text-brand-primary hover:bg-blue-50 hover:scale-[1.02] active:scale-[0.98]'
-              }`}>
-                <Upload className={`w-4 h-4 ${directUploading ? 'animate-spin' : ''}`} />
-                <span>{directUploading ? 'Uploading & Publishing...' : 'Upload Template File (.pdf, .docx)'}</span>
+                Fill in a form
+              </button>
+              <label
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition-colors focus-within:ring-2 focus-within:ring-brand-primary focus-within:ring-offset-2 ${
+                  directUploading ? 'cursor-not-allowed bg-slate-400' : 'cursor-pointer bg-brand-primary hover:bg-blue-700'
+                }`}
+              >
+                <Upload className={`h-4 w-4 ${directUploading ? 'animate-pulse' : ''}`} aria-hidden="true" />
+                {directUploading ? 'Uploading...' : 'Upload files'}
                 <input
                   type="file"
                   accept=".pdf,.docx,.doc,.zip,.tex,.odt,.rtf,.txt,.png,.jpg,.jpeg"
                   multiple
                   disabled={directUploading}
                   onChange={handleDirectFilesUpload}
-                  className="hidden"
+                  className="sr-only"
                 />
               </label>
-
-              <button
-                type="button"
-                onClick={handleOpenCreateTemplate}
-                className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition"
-              >
-                + Manual Form
-              </button>
             </div>
           </div>
 

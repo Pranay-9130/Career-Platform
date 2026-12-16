@@ -21,13 +21,17 @@ export function breakdownValue(stats, key) {
 
 export default function AccountBreakdown({ stats, loading }) {
   return (
-    <section aria-label="Account breakdown" className="rounded-2xl border border-brand-border bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Accounts</h2>
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section aria-label="Account breakdown" className="h-full rounded-2xl border border-slate-200 bg-white">
+      <div className="border-b border-slate-100 px-5 py-4">
+        <h2 className="text-sm font-semibold text-slate-900">Accounts</h2>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 px-5 py-5 sm:grid-cols-3">
         {BREAKDOWN_ITEMS.map((item) => (
           <div key={item.key}>
             <dt className="text-xs text-slate-500">{item.label}</dt>
-            <dd className="text-lg font-semibold text-slate-900">{loading ? '...' : breakdownValue(stats, item.key)}</dd>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-900">
+              {loading ? <span className="inline-block h-5 w-8 animate-pulse rounded bg-slate-100 align-middle" aria-label="Loading" /> : breakdownValue(stats, item.key)}
+            </dd>
           </div>
         ))}
       </dl>
