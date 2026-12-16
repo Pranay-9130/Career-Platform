@@ -7,6 +7,7 @@ import Input from '@/components/common/Input';
 import Select from '@/components/common/Select';
 import Textarea from '@/components/common/Textarea';
 import { useConfirmDialog } from '@/components/common/ConfirmDialog';
+import CollegeRequestsTab from '@/components/admin/CollegeRequestsTab';
 import { institutionService } from '@/services/institutionService';
 import {
   CHANGE_STATUS,
@@ -26,6 +27,7 @@ import {
 const panel = 'rounded-xl border border-brand-border bg-white p-5';
 const TABS = [
   { id: 'colleges', label: 'Colleges' },
+  { id: 'requests', label: 'College requests' },
   { id: 'students', label: 'Student links' },
   { id: 'faculty', label: 'Faculty requests' },
   { id: 'changes', label: 'Detail changes' },
@@ -447,7 +449,7 @@ export default function AdminCollegesPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Colleges</h1>
         </div>
         <p className="mt-1 text-sm text-slate-500">
-          Add colleges and their email domains, then approve the students and faculty who link to them.
+          Add colleges or approve requests from placement officers, then approve the students and staff who link to them.
         </p>
       </div>
       <div role="tablist" className="flex gap-1 border-b border-brand-border">
@@ -460,6 +462,7 @@ export default function AdminCollegesPage() {
         ))}
       </div>
       {tab === 'colleges' && <CollegesTab confirm={confirm} />}
+      {tab === 'requests' && <CollegeRequestsTab />}
       {tab === 'students' && <LinksTab key="students" kind="students" />}
       {tab === 'faculty' && <LinksTab key="faculty" kind="faculty" />}
       {tab === 'changes' && <LinksTab key="changes" kind="changes" />}
