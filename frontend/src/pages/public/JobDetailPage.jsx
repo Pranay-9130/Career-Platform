@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { apiError } from '@/utils/institutions';
 import {
   Building2,
   MapPin,
@@ -52,6 +53,7 @@ export default function JobDetailPage() {
   // Application Tracking state
   const [tracking, setTracking] = useState(false);
   const [trackedSuccess, setTrackedSuccess] = useState(false);
+  const [trackError, setTrackError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
@@ -123,6 +125,7 @@ export default function JobDetailPage() {
     }
     try {
       setTracking(true);
+      setTrackError('');
       await applicationService.createApplication({
         job_id: job.id,
         company_name: job.company_name,
@@ -136,7 +139,7 @@ export default function JobDetailPage() {
       setTrackedSuccess(true);
       window.dispatchEvent(new CustomEvent('workspace-counts-updated'));
     } catch (err) {
-      console.error('Failed to track application:', err);
+      setTrackError(apiError(err, 'Could not save your application. Try again.'));
     } finally {
       setTracking(false);
     }
@@ -301,6 +304,7 @@ export default function JobDetailPage() {
 
             {/* CTAs */}
             <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+              {trackError && <p role="alert" className="text-xs font-medium text-red-600">{trackError}</p>}
               {/* Conditional Application Method Action */}
               {appDest.method === 'INTERNAL' ? (
                 trackedSuccess ? (

@@ -67,3 +67,9 @@ test('drive detail shows only the answer for the latest list and search', () => 
   assert.match(page, /const ticket = \+\+latest\.current;/);
   assert.match(page, /if \(ticket !== latest\.current\) return;/);
 });
+
+test('a failed apply on a job page tells the student', () => {
+  const page = read('src/pages/public/JobDetailPage.jsx');
+  assert.match(page, /setTrackError\(apiError\(err, 'Could not save your application\. Try again\.'\)\)/);
+  assert.match(page, /\{trackError && <p role="alert"/);
+});
