@@ -715,22 +715,36 @@ async def toggle_project_star(
         ProjectStar.project_id == project.id,
     ))).scalar_one_or_none()
 
+    project_id = project.id
+    # Counts change in SQL so two clicks at once cannot lose an update.
     if existing:
         await db.delete(existing)
-        project.stars_count = max(0, project.stars_count - 1)
+        await db.execute(
+            update(Project).where(Project.id == project_id, Project.stars_count > 0)
+            .values(stars_count=Project.stars_count - 1).execution_options(synchronize_session=False)
+        )
         starred = False
         message = "Star removed from project."
     else:
-        db.add(ProjectStar(user_id=current_user.id, project_id=project.id))
-        project.stars_count += 1
+        await db.execute(
+            update(Project).where(Project.id == project_id)
+            .values(stars_count=Project.stars_count + 1).execution_options(synchronize_session=False)
+        )
+        # Added after the update so a duplicate star fails at commit, where it is caught.
+        db.add(ProjectStar(user_id=current_user.id, project_id=project_id))
         starred = True
         message = "Thanks for supporting the contributors!"
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A second click already starred this project; report the starred state.
+        await db.rollback()
+    stars_count = (await db.execute(select(Project.stars_count).where(Project.id == project_id))).scalar_one()
     return StarToggleResponse(
-        project_id=project.id,
+        project_id=project_id,
         starred=starred,
-        stars_count=project.stars_count,
+        stars_count=stars_count,
         message=message,
     )
 

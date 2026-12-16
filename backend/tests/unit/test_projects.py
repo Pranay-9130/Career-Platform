@@ -758,3 +758,27 @@ async def test_submission_needs_ownership_but_not_a_cover_or_screenshots(client,
         f"/api/projects/{slug}", json={"status": "Submitted", "ownership_confirmed": True}, headers=headers
     )
     assert resubmit.status_code == 200, resubmit.text
+
+
+@pytest.mark.asyncio
+async def test_a_second_star_click_that_loses_the_race_reports_starred_not_500(client, db_session, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    student, p1, _, _ = await seed_test_data(db_session)
+    login_resp = await client.post("/api/auth/login", json={"email": student.email, "password": "DevPassword123!"})
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    initial_stars = p1.stars_count
+    real_commit = db_session.commit
+    calls = {"n": 0}
+
+    async def racing_commit():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise IntegrityError("INSERT", {}, Exception("uq_user_project_star"))
+        return await real_commit()
+
+    monkeypatch.setattr(db_session, "commit", racing_commit)
+    res = await client.post(f"/api/projects/{p1.slug}/star", headers=headers)
+    assert res.status_code == 200
+    assert res.json()["starred"] is True
+    assert res.json()["stars_count"] == initial_stars
