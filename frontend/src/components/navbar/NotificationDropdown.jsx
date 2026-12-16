@@ -200,7 +200,7 @@ export default function NotificationDropdown() {
               onClick={() => setTab('all')}
               className={`px-2.5 py-1 rounded-lg font-semibold transition ${
                 tab === 'all'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-brand-primary text-white shadow-xs'
                   : 'text-slate-500 hover:bg-slate-100'
               }`}
             >
@@ -210,7 +210,7 @@ export default function NotificationDropdown() {
               onClick={() => setTab('unread')}
               className={`px-2.5 py-1 rounded-lg font-semibold transition ${
                 tab === 'unread'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-brand-primary text-white shadow-xs'
                   : 'text-slate-500 hover:bg-slate-100'
               }`}
             >

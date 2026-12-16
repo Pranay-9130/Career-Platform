@@ -72,12 +72,6 @@
     scrollbar-color: #CBD5E1 transparent;
   }
 
-  /* Thin scrollbar on the dark admin sidebar. */
-  .scrollbar-dark {
-    scrollbar-width: thin;
-    scrollbar-color: #334155 transparent;
-  }
-
   .text-gradient-brand {
     background-image: linear-gradient(135deg, #2563EB 0%, #06B6D4 100%);
     -webkit-background-clip: text;
@@ -95,7 +89,3 @@ main[data-shell='workspace'] > div.min-h-screen {
   background: transparent;
 }
 
-/* The admin console uses neutral grey lines; student pages keep the light blue ones. */
-.admin-shell .border-brand-border {
-  border-color: #E2E8F0;
-}

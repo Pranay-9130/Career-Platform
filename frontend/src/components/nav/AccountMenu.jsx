@@ -56,7 +56,7 @@ export default function AccountMenu({ admin = false }) {
         aria-label="Account menu"
         className="flex items-center gap-2 rounded-xl p-1 pr-2 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
       >
-        <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${admin ? 'bg-slate-900 text-white' : 'bg-brand-primary text-white'}`}>
+        <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold ${admin ? 'bg-brand-primary text-white' : 'bg-brand-primary text-white'}`}>
           {initials(name) || <User className="h-4 w-4" aria-hidden="true" />}
         </span>
         {name && <span className="hidden max-w-[140px] truncate text-sm font-medium text-slate-800 lg:block">{name}</span>}

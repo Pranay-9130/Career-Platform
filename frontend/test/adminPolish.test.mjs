@@ -28,10 +28,10 @@ test('admin dashboard drops the eyebrow labels and the tab bar that repeated the
   assert.match(page, /announceAdminStats\(data\)/);
 });
 
-test('admin sidebar is dark and shows counts for work that is waiting', () => {
+test('admin sidebar is white like the student one and shows counts for work that is waiting', () => {
   const layout = read('src/layouts/AdminLayout/index.jsx');
-  assert.match(layout, /bg-slate-950/);
-  assert.match(layout, /tone="dark"/);
+  assert.doesNotMatch(layout, /slate-950|tone="dark"/);
+  assert.match(layout, /border-r border-brand-border bg-white/);
   assert.match(layout, /counts=\{counts\}/);
   assert.match(layout, /addEventListener\(ADMIN_STATS_EVENT/);
   const nav = read('src/constants/navigation.js');
@@ -39,7 +39,7 @@ test('admin sidebar is dark and shows counts for work that is waiting', () => {
   assert.match(nav, /'Project reports'.*badge: 'flagged_reports'/);
   const sidebar = read('src/components/nav/SidebarNav.jsx');
   assert.match(sidebar, /tone = 'light'/);
-  assert.match(sidebar, /dark: \{/);
+  assert.doesNotMatch(sidebar, /dark: \{/);
 });
 
 test('admin pages do not add their own outer padding inside the padded shell', () => {

@@ -18,8 +18,8 @@ function Brand({ compact = false, onClick }) {
         <Shield className="h-4 w-4" aria-hidden="true" />
       </span>
       <span className={compact ? 'sr-only' : 'leading-tight'}>
-        <span className="block text-[14px] font-semibold text-white">AspirePath</span>
-        <span className="block text-[11px] font-medium text-slate-400">Admin console</span>
+        <span className="block text-[14px] font-semibold text-slate-900">AspirePath</span>
+        <span className="block text-[11px] font-medium text-slate-500">Admin console</span>
       </span>
     </Link>
   );
@@ -81,7 +81,7 @@ export default function AdminLayout() {
   const closeDrawer = () => setDrawerOpen(false);
 
   return (
-    <div className="admin-shell flex min-h-screen bg-slate-50 text-brand-text">
+    <div className="admin-shell flex min-h-screen bg-brand-bg text-brand-text">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand-primary focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-white focus:outline-none"
@@ -90,16 +90,16 @@ export default function AdminLayout() {
       </a>
 
       {/* Desktop sidebar (folds down to icons) */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-950 transition-[width] duration-200 data-[collapsed=true]:w-16 lg:flex"
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-brand-border bg-white transition-[width] duration-200 data-[collapsed=true]:w-16 lg:flex"
         data-collapsed={collapsed ? 'true' : 'false'}
       >
-        <div className={`flex h-16 items-center border-b border-white/10 ${collapsed ? 'justify-center px-2' : 'px-5'}`}>
+        <div className={`flex h-16 items-center border-b border-brand-border ${collapsed ? 'justify-center px-2' : 'px-5'}`}>
           <Brand compact={collapsed} />
         </div>
-        <div id="admin-sidebar-nav" className="scrollbar-dark flex-1 overflow-y-auto overflow-x-hidden">
-          <SidebarNav sections={ADMIN_SECTIONS} counts={counts} compact={collapsed} label="Admin" tone="dark" />
+        <div id="admin-sidebar-nav" className="flex-1 overflow-y-auto overflow-x-hidden">
+          <SidebarNav sections={ADMIN_SECTIONS} counts={counts} compact={collapsed} label="Admin" />
         </div>
-        <div className={`flex border-t border-white/10 p-2 ${collapsed ? 'justify-center' : 'justify-end'}`}>
+        <div className={`flex border-t border-brand-border p-2 ${collapsed ? 'justify-center' : 'justify-end'}`}>
           <button
             type="button"
             onClick={toggleCollapsed}
@@ -107,7 +107,7 @@ export default function AdminLayout() {
             aria-controls="admin-sidebar-nav"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
@@ -117,21 +117,21 @@ export default function AdminLayout() {
       {/* Phone menu: always full labels */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
-          <div className="fixed inset-0 bg-slate-950/50" onClick={closeDrawer} aria-hidden="true" />
-          <div ref={drawerRef} className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-slate-950 shadow-modal animate-in slide-in-from-left duration-200">
-            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+          <div className="fixed inset-0 bg-slate-900/40" onClick={closeDrawer} aria-hidden="true" />
+          <div ref={drawerRef} className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-brand-border bg-white shadow-modal animate-in slide-in-from-left duration-200">
+            <div className="flex h-16 items-center justify-between border-b border-brand-border px-4">
               <Brand onClick={closeDrawer} />
               <button
                 type="button"
                 onClick={closeDrawer}
-                className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
                 aria-label="Close menu"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="scrollbar-dark flex-1 overflow-y-auto">
-              <SidebarNav sections={ADMIN_SECTIONS} counts={counts} compact={false} onNavigate={closeDrawer} label="Admin" tone="dark" />
+            <div className="flex-1 overflow-y-auto">
+              <SidebarNav sections={ADMIN_SECTIONS} counts={counts} compact={false} onNavigate={closeDrawer} label="Admin" />
             </div>
           </div>
         </div>

@@ -6,7 +6,7 @@ import { NAV_ICONS } from './icons';
 /**
  * One sidebar menu for students and admins, drawn from constants/navigation.js.
  * compact: icons only (folded admin sidebar); names stay for screen readers.
- * tone: 'light' (student sidebar) or 'dark' (admin console).
+ * tone: only 'light' today; the admin console uses the same white sidebar as students.
  */
 const TONES = {
   light: {
@@ -21,19 +21,6 @@ const TONES = {
     step: 'text-slate-400',
     ring: 'focus-visible:ring-brand-primary',
     row: 'h-10',
-  },
-  dark: {
-    heading: 'text-slate-500',
-    divider: 'border-white/10',
-    active: 'bg-white/10 text-white font-medium',
-    idle: 'text-slate-400 font-medium hover:bg-white/5 hover:text-slate-100',
-    iconActive: 'text-sky-300',
-    iconIdle: 'text-slate-500 group-hover:text-slate-300',
-    badgeActive: 'bg-amber-400 text-slate-950',
-    badgeIdle: 'bg-amber-400/15 text-amber-300',
-    step: 'text-slate-500',
-    ring: 'focus-visible:ring-sky-400',
-    row: 'h-9',
   },
 };
 

@@ -326,7 +326,7 @@ export default function ApplicationsPage() {
                 onClick={() => setStatusFilter(stage)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
                   statusFilter === stage
-                    ? 'bg-slate-900 text-white shadow-xs'
+                    ? 'bg-brand-primary text-white shadow-xs'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >
