@@ -136,7 +136,9 @@ export function toLocalInput(iso) {
 
 export function formatDate(iso) {
   if (!iso) return '';
-  const date = new Date(iso);
+  // Server times are UTC; a time with no zone (SQLite) would otherwise read as local time.
+  const text = String(iso);
+  const date = new Date(/T\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(text) ? `${text}Z` : text);
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
