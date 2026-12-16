@@ -661,6 +661,16 @@ EXPORT_COLUMNS = (
 )
 
 
+def export_cell(key: str, value) -> str:
+    if isinstance(value, list):
+        value = "; ".join(value)
+    text = "" if value is None else str(value).replace("_", " ")
+    # Stop spreadsheet apps from running a cell as a formula (same rule as the admin exports).
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r") and key != "cgpa":
+        text = "'" + text
+    return text
+
+
 async def export_csv(
     db: AsyncSession, user: User, drive_id, list_name: str, ip: Optional[str], only: Optional[list] = None
 ) -> tuple[str, str]:
@@ -672,17 +682,7 @@ async def export_csv(
     writer = csv.writer(buffer)
     writer.writerow([title for title, _ in EXPORT_COLUMNS])
     for row in data["students"]:
-        values = []
-        for _title, key in EXPORT_COLUMNS:
-            value = row.get(key)
-            if isinstance(value, list):
-                value = "; ".join(value)
-            text = "" if value is None else str(value).replace("_", " ")
-            # Stop spreadsheet formulas in exported text.
-            if text[:1] in ("=", "+", "-", "@") and key not in ("cgpa",):
-                text = "'" + text
-            values.append(text)
-        writer.writerow(values)
+        writer.writerow([export_cell(key, row.get(key)) for _title, key in EXPORT_COLUMNS])
     # Only the count goes in the log, never student details.
     db.add(AdminAuditLog(
         admin_id=user.id, admin_email=user.email, action="Exported a campus drive list",
