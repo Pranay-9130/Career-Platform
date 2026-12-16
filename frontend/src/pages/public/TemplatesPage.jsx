@@ -250,7 +250,7 @@ export default function TemplatesPage() {
         if (downloadLink.startsWith('/api/')) {
           downloadLink = `${downloadLink}${downloadLink.includes('?') ? '&' : '?'}download=1`;
         }
-        window.open(downloadLink, '_blank');
+        window.open(downloadLink, '_blank', 'noopener,noreferrer');
         return;
       } finally {
         setDownloadingId(null);
