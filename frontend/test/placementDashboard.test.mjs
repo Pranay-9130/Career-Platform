@@ -49,3 +49,8 @@ test('an older student search answer cannot replace a newer one', () => {
   assert.match(page, /if \(!current\) return;/);
   assert.match(page, /current = false;/);
 });
+
+test('a refused interest click reloads the drive so the card shows the new check', () => {
+  const page = read('src/pages/student/CampusPlacementsPage.jsx');
+  assert.match(page, /catch \(err\) \{\s*setMessage\(\{ type: 'error', text: apiError\(err, 'Something went wrong\. Try again\.'\) \}\);\s*\/\/[^\n]*\n\s*await load\(\);/);
+});

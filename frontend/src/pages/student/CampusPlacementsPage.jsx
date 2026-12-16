@@ -90,6 +90,8 @@ export default function CampusPlacementsPage() {
       await load();
     } catch (err) {
       setMessage({ type: 'error', text: apiError(err, 'Something went wrong. Try again.') });
+      // The server re-checks eligibility on every click, so show its latest answer.
+      await load();
     } finally {
       setBusy('');
     }
