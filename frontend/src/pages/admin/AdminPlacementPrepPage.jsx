@@ -38,6 +38,7 @@ import { placementPrepService } from '@/services/placementPrepService';
 import PrepUsagePanel from '@/components/placement/PrepUsagePanel';
 import { DIFFICULTIES, moveItem } from '@/utils/placementAdmin';
 import { Button, Badge, Modal, Input, Alert, Spinner } from '@/components/common';
+import { apiError } from '@/utils/institutions';
 import { useConfirmDialog } from '@/components/common/ConfirmDialog';
 
 export default function AdminPlacementPrepPage() {
@@ -58,6 +59,7 @@ export default function AdminPlacementPrepPage() {
   // Modals state
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [editMaterialModalOpen, setEditMaterialModalOpen] = useState(false);
+  const [editError, setEditError] = useState('');
   const [replacePdfModalOpen, setReplacePdfModalOpen] = useState(false);
   const [roleModalOpen, setRoleModalOpen] = useState(false);
   const [topicModalOpen, setTopicModalOpen] = useState(false);
@@ -145,6 +147,7 @@ export default function AdminPlacementPrepPage() {
       setError(null);
       let rolesData = [];
       let materialsData = [];
+      let loadProblem = null;
 
       try {
         rolesData = await placementPrepService.adminGetRoles();
@@ -154,18 +157,20 @@ export default function AdminPlacementPrepPage() {
           rolesData = await placementPrepService.getRoles();
         } catch (_) {
           rolesData = [];
+          loadProblem = 'Could not load roles. The list below may be incomplete.';
         }
       }
 
       try {
         materialsData = await placementPrepService.adminGetMaterials({ show_archived: true });
       } catch (mErr) {
-        console.error('adminGetMaterials error:', mErr);
         materialsData = [];
+        loadProblem = apiError(mErr, 'Could not load documents. The list below may be incomplete.');
       }
 
       setRoles(rolesData || []);
       setMaterials(materialsData || []);
+      if (loadProblem) setError(loadProblem);
 
       if (rolesData && rolesData.length > 0 && !uploadRoleId) {
         setUploadRoleId(rolesData[0].id);
@@ -341,6 +346,7 @@ export default function AdminPlacementPrepPage() {
     setEditTopicId(material.topic_id || '');
     setEditIsPublished(material.is_published);
     setEditDifficulty(material.difficulty || '');
+    setEditError('');
     setEditMaterialModalOpen(true);
   };
 
@@ -363,8 +369,7 @@ export default function AdminPlacementPrepPage() {
       setEditMaterialModalOpen(false);
       setTimeout(() => setSuccessMsg(null), 4000);
     } catch (err) {
-      console.error('Update failed:', err);
-      alert(err.response?.data?.detail || 'Failed to update document.');
+      setEditError(apiError(err, 'Could not update the document.'));
     } finally {
       setSavingEdit(false);
     }
@@ -417,8 +422,7 @@ export default function AdminPlacementPrepPage() {
     try {
       await placementPrepService.downloadMaterial(material.id, material.file_name);
     } catch (err) {
-      console.error('Download error:', err);
-      alert('Unable to download PDF file.');
+      setError(apiError(err, 'Could not download the PDF.'));
     }
   };
 
@@ -612,8 +616,9 @@ export default function AdminPlacementPrepPage() {
       setDeleteTarget(null);
       setTimeout(() => setSuccessMsg(null), 4000);
     } catch (err) {
-      console.error('Delete failed:', err);
-      alert('Delete operation failed.');
+      setDeleteConfirmModalOpen(false);
+      setDeleteTarget(null);
+      setError(apiError(err, 'Could not delete. Try again.'));
     }
   };
 
@@ -1254,6 +1259,7 @@ export default function AdminPlacementPrepPage() {
             </div>
 
             <form onSubmit={handleEditSubmit} className="p-6 space-y-4">
+              {editError && <Alert variant="danger">{editError}</Alert>}
               <div>
                 <label htmlFor="prep-title" className="block text-xs font-bold text-slate-700 uppercase mb-1">Title *</label>
                 <input

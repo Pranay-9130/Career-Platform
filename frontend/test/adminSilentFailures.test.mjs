@@ -26,3 +26,14 @@ test('admin dashboard shows a banner when an action or list load fails', () => {
   // No catch block is left that only logs.
   assert.doesNotMatch(page, /console\.error\([^)]*\);\s*\}/);
 });
+
+test('placement prep admin uses the page banner, not browser alerts', () => {
+  const page = read('src/pages/admin/AdminPlacementPrepPage.jsx');
+  assert.doesNotMatch(page, /\balert\(/);
+  assert.match(page, /setError\(apiError\(err, 'Could not delete\. Try again\.'\)\)/);
+  assert.match(page, /setEditError\(apiError\(err, 'Could not update the document\.'\)\)/);
+  assert.match(page, /\{editError && <Alert variant="danger">\{editError\}<\/Alert>\}/);
+  assert.match(page, /setError\(apiError\(err, 'Could not download the PDF\.'\)\)/);
+  assert.match(page, /Could not load documents\. The list below may be incomplete\./);
+  assert.match(page, /if \(loadProblem\) setError\(loadProblem\)/);
+});
