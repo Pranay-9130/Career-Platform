@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle, Download, Pencil, RefreshCw } from 'lucide-react';
 import Alert from '@/components/common/Alert';
@@ -75,10 +75,16 @@ export default function DriveDetailPage() {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
 
+  // Switching lists or typing fast must not let an older answer replace a newer one.
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const ticket = ++latest.current;
     try {
-      setData(await campusService.driveStudents(id, list, search));
+      const result = await campusService.driveStudents(id, list, search);
+      if (ticket !== latest.current) return;
+      setData(result);
     } catch (err) {
+      if (ticket !== latest.current) return;
       setMessage({ type: 'error', text: apiError(err, 'Could not load the drive.') });
     }
   }, [id, list, search]);

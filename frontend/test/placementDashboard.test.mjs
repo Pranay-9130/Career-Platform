@@ -60,3 +60,10 @@ test('the drive editor ignores an older eligible count', () => {
   assert.match(page, /let current = true;[\s\S]*\.then\(\(p\) => current && setPreview/);
   assert.match(page, /current = false;\s*clearTimeout\(handle\);/);
 });
+
+test('drive detail shows only the answer for the latest list and search', () => {
+  const page = read('src/pages/student/DriveDetailPage.jsx');
+  assert.match(page, /const latest = useRef\(0\);/);
+  assert.match(page, /const ticket = \+\+latest\.current;/);
+  assert.match(page, /if \(ticket !== latest\.current\) return;/);
+});
