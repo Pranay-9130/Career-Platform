@@ -205,3 +205,35 @@ export function verifiableNow(values = {}, verification = {}) {
   return VERIFIABLE.filter(([field]) => values[field] !== null && values[field] !== undefined && values[field] !== ''
     && verification[field] !== 'verified').map(([field]) => field);
 }
+
+/** What staff should look at first, built only from real counts. Empty when nothing waits. */
+export function attentionItems(data) {
+  if (!data) return [];
+  const items = [];
+  const plural = (n, one, many) => (n === 1 ? one : many);
+  if (data.pending_changes) {
+    items.push({ text: `${data.pending_changes} ${plural(data.pending_changes, 'detail change', 'detail changes')} from students to approve`, to: '/placement/changes' });
+  }
+  if (data.flagged_interest) {
+    items.push({ text: `${data.flagged_interest} interested ${plural(data.flagged_interest, 'student no longer matches', 'students no longer match')} a drive after a rule change`, to: '/placement/drives?status=published' });
+  }
+  if (data.drives?.draft) {
+    items.push({ text: `${data.drives.draft} ${plural(data.drives.draft, 'draft drive is', 'draft drives are')} not published yet`, to: '/placement/drives?status=draft' });
+  }
+  if (data.waiting_links) {
+    items.push({ text: `${data.waiting_links} ${plural(data.waiting_links, 'student is', 'students are')} waiting for AspirePath to approve their college link`, to: '/placement/college' });
+  }
+  return items;
+}
+
+/** Drives page: status tab, text search on title and company, then sort. Pure, for tests. */
+export function filterDrives(drives = [], { status = '', search = '', sort = 'newest' } = {}) {
+  const q = search.trim().toLowerCase();
+  const rows = drives.filter((d) => (!status || d.status === status)
+    && (!q || `${d.title} ${d.company_name}`.toLowerCase().includes(q)));
+  const time = (value, empty) => (value ? new Date(value).getTime() : empty);
+  if (sort === 'deadline') {
+    return [...rows].sort((a, b) => time(a.deadline, Infinity) - time(b.deadline, Infinity));
+  }
+  return [...rows].sort((a, b) => time(b.created_at, 0) - time(a.created_at, 0));
+}

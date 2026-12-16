@@ -77,6 +77,45 @@ export const institutionService = {
     return response.data;
   },
 
+  // ------------------------------------------------------------ add a college
+
+  async myCollegeRequest() {
+    const response = await api.get('/institutions/requests/me');
+    return response.data;
+  },
+
+  async requestCollege(payload) {
+    const response = await api.post('/institutions/requests', payload);
+    return response.data;
+  },
+
+  async resendCollegeRequestCode(id) {
+    const response = await api.post(`/institutions/requests/${id}/resend`);
+    return response.data;
+  },
+
+  async verifyCollegeRequest(id, code) {
+    const response = await api.post(`/institutions/requests/${id}/verify`, { code });
+    return response.data;
+  },
+
+  async cancelCollegeRequest(id) {
+    const response = await api.delete(`/institutions/requests/${id}`);
+    return response.data;
+  },
+
+  async adminCollegeRequests(params = {}) {
+    const response = await api.get('/admin/institutions/requests', { params });
+    return response.data;
+  },
+
+  async adminDecideCollegeRequest(id, action, reason, collegeName) {
+    const response = await api.post(`/admin/institutions/requests/${id}/decision`, {
+      action, reason: reason || null, college_name: collegeName || null,
+    });
+    return response.data;
+  },
+
   // ------------------------------------------------------------ admin
 
   async adminList() {

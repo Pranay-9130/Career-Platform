@@ -78,6 +78,32 @@ export function validateFacultyForm(form) {
   return errors;
 }
 
+/** Split "a.edu, @b.edu" into clean domains for a college request. */
+export function parseDomains(value) {
+  return [...new Set(String(value || '').split(/[\s,;]+/).map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean))];
+}
+
+/** Checks the add-your-college form before it is sent; the server checks again. */
+export function validateCollegeRequest(form) {
+  const errors = {};
+  if (String(form.college_name || '').trim().length < 3) errors.college_name = 'Enter the full college name.';
+  if (!String(form.city || '').trim()) errors.city = 'Enter the city.';
+  const domains = parseDomains(form.domains);
+  if (!domains.length) errors.domains = 'Add the domain your college emails use, for example aurora.edu.in.';
+  else if (domains.length > 5) errors.domains = 'Add at most 5 domains.';
+  const email = String(form.official_email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) errors.official_email = 'Enter your full official email.';
+  else if (domains.length && !domains.includes(email.split('@')[1])) {
+    errors.official_email = 'Use an email on one of the domains above.';
+  }
+  if (String(form.designation || '').trim().length < 2) errors.designation = 'Enter your role, for example Training and placement officer.';
+  const website = String(form.website || '').trim();
+  if (website && !/^https?:\/\/\S+$/i.test(website)) errors.website = 'Start the website with https://';
+  const count = String(form.student_count || '').trim();
+  if (count && !/^\d+$/.test(count)) errors.student_count = 'Enter a whole number.';
+  return errors;
+}
+
 export function cleanCode(value) {
   return String(value || '').replace(/\D/g, '').slice(0, 6);
 }

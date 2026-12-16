@@ -23,6 +23,12 @@ export const campusService = {
   async preview(criteria, institutionId) {
     return (await api.post('/campus/drives/preview', { criteria, institution_id: institutionId || null })).data;
   },
+  async copyDrive(id) {
+    return (await api.post(`/campus/drives/${id}/copy`)).data;
+  },
+  async college() {
+    return (await api.get('/campus/college')).data;
+  },
   async action(id, action) {
     return (await api.post(`/campus/drives/${id}/${action}`)).data;
   },
