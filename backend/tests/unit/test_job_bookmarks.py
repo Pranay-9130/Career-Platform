@@ -116,3 +116,23 @@ async def test_saved_closed_job_can_still_be_removed(client, db_session):
     resp = await client.post(f"/api/jobs/{job.id}/bookmark")
     assert resp.status_code == 200
     assert resp.json()["bookmarked"] is False
+
+
+@pytest.mark.asyncio
+async def test_a_second_save_click_that_loses_the_race_reports_saved_not_500(client, db_session, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    job = await add_job(db_session)
+    real_commit = db_session.commit
+    calls = {"n": 0}
+
+    async def racing_commit():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise IntegrityError("INSERT", {}, Exception("uq_user_job_bookmark"))
+        return await real_commit()
+
+    monkeypatch.setattr(db_session, "commit", racing_commit)
+    res = await client.post(f"/api/jobs/{job.id}/bookmark")
+    assert res.status_code == 200
+    assert res.json()["bookmarked"] is True

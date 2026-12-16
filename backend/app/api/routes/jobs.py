@@ -4,6 +4,7 @@ import time
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, func, or_, desc, asc, cast, String, literal, union_all
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -308,9 +309,14 @@ async def toggle_job_bookmark(
     else:
         new_bm = JobBookmark(user_id=current_user.id, job_id=job.id)
         db.add(new_bm)
-        await db.commit()
+        job_id = job.id
+        try:
+            await db.commit()
+        except IntegrityError:
+            # A second click already saved this job; report the saved state.
+            await db.rollback()
         return JobBookmarkToggleResponse(
-            job_id=job.id,
+            job_id=job_id,
             bookmarked=True,
             message="Job saved to your workspace.",
         )
