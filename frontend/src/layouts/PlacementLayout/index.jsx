@@ -10,6 +10,8 @@ import { PLACEMENT_SECTIONS, getPageKey } from '@/constants/navigation';
 import { campusService } from '@/services/campusService';
 import { institutionService } from '@/services/institutionService';
 import { isPlacementStaff } from '@/utils/campus';
+import { retryTransient } from '@/utils/retryTransient';
+import { isColdStartError } from '@/services/apiWarmup';
 
 function Logo({ onClick }) {
   return (
@@ -74,6 +76,7 @@ export default function PlacementLayout() {
   const location = useLocation();
   const [staff, setStaff] = useState(null);
   const [overview, setOverview] = useState(null);
+  const [overviewError, setOverviewError] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const drawerRef = useRef(null);
@@ -85,17 +88,20 @@ export default function PlacementLayout() {
       setStaff(true);
       return undefined;
     }
-    institutionService.getMine()
+    // A sleeping API must not show real staff the "no access" page, so lost requests are retried.
+    retryTransient(() => institutionService.getMine(), { isFinal: (error) => !live || !isColdStartError(error) })
       .then((mine) => live && setStaff(isPlacementStaff(user, mine)))
       .catch(() => live && setStaff(false));
     return () => { live = false; };
   }, [user]);
 
   const loadOverview = useCallback(async () => {
+    setOverviewError(false);
     try {
-      setOverview(await campusService.overview());
+      setOverview(await retryTransient(() => campusService.overview(), { isFinal: (error) => !isColdStartError(error) }));
     } catch {
       setOverview(null);
+      setOverviewError(true);
     }
   }, []);
 
@@ -193,7 +199,7 @@ export default function PlacementLayout() {
           {staff === false && <NoAccess />}
           {staff && (
             <Suspense key={getPageKey(location.pathname)} fallback={<PageSkeleton />}>
-              <Outlet context={{ overview, refreshOverview: loadOverview }} />
+              <Outlet context={{ overview, overviewError, refreshOverview: loadOverview }} />
             </Suspense>
           )}
         </main>

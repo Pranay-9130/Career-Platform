@@ -7,7 +7,7 @@ import { attentionItems, formatDate } from '@/utils/campus';
 import { PageHead, Pilot, Stat, panel } from './shared';
 
 export default function PlacementOverviewPage() {
-  const { overview } = useOutletContext() || {};
+  const { overview, overviewError, refreshOverview } = useOutletContext() || {};
   const [metrics, setMetrics] = useState(null);
 
   useEffect(() => {
@@ -15,6 +15,16 @@ export default function PlacementOverviewPage() {
     if (overview?.colleges?.length === 1) campusService.pilotMetrics().then(setMetrics).catch(() => setMetrics(null));
   }, [overview?.colleges?.length]);
 
+  if (!overview && overviewError) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-slate-700">Could not load your placement overview.</p>
+        <button type="button" onClick={refreshOverview} className="text-sm font-semibold text-brand-primary hover:underline">
+          Try again
+        </button>
+      </div>
+    );
+  }
   if (!overview) return <p className="text-sm text-slate-500">Loading...</p>;
   const college = overview.colleges.length === 1 ? overview.colleges[0].name : `${overview.colleges.length} colleges`;
   const attention = attentionItems(overview);

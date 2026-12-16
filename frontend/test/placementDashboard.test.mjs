@@ -32,3 +32,13 @@ test('old placement cell links open the new pages', () => {
   assert.match(redirect, /replace\(\/\^\\\/placement-cell\/, '\/placement'\)/);
   assert.match(read('src/App.jsx'), /path="\/placement-cell\/\*"/);
 });
+
+test('a waking server does not lock placement staff out or leave the overview loading', () => {
+  const layout = read('src/layouts/PlacementLayout/index.jsx');
+  assert.match(layout, /retryTransient\(\s*\(\) => institutionService\.getMine\(\)/);
+  assert.match(layout, /retryTransient\(\s*\(\) => campusService\.overview\(\)/);
+  assert.match(layout, /overviewError/);
+  const page = read('src/pages/placement/PlacementOverviewPage.jsx');
+  assert.match(page, /overviewError/);
+  assert.match(page, /Try again/);
+});
