@@ -237,3 +237,9 @@ export function filterDrives(drives = [], { status = '', search = '', sort = 'ne
   }
   return [...rows].sort((a, b) => time(b.created_at, 0) - time(a.created_at, 0));
 }
+
+/** Where someone lands after signing in with no page asked for: staff go to their placement dashboard. */
+export function landingFor(user, mine) {
+  if (!user || user.role === 'ADMIN') return null;
+  return isPlacementStaff(user, mine) ? '/placement' : '/dashboard';
+}

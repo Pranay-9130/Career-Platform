@@ -16,6 +16,8 @@ import { getDashboardPath, getInternalPath } from '@/utils/navigation';
 import { classifyLoginError } from '@/services/authErrors';
 import { dashboardService } from '@/services/dashboardService';
 import { adminService } from '@/services/adminService';
+import { institutionService } from '@/services/institutionService';
+import { landingFor } from '@/utils/campus';
 import api from '@/services/api';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 import { clearDeletionScheduled, markDeletionCancelled, peekDeletionScheduled } from '@/utils/accountDeletion';
@@ -134,10 +136,22 @@ export default function LoginPage() {
     }
   };
 
-  const finishSignIn = (response) => {
+  // Placement staff land on their own dashboard. Waits at most 1.5 seconds, then uses the normal page.
+  const staffLanding = async (account) => {
+    const mine = await Promise.race([
+      institutionService.getMine().catch(() => null),
+      new Promise((resolve) => { setTimeout(() => resolve(null), 1500); }),
+    ]);
+    return landingFor(account, mine);
+  };
+
+  const finishSignIn = async (response) => {
     if (response.deletion_cancelled) markDeletionCancelled();
-    const targetPath = getDestination(response.user);
+    let targetPath = getDestination(response.user);
     const isAdmin = response.user.role === 'ADMIN';
+    if (!isAdmin && targetPath === getDashboardPath(response.user)) {
+      targetPath = (await staffLanding(response.user)) || targetPath;
+    }
     if (targetPath === getDashboardPath(response.user)) {
       preloadDashboard(isAdmin);
       // Start the authenticated read while route chunks load. The API client
@@ -157,7 +171,7 @@ export default function LoginPage() {
     setIsSubmitting(true);
     setLoginError(null);
     try {
-      finishSignIn(await loginWithGoogle(credential));
+      await finishSignIn(await loginWithGoogle(credential));
     } catch (err) {
       setLoginError(classifyLoginError(err));
     } finally {
@@ -182,7 +196,7 @@ export default function LoginPage() {
         formData.rememberMe
       );
       preloadLikelyDashboard();
-      finishSignIn(await loginRequest);
+      await finishSignIn(await loginRequest);
     } catch (err) {
       const classified = classifyLoginError(err);
       setLoginError(classified);
