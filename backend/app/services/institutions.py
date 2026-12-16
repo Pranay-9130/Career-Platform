@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Union
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, select
+from sqlalchemy import and_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -429,6 +429,17 @@ TRANSITIONS = {
 NEW_STATUS = {"approve": "approved", "reject": "rejected", "revoke": "revoked"}
 
 
+async def _claim(db: AsyncSession, model, row_id, statuses: tuple, admin: User) -> None:
+    """Marks the row as being decided only if it is still waiting, so two decisions at once get 409."""
+    claimed = await db.execute(
+        update(model).where(model.id == row_id, model.status.in_(statuses))
+        .values(decided_by=admin.id).execution_options(synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        await db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Someone has already decided this request.")
+
+
 async def decide(db: AsyncSession, row: Membership, action: str, reason: Optional[str], admin: User) -> Membership:
     if action not in TRANSITIONS:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown action.")
@@ -445,6 +456,7 @@ async def decide(db: AsyncSession, row: Membership, action: str, reason: Optiona
             await _check_student_claims(db, row)
         else:
             await _check_faculty_claims(db, row)
+    await _claim(db, type(row), row.id, TRANSITIONS[action], admin)
     row.status = NEW_STATUS[action]
     row.reason = reason
     row.decided_by = admin.id
@@ -632,6 +644,8 @@ async def decide_change(
         if not institution or institution.status != "approved":
             raise HTTPException(status.HTTP_409_CONFLICT, "Approve the college first.")
         await _check_claim(db, request.user_id, institution.id, request.institutional_email, request.new_roll_number)
+    await _claim(db, MembershipRequest, request.id, ("pending_approval",), admin)
+    if action == "approve":
         # Moving to another college ends access to the old one in the same commit.
         link.institution_id = institution.id
         link.institutional_email = request.institutional_email

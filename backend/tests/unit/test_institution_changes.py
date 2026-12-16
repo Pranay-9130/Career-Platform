@@ -310,3 +310,54 @@ async def test_account_deletion_removes_changes_history_and_recovery(client, db_
     await db_session.commit()
     for model in (MembershipRequest, MembershipEvent, RecoveryEmail):
         assert (await db_session.execute(select(model))).first() is None
+
+
+@pytest.mark.asyncio
+async def test_a_change_the_student_just_cancelled_is_not_approved(client, db_session):
+    from fastapi import HTTPException
+    from sqlalchemy import update
+    from app.services import institutions as service
+
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+    link = await approved_link(client, db_session, student, college)
+    act_as(student)
+    change = (await client.post("/api/institutions/me/student/change", json=link_body(college, roll="21au009"))).json()
+
+    stale = await db_session.get(MembershipRequest, uuid.UUID(change["id"]))
+    # The student cancels after the admin opened the request.
+    await db_session.execute(
+        update(MembershipRequest).where(MembershipRequest.id == stale.id).values(status="cancelled")
+        .execution_options(synchronize_session=False)
+    )
+    with pytest.raises(HTTPException) as caught:
+        await service.decide_change(db_session, stale, "approve", None, admin)
+    assert caught.value.status_code == 409
+    row = (await db_session.execute(
+        select(StudentMembership.roll_number).where(StudentMembership.id == uuid.UUID(link["id"]))
+    )).scalar_one()
+    assert row == "21AU001"
+
+
+@pytest.mark.asyncio
+async def test_a_link_another_admin_just_rejected_is_not_approved(client, db_session):
+    from fastapi import HTTPException
+    from sqlalchemy import update
+    from app.services import institutions as service
+
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+    link = await link_and_verify(client, student, college)
+    stale = await db_session.get(StudentMembership, uuid.UUID(link["id"]))
+    stale.status = "pending_approval"
+    await db_session.commit()
+    await db_session.refresh(stale)
+    await db_session.execute(
+        update(StudentMembership).where(StudentMembership.id == stale.id).values(status="rejected")
+        .execution_options(synchronize_session=False)
+    )
+    with pytest.raises(HTTPException) as caught:
+        await service.decide(db_session, stale, "approve", None, admin)
+    assert caught.value.status_code == 409
