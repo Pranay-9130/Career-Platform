@@ -71,12 +71,17 @@ export default function DriveEditorPage() {
   useEffect(() => {
     const institutionId = id ? drive?.institution_id : collegeId;
     if (!institutionId) return undefined;
+    // Only the count for the latest rules may show.
+    let current = true;
     const handle = setTimeout(() => {
       campusService.preview(rules, institutionId)
-        .then((p) => setPreview({ ...p, error: '' }))
-        .catch((err) => setPreview((p) => ({ ...(p || {}), error: apiError(err, 'Check the rules.') })));
+        .then((p) => current && setPreview({ ...p, error: '' }))
+        .catch((err) => current && setPreview((p) => ({ ...(p || {}), error: apiError(err, 'Check the rules.') })));
     }, 400);
-    return () => clearTimeout(handle);
+    return () => {
+      current = false;
+      clearTimeout(handle);
+    };
   }, [rules, id, drive, collegeId]);
 
   const setD = (field) => (event) => setDetails((d) => ({ ...d, [field]: event.target.value }));

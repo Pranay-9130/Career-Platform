@@ -54,3 +54,9 @@ test('a refused interest click reloads the drive so the card shows the new check
   const page = read('src/pages/student/CampusPlacementsPage.jsx');
   assert.match(page, /catch \(err\) \{\s*setMessage\(\{ type: 'error', text: apiError\(err, 'Something went wrong\. Try again\.'\) \}\);\s*\/\/[^\n]*\n\s*await load\(\);/);
 });
+
+test('the drive editor ignores an older eligible count', () => {
+  const page = read('src/pages/student/DriveEditorPage.jsx');
+  assert.match(page, /let current = true;[\s\S]*\.then\(\(p\) => current && setPreview/);
+  assert.match(page, /current = false;\s*clearTimeout\(handle\);/);
+});
