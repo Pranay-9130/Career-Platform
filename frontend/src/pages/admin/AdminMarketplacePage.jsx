@@ -61,8 +61,8 @@ export default function AdminMarketplacePage() {
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Marketplace listings</h1>
-          <p className="text-sm text-slate-600 mt-1">Check each listing before students can see it.</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Marketplace</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">Check each listing before students can see it.</p>
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor="market-queue" className="sr-only">Show listings</label>

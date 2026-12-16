@@ -1,19 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArrowDown,
-  ArrowUp,
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Route,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, Plus, RefreshCw, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import Textarea from '@/components/common/Textarea';
@@ -315,11 +301,8 @@ export default function AdminCareerRolesPage() {
 
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-xl bg-blue-50 p-2 text-brand-primary"><Route className="h-5 w-5" /></span>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Career roles</h1>
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Career roles</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
             The roles students pick in Skill Intelligence and Career Discovery, with their skills, roadmap stages and links.
           </p>
         </div>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { History, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import Button from '@/components/common/Button';
 import { adminToolsService } from '@/services/adminToolsService';
 import { describeAuditDetails, formatAuditTime } from '@/utils/adminEmail';
@@ -43,13 +43,8 @@ export default function AdminAuditLogPage() {
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
-              <History className="w-5 h-5" />
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Admin action log</h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-1">Every change an admin made, newest first.</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Action log</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">Every change an admin made, newest first.</p>
         </div>
         <div className="flex items-center gap-2">
           <label htmlFor="audit-action" className="sr-only">Filter by action</label>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Building2, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
@@ -442,13 +442,10 @@ export default function AdminCollegesPage() {
   const { confirm, confirmDialog } = useConfirmDialog();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+    <div className="mx-auto max-w-5xl space-y-6 pb-12">
       <div>
-        <div className="flex items-center gap-2">
-          <Building2 className="h-6 w-6 text-brand-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Colleges</h1>
-        </div>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Colleges</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
           Add colleges or approve requests from placement officers, then approve the students and staff who link to them.
         </p>
       </div>

@@ -129,8 +129,8 @@ export default function AdminUsersPage() {
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">User accounts</h1>
-          <p className="text-sm text-slate-600 mt-1">Click a name to see the profile and activity. Disable an account to sign it out everywhere and block sign-in.</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">User accounts</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">Click a name to see the profile and activity. Disable an account to sign it out everywhere and block sign-in.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" leftIcon={RefreshCw} onClick={load}>Refresh</Button>

@@ -81,8 +81,8 @@ export default function AdminProjectCatalogPage() {
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Live projects</h1>
-          <p className="text-sm text-slate-600 mt-1">Feature projects on the showcase, change their category or take them down.</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Live projects</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">Feature projects on the showcase, change their category or take them down.</p>
         </div>
         <Button variant="outline" size="sm" leftIcon={RefreshCw} onClick={load}>Refresh</Button>
       </div>

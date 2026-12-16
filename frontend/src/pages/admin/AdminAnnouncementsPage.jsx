@@ -166,16 +166,9 @@ export default function AdminAnnouncementsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
-              <Megaphone className="w-5 h-5 text-blue-600" />
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Feature Announcements ("What's New")
-            </h1>
-          </div>
-          <p className="text-sm text-slate-500 mt-1">
-            Publish new platform features and track student engagement across announcements.
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Announcements</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
+            Tell students about new features in the "What's new" panel and see who opened each one.
           </p>
         </div>
 

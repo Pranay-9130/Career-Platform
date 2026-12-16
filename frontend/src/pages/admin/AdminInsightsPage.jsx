@@ -73,8 +73,8 @@ export default function AdminInsightsPage() {
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Career insights</h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Career insights</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
             Career Discovery and Skill Intelligence totals. Only counts are shown, never individual students.
           </p>
         </div>

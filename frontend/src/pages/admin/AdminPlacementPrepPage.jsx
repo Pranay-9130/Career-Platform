@@ -623,20 +623,13 @@ export default function AdminPlacementPrepPage() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6 pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
-              Admin Console
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Placement Preparation Library Management
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Manage preparation roles, curriculum topics, and upload verified technical PDF materials.
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Placement preparation</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
+            Roles, topics and the PDF guides students download to prepare for placements.
           </p>
         </div>
 

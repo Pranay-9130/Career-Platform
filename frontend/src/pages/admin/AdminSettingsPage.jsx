@@ -96,8 +96,8 @@ export default function AdminSettingsPage() {
   return (
     <form onSubmit={save} className="max-w-3xl mx-auto space-y-6 pb-12">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Platform settings</h1>
-        <p className="text-sm text-slate-600 mt-1">Turn tools on or off, set upload limits, grading scales and project categories.</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Settings</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">Turn tools on or off, set upload limits, grading scales and project categories.</p>
       </div>
       {loading ? <p className="text-sm text-slate-500">Loading settings...</p> : null}
 

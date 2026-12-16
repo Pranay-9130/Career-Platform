@@ -111,7 +111,7 @@ export default function AdminJobApplicantsPage() {
       
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">
             {job ? `${job.title} at ${job.company_name}` : 'Applicants'}
           </h1>
           <p className="text-sm text-slate-600 mt-1">

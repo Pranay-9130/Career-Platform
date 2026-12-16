@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Mail, Send, RefreshCw, Users, AlertCircle } from 'lucide-react';
+import { Send, RefreshCw, Users, AlertCircle } from 'lucide-react';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
 import Modal from '@/components/common/Modal';
@@ -120,13 +120,8 @@ export default function AdminEmailPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
       <div>
-        <div className="flex items-center gap-2">
-          <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
-            <Mail className="w-5 h-5" />
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Email students</h1>
-        </div>
-        <p className="text-sm text-slate-500 mt-1">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Email students</h1>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
           Send one plain email to a group of students. Students who turned these emails off are skipped.
         </p>
       </div>
