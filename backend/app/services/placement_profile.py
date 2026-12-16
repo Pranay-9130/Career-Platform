@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.profile_links import normalize_profile_url
@@ -532,10 +532,21 @@ async def decide_change(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a reason the student will see.")
     profile = await db.get(PlacementProfile, row.profile_id)
     if action == "approve":
-        value = _decode(row.new_value)
         check = {f: getattr(profile, f) for f in PROFILE_FIELDS}
-        check[row.field] = value
+        check[row.field] = _decode(row.new_value)
         _check_scores(check)
+    # Claim the request so a second reviewer deciding at the same moment gets 409.
+    claimed = await db.execute(
+        update(AcademicChangeRequest)
+        .where(AcademicChangeRequest.id == row.id, AcademicChangeRequest.status == "pending")
+        .values(decided_by=reviewer.id)
+        .execution_options(synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        await db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This request is already decided.")
+    if action == "approve":
+        value = _decode(row.new_value)
         setattr(profile, row.field, value)
         verification = dict(profile.verification or {})
         verification[row.field] = "verified"

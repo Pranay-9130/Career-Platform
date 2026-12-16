@@ -296,3 +296,39 @@ async def test_account_deletion_removes_placement_data(client, db_session):
     await db_session.commit()
     for model in (PlacementProfile, AcademicChangeRequest):
         assert (await db_session.execute(select(model))).first() is None
+
+
+async def test_a_change_another_reviewer_just_rejected_is_not_approved(client, db_session):
+    import uuid
+    from fastapi import HTTPException
+    from sqlalchemy import update
+    from app.services import placement_profile as service
+
+    college = await make_college(db_session)
+    student = await make_user(db_session, "ravi@example.com")
+    await link_student(db_session, student, college)
+    teacher = await make_faculty(db_session, college)
+    student_id = student.id
+    act_as(student)
+    await save(client, 3, {"cgpa": 8.1, "cgpa_scale": "10"})
+    act_as(teacher)
+    await client.post(f"/api/campus/students/{student.id}/verify", json={"fields": ["cgpa", "cgpa_scale"]})
+    act_as(student)
+    await save(client, 3, {"cgpa": 9.9, "cgpa_scale": "10"})
+
+    act_as(teacher)
+    waiting = (await client.get("/api/campus/academic-changes")).json()
+    stale = await db_session.get(AcademicChangeRequest, uuid.UUID(waiting[0]["id"]))
+    # Another reviewer's rejection lands after this reviewer loaded the request.
+    await db_session.execute(
+        update(AcademicChangeRequest).where(AcademicChangeRequest.id == stale.id).values(status="rejected")
+        .execution_options(synchronize_session=False)
+    )
+    assert stale.status == "pending"
+
+    with pytest.raises(HTTPException) as caught:
+        await service.decide_change(db_session, teacher, stale.id, "approve", None)
+    assert caught.value.status_code == 409
+    profile = (await db_session.execute(select(PlacementProfile).where(PlacementProfile.user_id == student_id))).scalar_one()
+    await db_session.refresh(profile)
+    assert profile.cgpa == 8.1
