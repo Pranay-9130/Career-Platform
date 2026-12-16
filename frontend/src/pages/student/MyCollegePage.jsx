@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Clock, KeyRound, MailCheck } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
@@ -24,7 +25,7 @@ import {
 
 const panel = 'rounded-xl border border-brand-border bg-white p-5 sm:p-6';
 
-function CodeForm({ email, onVerify, onResend, onEdit, busy }) {
+export function CodeForm({ email, onVerify, onResend, onEdit, busy }) {
   const [code, setCode] = useState('');
   return (
     <form
@@ -296,6 +297,9 @@ function FacultySection({ colleges, requests, onChanged }) {
       <h2 id="faculty-heading" className="text-base font-semibold text-slate-900">Placement staff access</h2>
       <p className="mt-1 text-sm text-slate-600">
         For placement officers and faculty. An AspirePath admin checks every request before access is given.
+      </p>
+      <p className="mt-1 text-sm text-slate-600">
+        College not on AspirePath yet? <Link to="/register-college" className="font-medium text-brand-primary underline">Add your college</Link> and become its first placement staff member.
       </p>
       {message.text && <Alert variant={message.type} className="mt-4">{message.text}</Alert>}
 

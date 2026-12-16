@@ -62,6 +62,7 @@ function NoAccess() {
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <LinkButton to="/my-college">Ask for staff access</LinkButton>
+        <LinkButton to="/register-college" variant="outline">Add your college</LinkButton>
       </div>
     </div>
   );
