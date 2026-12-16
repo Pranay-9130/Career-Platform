@@ -62,3 +62,9 @@ test('metrics shows an empty note instead of a blank project list', () => {
   assert.match(page, /No projects yet\./);
   assert.match(page, /label="Prep guide downloads"/);
 });
+
+test('monitoring cards wrap their value instead of cutting it off', () => {
+  const page = read('src/pages/admin/AdminMonitoringPage.jsx');
+  assert.match(page, /mt-1 break-words text-lg font-semibold/);
+  assert.doesNotMatch(page, /mt-1 truncate text-lg/);
+});

@@ -10,7 +10,7 @@ function Stat({ label, value, tone, detail }) {
   return (
     <div className="min-w-0 bg-white rounded-2xl border border-slate-200 p-4">
       <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className={`mt-1 truncate text-lg font-semibold ${tone ? TONES[tone] : 'text-slate-900'}`}>{value}</p>
+      <p className={`mt-1 break-words text-lg font-semibold leading-snug ${tone ? TONES[tone] : 'text-slate-900'}`}>{value}</p>
       {detail && <p className="mt-0.5 break-words text-xs text-slate-500">{detail}</p>}
     </div>
   );

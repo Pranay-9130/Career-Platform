@@ -5,7 +5,7 @@ Kept in memory per server process: numbers reset when the server restarts.
 import threading
 from collections import deque
 from datetime import datetime, timezone
-from typing import Deque, Dict, List
+from typing import Deque, Dict
 
 SLOW_REQUEST_MS = 500
 _KEEP = 50
