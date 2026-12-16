@@ -42,3 +42,10 @@ test('a waking server does not lock placement staff out or leave the overview lo
   assert.match(page, /overviewError/);
   assert.match(page, /Try again/);
 });
+
+test('an older student search answer cannot replace a newer one', () => {
+  const page = read('src/pages/placement/PlacementStudentsPage.jsx');
+  assert.match(page, /let current = true;/);
+  assert.match(page, /if \(!current\) return;/);
+  assert.match(page, /current = false;/);
+});

@@ -21,16 +21,24 @@ export default function PlacementStudentsPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // Only the answer for the latest filters may update the list.
+    let current = true;
     const handle = setTimeout(async () => {
       const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
       try {
-        setData(await campusService.students({ ...params, limit: 200 }));
+        const result = await campusService.students({ ...params, limit: 200 });
+        if (!current) return;
+        setData(result);
         setError('');
       } catch (err) {
+        if (!current) return;
         setError(apiError(err, 'Could not load students.'));
       }
     }, 250);
-    return () => clearTimeout(handle);
+    return () => {
+      current = false;
+      clearTimeout(handle);
+    };
   }, [filters]);
 
   const set = (field) => (event) => setFilters((f) => ({ ...f, [field]: event.target.value }));
