@@ -1,4 +1,4 @@
-import api from './api';
+import api from './api.js';
 
 // The API runs on a host that sleeps when idle and needs up to a minute to start.
 // Sign in waits for it here instead of failing on the first slow request.

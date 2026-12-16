@@ -1,7 +1,21 @@
 import api, { executeTokenRefresh, clearApiCache } from './api.js';
 import { authStorage } from './authStorage.js';
+import { isColdStartError, waitForApi } from './apiWarmup.js';
 
 let loginPromise = null;
+
+// Sign in waits for a sleeping API to start, and tries once more if the first
+// request is lost while it boots. A wrong password or other answer is not retried.
+async function signInRequest(send) {
+  await waitForApi();
+  try {
+    return await send();
+  } catch (error) {
+    if (!isColdStartError(error)) throw error;
+    await waitForApi();
+    return send();
+  }
+}
 
 export const authService = {
   getToken: () => authStorage.getToken(),
@@ -46,13 +60,8 @@ export const authService = {
   login: async (credentials, persistent = true) => {
     if (!loginPromise) {
       loginPromise = (async () => {
-        // Keep authentication bounded independently from slower upload/data APIs.
-        // A 25s timeout ensures cloud cold-starts and connection handshakes can finish
-        // without falsely aborting valid login requests before the server responds.
-        const response = await api.post(
-          '/auth/login',
-          { ...credentials, remember_me: persistent },
-          { timeout: 25000 },
+        const response = await signInRequest(() =>
+          api.post('/auth/login', { ...credentials, remember_me: persistent }, { timeout: 25000 }),
         );
         const { access_token, user } = response.data;
         if (access_token && user) authStorage.setSession(access_token, user, persistent);
@@ -66,7 +75,9 @@ export const authService = {
 
   /** Signs in with a Google ID token from the "Sign in with Google" button. */
   googleLogin: async (credential) => {
-    const response = await api.post('/auth/google', { credential }, { timeout: 25000 });
+    const response = await signInRequest(() =>
+      api.post('/auth/google', { credential }, { timeout: 25000 }),
+    );
     const { access_token, user } = response.data;
     if (access_token && user) authStorage.setSession(access_token, user, true);
     return response.data;

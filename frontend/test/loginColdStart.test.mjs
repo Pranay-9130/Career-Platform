@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { api, loadService } from './support/serviceHarness.mjs';
+
+const { authService } = await loadService('authService.js');
+const { resetApiWarmup } = await loadService('apiWarmup.js');
+
+function fail(config, status) {
+  const error = new Error(status ? `Request failed with status code ${status}` : 'timeout of 25000ms exceeded');
+  error.config = config;
+  if (status) error.response = { status, data: { detail: 'x' }, headers: {}, config };
+  else error.code = 'ECONNABORTED';
+  return error;
+}
+
+function script(answers) {
+  const calls = [];
+  api.defaults.adapter = async (config) => {
+    calls.push(`${(config.method || 'get').toLowerCase()} ${config.url}`);
+    const next = answers[config.url]?.shift() ?? 200;
+    if (next !== 200) throw fail(config, next === 'timeout' ? 0 : next);
+    const data = config.url === '/health'
+      ? { status: 'healthy' }
+      : { access_token: 't', user: { id: 1, email: 'a@example.com', role: 'student' } };
+    return { status: 200, statusText: 'OK', headers: {}, config, data };
+  };
+  return calls;
+}
+
+test('login waits for the health check before posting credentials', async () => {
+  resetApiWarmup();
+  const calls = script({ '/health': [503, 200] });
+  await authService.login({ email: 'a@example.com', password: 'pw' });
+  assert.deepEqual(calls.slice(0, 3), ['get /health', 'get /health', 'post /auth/login']);
+  authService.clearAuth();
+});
+
+test('login retries once after a timeout instead of failing', async () => {
+  resetApiWarmup();
+  const calls = script({ '/auth/login': ['timeout'] });
+  const data = await authService.login({ email: 'a@example.com', password: 'pw' });
+  assert.equal(data.access_token, 't');
+  assert.equal(calls.filter((c) => c === 'post /auth/login').length, 2);
+  authService.clearAuth();
+});
+
+test('login does not retry a wrong password', async () => {
+  resetApiWarmup();
+  const calls = script({ '/auth/login': [401] });
+  await assert.rejects(authService.login({ email: 'a@example.com', password: 'bad' }));
+  assert.equal(calls.filter((c) => c === 'post /auth/login').length, 1);
+});
+
+test('Google sign in also retries once after a gateway error', async () => {
+  resetApiWarmup();
+  const calls = script({ '/auth/google': [502] });
+  const data = await authService.googleLogin('credential');
+  assert.equal(data.access_token, 't');
+  assert.equal(calls.filter((c) => c === 'post /auth/google').length, 2);
+  authService.clearAuth();
+});
