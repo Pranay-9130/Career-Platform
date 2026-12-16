@@ -44,6 +44,15 @@ test('login retries once after a timeout instead of failing', async () => {
   authService.clearAuth();
 });
 
+test('a 503 on sign in checks health again even if the API answered a moment ago', async () => {
+  resetApiWarmup();
+  const calls = script({ '/auth/login': [503], '/health': [200, 503, 200] });
+  const data = await authService.login({ email: 'a@example.com', password: 'pw' });
+  assert.equal(data.access_token, 't');
+  assert.deepEqual(calls, ['get /health', 'post /auth/login', 'get /health', 'get /health', 'post /auth/login']);
+  authService.clearAuth();
+});
+
 test('login does not retry a wrong password', async () => {
   resetApiWarmup();
   const calls = script({ '/auth/login': [401] });

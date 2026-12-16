@@ -1,6 +1,6 @@
 import api, { executeTokenRefresh, clearApiCache } from './api.js';
 import { authStorage } from './authStorage.js';
-import { isColdStartError, waitForApi } from './apiWarmup.js';
+import { isColdStartError, markApiAsleep, waitForApi } from './apiWarmup.js';
 
 let loginPromise = null;
 
@@ -12,6 +12,8 @@ async function signInRequest(send) {
     return await send();
   } catch (error) {
     if (!isColdStartError(error)) throw error;
+    // The server just went away, so an earlier "awake" answer no longer counts.
+    markApiAsleep();
     await waitForApi();
     return send();
   }

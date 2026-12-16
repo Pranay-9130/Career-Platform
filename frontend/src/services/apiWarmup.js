@@ -52,6 +52,11 @@ export function waitForApi({ sleep = wait, now = Date.now, deadlineMs = DEFAULT_
   return pending;
 }
 
+/** Forget that the API was awake, so the next wait checks health again. */
+export function markApiAsleep() {
+  awakeUntil = 0;
+}
+
 /** Starts waking the API without waiting for it. */
 export function warmUpApi() {
   void waitForApi();
