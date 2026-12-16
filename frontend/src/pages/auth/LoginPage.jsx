@@ -18,7 +18,7 @@ import { dashboardService } from '@/services/dashboardService';
 import { adminService } from '@/services/adminService';
 import { institutionService } from '@/services/institutionService';
 import { landingFor } from '@/utils/campus';
-import api from '@/services/api';
+import { warmUpApi } from '@/services/apiWarmup';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 import { clearDeletionScheduled, markDeletionCancelled, peekDeletionScheduled } from '@/utils/accountDeletion';
 
@@ -49,7 +49,7 @@ export default function LoginPage() {
 
   // Pre-warm backend connection so Render instance & DB pool are ready while user enters credentials
   useEffect(() => {
-    void api.get('/health', { timeout: 8000 }).catch(() => {});
+    warmUpApi();
   }, []);
 
   const preloadDashboard = (isAdmin) => {
