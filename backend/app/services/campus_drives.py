@@ -13,6 +13,7 @@ from typing import Any, Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.admin_tools import AdminAuditLog
@@ -966,7 +967,12 @@ async def express_interest(db: AsyncSession, user: User, drive_id) -> dict:
     app.interest_at = utcnow()
     app.needs_review = False
     app.review_note = None
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A second click got there first.
+        await db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "You have already shown interest.")
     return {"drive_id": drive.id, "application": app.status}
 
 

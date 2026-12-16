@@ -305,3 +305,28 @@ async def test_account_deletion_removes_campus_rows(client, db_session, setup):
     for model in (EligibilityResult, PlacementApplication):
         rows = (await db_session.execute(select(model).where(model.user_id == setup["good"].id))).scalars().all()
         assert rows == [], model
+
+
+@pytest.mark.asyncio
+async def test_a_second_interest_click_that_loses_the_race_gets_409_not_500(client, db_session, setup, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    act_as(setup["teacher"])
+    drive = await new_drive(client)
+    await client.post(f"/api/campus/drives/{drive['id']}/publish")
+
+    # The other click inserted the same row between our check and our commit.
+    real_commit = db_session.commit
+    calls = {"n": 0}
+
+    async def racing_commit():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise IntegrityError("INSERT", {}, Exception("uq_placement_applications_drive_user"))
+        return await real_commit()
+
+    act_as(setup["good"])
+    monkeypatch.setattr(db_session, "commit", racing_commit)
+    res = await client.post(f"/api/campus/my/drives/{drive['id']}/interest")
+    assert res.status_code == 409
+    assert "already" in res.json()["detail"]
