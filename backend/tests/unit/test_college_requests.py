@@ -203,3 +203,27 @@ async def test_account_deletion_removes_college_requests(client, db_session):
     await submit_and_verify(client, officer)
     await anonymize_user(db_session, officer)
     assert (await db_session.execute(select(CollegeRequest))).scalars().all() == []
+
+
+@pytest.mark.asyncio
+async def test_a_request_another_admin_just_decided_is_not_approved_twice(client, db_session):
+    from fastapi import HTTPException
+    from sqlalchemy import update
+    from app.services import college_requests as requests_service
+
+    officer = await make_user(db_session, "meera@example.com")
+    admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
+    row = await submit_and_verify(client, officer)
+    stale = await db_session.get(CollegeRequest, __import__("uuid").UUID(row["id"]))
+
+    # Another admin's approval lands after this admin loaded the request.
+    await db_session.execute(
+        update(CollegeRequest).where(CollegeRequest.id == stale.id).values(status="approved")
+        .execution_options(synchronize_session=False)
+    )
+    assert stale.status == "pending_approval"
+
+    with pytest.raises(HTTPException) as caught:
+        await requests_service.decide(db_session, stale, "approve", None, admin)
+    assert caught.value.status_code == 409
+    assert (await db_session.execute(select(Institution))).scalars().all() == []

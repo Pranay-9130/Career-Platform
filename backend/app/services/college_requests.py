@@ -12,7 +12,7 @@ import re
 from typing import Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.institution import (
@@ -185,9 +185,21 @@ async def decide(
     if row.status != "pending_approval":
         raise HTTPException(status.HTTP_409_CONFLICT, f"This request is {row.status.replace('_', ' ')}.")
     reason = (reason or "").strip() or None
+    if action not in ("approve", "reject"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown action.")
+    if action == "reject" and not reason:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a reason the person will see.")
+    # Claim the request in the database, so two admins deciding at once cannot both go ahead.
+    claimed = await db.execute(
+        update(CollegeRequest)
+        .where(CollegeRequest.id == row.id, CollegeRequest.status == "pending_approval")
+        .values(decided_by=admin.id)
+        .execution_options(synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        await db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Another admin has already decided this request.")
     if action == "reject":
-        if not reason:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a reason the person will see.")
         row.status = "rejected"
         row.reason = reason
         row.decided_by = admin.id
@@ -198,9 +210,6 @@ async def decide(
         ))
         await db.commit()
         return row
-    if action != "approve":
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown action.")
-
     domains = domain_list(row)
     await _check_domains_free(db, domains, skip_request_id=row.id)
     name = _text(college_name, "college name", 200) or row.college_name
