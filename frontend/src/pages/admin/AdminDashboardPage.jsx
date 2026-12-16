@@ -43,6 +43,7 @@ import {
 import adminService from '../../services/adminService';
 import { jobApplicantService } from '../../services/jobApplicantService';
 import { Button, Badge, Modal, Input, Alert } from '@/components/common';
+import { apiError } from '@/utils/institutions';
 import AccountBreakdown from '@/components/admin/AccountBreakdown';
 import {
   formatSalary,
@@ -105,6 +106,9 @@ export default function AdminDashboardPage() {
   const [reviewerNotes, setReviewerNotes] = useState('');
   const [moderating, setModerating] = useState(false);
   const [moderationFeedback, setModerationFeedback] = useState(null);
+  // One banner for list loads and quick actions that have no form of their own.
+  const [pageError, setPageError] = useState('');
+  const showError = useCallback((err, fallback) => setPageError(apiError(err, fallback)), []);
 
   // 2. Jobs Management State
   const [jobsList, setJobsList] = useState([]);
@@ -198,11 +202,11 @@ export default function AdminDashboardPage() {
       const data = await adminService.getAdminStats();
       setStats(data);
     } catch (err) {
-      console.error('Failed to load admin stats:', err);
+      showError(err, 'Could not load the admin numbers.');
     } finally {
       setLoadingStats(false);
     }
-  }, []);
+  }, [showError]);
 
   const fetchQueue = useCallback(async () => {
     try {
@@ -210,11 +214,11 @@ export default function AdminDashboardPage() {
       const data = await adminService.getModerationQueue(projectStatusFilter);
       setQueue(data || []);
     } catch (err) {
-      console.error('Failed to load moderation queue:', err);
+      showError(err, 'Could not load the moderation queue.');
     } finally {
       setLoadingQueue(false);
     }
-  }, [projectStatusFilter]);
+  }, [projectStatusFilter, showError]);
 
   // Debounce search inputs by 350 ms to prevent API floods on every keystroke
   useEffect(() => {
@@ -240,11 +244,11 @@ export default function AdminDashboardPage() {
       setJobsList(data || []);
       setApplicantCounts(counts);
     } catch (err) {
-      console.error('Failed to load admin jobs:', err);
+      showError(err, 'Could not load jobs.');
     } finally {
       setLoadingJobs(false);
     }
-  }, [jobSearchQuery, jobStatusFilter]);
+  }, [jobSearchQuery, jobStatusFilter, showError]);
 
   const fetchStudents = useCallback(async () => {
     try {
@@ -254,11 +258,11 @@ export default function AdminDashboardPage() {
       });
       setStudentsList(data || []);
     } catch (err) {
-      console.error('Failed to load students directory:', err);
+      showError(err, 'Could not load students.');
     } finally {
       setLoadingStudents(false);
     }
-  }, [studentSearchQuery]);
+  }, [studentSearchQuery, showError]);
 
   const fetchTemplates = useCallback(async () => {
     try {
@@ -266,11 +270,11 @@ export default function AdminDashboardPage() {
       const data = await adminService.getTemplates();
       setTemplatesList(data || []);
     } catch (err) {
-      console.error('Failed to load templates:', err);
+      showError(err, 'Could not load templates.');
     } finally {
       setLoadingTemplates(false);
     }
-  }, []);
+  }, [showError]);
 
   const lastActiveTabRef = useRef(null);
   const lastLoadedSubTabRef = useRef(null);
@@ -623,7 +627,7 @@ export default function AdminDashboardPage() {
       setJobsList((prev) => prev.map((j) => (j.id === updated.id ? updated : j)));
       fetchStats();
     } catch (err) {
-      console.error('Toggle job status failed:', err);
+      showError(err, 'Could not change the job status.');
     }
   };
 
@@ -634,7 +638,7 @@ export default function AdminDashboardPage() {
       setJobsList((prev) => prev.filter((j) => j.id !== jobId));
       fetchStats();
     } catch (err) {
-      console.error('Delete job failed:', err);
+      showError(err, 'Could not delete the job.');
     }
   };
 
@@ -865,7 +869,7 @@ export default function AdminDashboardPage() {
         prev.map((t) => (t.id === templateId ? { ...t, is_active: !t.is_active } : t))
       );
     } catch (err) {
-      console.error('Failed to toggle template status:', err);
+      showError(err, 'Could not change the template status.');
     }
   };
 
@@ -875,7 +879,7 @@ export default function AdminDashboardPage() {
       await adminService.deleteTemplate(templateId);
       setTemplatesList((prev) => prev.filter((t) => t.id !== templateId));
     } catch (err) {
-      console.error('Delete template failed:', err);
+      showError(err, 'Could not delete the template.');
     }
   };
 
@@ -885,7 +889,7 @@ export default function AdminDashboardPage() {
       await adminService.seedDefaultTemplates();
       await fetchTemplates();
     } catch (err) {
-      console.error('Failed to seed templates:', err);
+      showError(err, 'Could not add the sample templates.');
     } finally {
       setLoadingTemplates(false);
     }
@@ -898,7 +902,7 @@ export default function AdminDashboardPage() {
       await adminService.clearAllTemplates();
       setTemplatesList([]);
     } catch (err) {
-      console.error('Failed to clear templates:', err);
+      showError(err, 'Could not clear the templates.');
     } finally {
       setLoadingTemplates(false);
     }
@@ -954,6 +958,11 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-16">
+      {pageError && (
+        <Alert variant="danger" onClose={() => setPageError('')} className="fixed bottom-4 right-4 z-50 w-[calc(100%-2rem)] max-w-md shadow-lg">
+          {pageError}
+        </Alert>
+      )}
       {/* Console Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
