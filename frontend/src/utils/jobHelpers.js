@@ -385,13 +385,18 @@ export const ELIGIBLE_QUALIFICATION_OPTIONS = [
 
 export const EXPERIENCE_REQUIREMENT_OPTIONS = [
   'Fresher (0 Years)',
-  '0–1 Years',
-  '1–2 Years',
-  '2–3 Years',
-  '3–5 Years',
-  '5–8 Years',
+  '0-1 Years',
+  '1-2 Years',
+  '2-3 Years',
+  '3-5 Years',
+  '5-8 Years',
   '8+ Years',
 ];
+
+// Jobs saved before 16 Dec 2026 used an en dash ("0–1 Years"); show and match them with a hyphen.
+export function cleanExperience(val) {
+  return typeof val === 'string' ? val.replace(/[\u2013\u2014]/g, '-') : val;
+}
 
 export function formatCustomExperience(min, max) {
   const minClean = String(min ?? '').trim();
@@ -417,14 +422,14 @@ export function formatCustomExperience(min, max) {
     return `${minNum} Years`;
   }
 
-  return `${minNum}–${maxNum} Years`;
+  return `${minNum}-${maxNum} Years`;
 }
 
 export function parseExperienceRequirements(val) {
   if (!val || typeof val !== 'string') {
     return { isPreset: false, preset: '', min: '', max: '' };
   }
-  const trimmed = val.trim();
+  const trimmed = cleanExperience(val).trim();
   if (EXPERIENCE_REQUIREMENT_OPTIONS.includes(trimmed)) {
     return { isPreset: true, preset: trimmed, min: '', max: '' };
   }

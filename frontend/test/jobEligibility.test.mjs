@@ -123,11 +123,11 @@ test('checkProfileEligibilityMatch evaluates matching status correctly', () => {
 test('EXPERIENCE_REQUIREMENT_OPTIONS defines preset options', () => {
   const expected = [
     'Fresher (0 Years)',
-    '0–1 Years',
-    '1–2 Years',
-    '2–3 Years',
-    '3–5 Years',
-    '5–8 Years',
+    '0-1 Years',
+    '1-2 Years',
+    '2-3 Years',
+    '3-5 Years',
+    '5-8 Years',
     '8+ Years',
   ];
   assert.deepEqual(EXPERIENCE_REQUIREMENT_OPTIONS, expected);
@@ -144,9 +144,9 @@ test('formatCustomExperience formats min and max into standardized string', () =
   assert.equal(formatCustomExperience(0, ''), '0+ Years');
 
   // Min and Max range
-  assert.equal(formatCustomExperience(3, 5), '3–5 Years');
-  assert.equal(formatCustomExperience('3', '5'), '3–5 Years');
-  assert.equal(formatCustomExperience(0, 2), '0–2 Years');
+  assert.equal(formatCustomExperience(3, 5), '3-5 Years');
+  assert.equal(formatCustomExperience('3', '5'), '3-5 Years');
+  assert.equal(formatCustomExperience(0, 2), '0-2 Years');
 
   // Min == Max
   assert.equal(formatCustomExperience(2, 2), '2 Years');
@@ -165,15 +165,20 @@ test('parseExperienceRequirements correctly identifies presets vs custom ranges'
   assert.equal(fresher.isPreset, true);
   assert.equal(fresher.preset, 'Fresher (0 Years)');
 
-  const threeToFive = parseExperienceRequirements('3–5 Years');
+  const threeToFive = parseExperienceRequirements('3-5 Years');
   assert.equal(threeToFive.isPreset, true);
-  assert.equal(threeToFive.preset, '3–5 Years');
+  assert.equal(threeToFive.preset, '3-5 Years');
 
   // Open-ended custom: 3+ Years
   const openEnded = parseExperienceRequirements('3+ Years');
   assert.equal(openEnded.isPreset, false);
   assert.equal(openEnded.min, '3');
   assert.equal(openEnded.max, '');
+
+  // Jobs saved with an en dash still match the hyphen preset.
+  const oldPreset = parseExperienceRequirements('1–2 Years');
+  assert.equal(oldPreset.isPreset, true);
+  assert.equal(oldPreset.preset, '1-2 Years');
 
   // Custom range: 4–7 Years
   const customRange = parseExperienceRequirements('4–7 Years');

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Building2, MapPin, DollarSign, Calendar, Bookmark, ArrowRight, Briefcase, GraduationCap } from 'lucide-react';
 import { Card, Badge, Button } from '@/components/common';
 
-import { formatSalary, formatDeadline, formatApplicationWindow } from '@/utils/jobHelpers';
+import { formatSalary, formatDeadline, formatApplicationWindow, cleanExperience } from '@/utils/jobHelpers';
 import { useAuth } from '@/context/AuthContext';
 
 export default function JobCard({
@@ -53,7 +53,7 @@ export default function JobCard({
   const displaySkills = skills || skills_required || [];
   const displayBatches = Array.isArray(eligible_batches) && eligible_batches.length ? eligible_batches : (Array.isArray(eligibleBatches) ? eligibleBatches : []);
   const displayCandidateType = candidate_type || candidateType || null;
-  const displayExperience = experience_requirements || experienceRequirements || null;
+  const displayExperience = cleanExperience(experience_requirements || experienceRequirements) || null;
   const displayQualifications = Array.isArray(eligible_qualifications) && eligible_qualifications.length ? eligible_qualifications : (Array.isArray(eligibleQualifications) ? eligibleQualifications : []);
   const [saved, setSaved] = useState(initialSaved);
   const { isAuthenticated } = useAuth();
