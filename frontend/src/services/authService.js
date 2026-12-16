@@ -90,6 +90,8 @@ export const authService = {
   },
 
   register: async (userData) => {
+    // Wait for a sleeping API, but never resend: a second try would hit "email already registered".
+    await waitForApi();
     const response = await api.post('/auth/register', userData);
     const { access_token, user } = response.data;
     if (access_token && user) authStorage.setSession(access_token, user, true);

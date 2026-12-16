@@ -59,3 +59,18 @@ test('Google sign in also retries once after a gateway error', async () => {
   assert.equal(calls.filter((c) => c === 'post /auth/google').length, 2);
   authService.clearAuth();
 });
+
+test('register waits for the API but never sends the form twice', async () => {
+  resetApiWarmup();
+  const calls = script({ '/health': [503, 200], '/auth/register': ['timeout'] });
+  await assert.rejects(authService.register({ email: 'a@example.com' }));
+  assert.deepEqual(calls.filter((c) => c !== 'get /health'), ['post /auth/register']);
+  assert.equal(calls[0], 'get /health');
+});
+
+test('slow server copy says it can take up to a minute', async () => {
+  const { SLOW_SERVER_MESSAGE } = await import('../src/hooks/useSlowHint.js');
+  assert.match(SLOW_SERVER_MESSAGE, /up to a minute/);
+  const { classifyLoginError } = await loadService('authErrors.js');
+  assert.match(classifyLoginError({ code: 'ECONNABORTED' }).message, /server is still starting/i);
+});

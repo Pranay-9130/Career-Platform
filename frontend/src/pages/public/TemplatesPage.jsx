@@ -319,7 +319,7 @@ export default function TemplatesPage() {
         {/* Loading State */}
         {loading && (
           <div className="space-y-3" aria-busy="true" aria-label="Loading templates">
-            <p className="text-sm text-slate-600">Loading templates. The first load can take up to 30 seconds while the server starts.</p>
+            <p className="text-sm text-slate-600">Loading templates. The first load can take up to a minute while the server starts.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3].map((n) => (
                 <div key={n} className="bg-white rounded-card border border-slate-200 p-5 space-y-3 animate-pulse">

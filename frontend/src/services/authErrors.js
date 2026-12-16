@@ -24,7 +24,7 @@ export function classifyLoginError(error) {
   if (isTimeout) {
     return {
       type: 'TIMEOUT',
-      message: 'Login is taking longer than expected. Please try again.',
+      message: 'The server is still starting. Wait a moment and try again.',
       retryable: true,
       status: null,
     };

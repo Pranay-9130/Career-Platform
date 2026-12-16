@@ -44,7 +44,7 @@ test('classifyLoginError distinguishes between invalid credentials and other err
   const errTimeout = { code: 'ECONNABORTED', message: 'timeout of 30000ms exceeded' };
   const resTimeout = classifyLoginError(errTimeout);
   assert.equal(resTimeout.type, 'TIMEOUT');
-  assert.equal(resTimeout.message, 'Login is taking longer than expected. Please try again.');
+  assert.equal(resTimeout.message, 'The server is still starting. Wait a moment and try again.');
 
   // 5. Unexpected errors
   const errUnknown = new Error('Something broke');

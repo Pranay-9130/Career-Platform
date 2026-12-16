@@ -19,4 +19,4 @@ export function useSlowHint(isActive, delayMs = 5000) {
   return isSlow;
 }
 
-export const SLOW_SERVER_MESSAGE = 'The server is starting up. This can take up to 30 seconds, please keep this page open.';
+export const SLOW_SERVER_MESSAGE = 'The server is starting up. This can take up to a minute, please keep this page open.';
