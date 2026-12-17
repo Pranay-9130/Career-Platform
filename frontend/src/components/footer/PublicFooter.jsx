@@ -112,7 +112,7 @@ export default function PublicFooter() {
           <p>
             Upgraded by{' '}
             <a
-              href="https://sam-peer.vercel.app"
+              href="https://sampeer-studio.vercel.app/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-slate-600 hover:text-brand-primary underline-offset-2 hover:underline"
