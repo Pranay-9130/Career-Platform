@@ -1,13 +1,23 @@
 {
+  "id": "/",
   "name": "AspirePath",
   "short_name": "AspirePath",
   "description": "Free career tools, student projects and fresher jobs for college students.",
-  "start_url": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#0284c7",
+  "categories": ["education", "productivity"],
   "icons": [
-    { "src": "/logo-mark.png", "sizes": "260x273", "type": "image/png" },
-    { "src": "/favicon.png", "sizes": "32x32", "type": "image/png" }
+    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Check my resume", "url": "/ats-resume-checker", "icons": [{ "src": "/icons/app-192.png", "sizes": "192x192" }] },
+    { "name": "Jobs", "url": "/jobs", "icons": [{ "src": "/icons/app-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Linkedin, Instagram, Mail } from 'lucide-react';
+import { AppLink } from '@/components/common';
 
 function FooterLink({ to, children }) {
   return (
@@ -94,6 +95,11 @@ export default function PublicFooter() {
             <FooterLink to="/jobs">Jobs and internships</FooterLink>
             <FooterLink to="/templates">Resume Templates</FooterLink>
             <FooterLink to="/submission-guidelines">Project submission rules</FooterLink>
+            <li>
+              <AppLink className="text-sm text-slate-600 hover:text-brand-primary focus:outline-none focus-visible:underline">
+                Get the app
+              </AppLink>
+            </li>
           </FooterColumn>
 
           <FooterColumn title="Company">

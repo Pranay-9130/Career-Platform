@@ -17,8 +17,9 @@ import {
   FileCheck2,
   BookOpen,
   Calculator,
+  Smartphone,
 } from 'lucide-react';
-import { LinkButton } from '@/components/common';
+import { LinkButton, AppLink } from '@/components/common';
 import { useAuth } from '@/context/AuthContext';
 import { getDashboardPath } from '@/utils/navigation';
 
@@ -255,6 +256,12 @@ export default function PublicNavbar() {
 
         {/* Account area */}
         <div className="flex items-center gap-2">
+          <AppLink
+            className="hidden lg:inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-primary px-2 py-2 rounded-lg whitespace-nowrap"
+          >
+            <Smartphone className="w-4 h-4" aria-hidden="true" />
+            Get the app
+          </AppLink>
           {isAuthenticated && (
             <LinkButton to={getDashboardPath(user)} size="sm" className="hidden sm:inline-flex whitespace-nowrap font-semibold">
               {user?.role === 'ADMIN' ? 'Admin console' : 'Dashboard'}
@@ -372,6 +379,13 @@ export default function PublicNavbar() {
               </li>
             ))}
           </ul>
+
+          <AppLink
+            className="mt-2 flex items-center gap-3 px-3 py-2.5 rounded-xl text-base text-slate-800 font-medium hover:bg-slate-50"
+          >
+            <Smartphone className="w-5 h-5 text-brand-primary" aria-hidden="true" />
+            Get the app
+          </AppLink>
 
           <p className="mt-5 px-3 text-xs font-semibold text-slate-500">Tools</p>
           <ul className="mt-1 space-y-0.5">

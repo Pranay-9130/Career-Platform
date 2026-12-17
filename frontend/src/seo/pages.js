@@ -131,10 +131,10 @@ export const PAGE_SEO = {
     changefreq: 'monthly',
   },
   '/download-app': {
-    title: 'Download the AspirePath Android App',
+    title: 'Get the AspirePath App for Android and iPhone',
     description:
-      'Get the free AspirePath Android app for resume checks, skill analysis, placement prep and job alerts on your phone. Install steps included.',
-    heading: 'Download the AspirePath app',
+      'Install the free AspirePath app in one tap. Same account, Google sign in and features as the website, always up to date. Works on Android, iPhone and computers.',
+    heading: 'AspirePath on your phone',
     priority: '0.5',
     changefreq: 'monthly',
   },

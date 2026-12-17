@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Briefcase, FolderGit2, CalendarCheck2, GraduationCap, ShieldCheck, IndianRupee, Percent } from 'lucide-react';
-import { Skeleton, LinkButton, EmptyState } from '@/components/common';
+import { Skeleton, LinkButton, EmptyState, AppLink } from '@/components/common';
 import { ProjectCard, JobCard } from '@/components/cards';
 import { Section, JourneyStrip, TOOL_ICONS } from '@/components/layout';
 import { useAuth } from '@/context/AuthContext';
@@ -105,6 +105,12 @@ export default function HomePage() {
             See how it works
           </a>
         </div>
+        <p className="mt-5 text-sm text-slate-500">
+          Use it as an app on your phone.{' '}
+          <AppLink className="font-semibold text-brand-primary hover:underline underline-offset-2">
+            Get the app
+          </AppLink>
+        </p>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">

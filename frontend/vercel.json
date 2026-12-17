@@ -12,17 +12,17 @@
     },
     {
       "source": "/downloads/AspirePath.apk",
-      "destination": "https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk",
+      "destination": "/download-app",
       "permanent": false
     },
     {
       "source": "/downloads/AspirePath-production.apk",
-      "destination": "https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk",
+      "destination": "/download-app",
       "permanent": false
     },
     {
       "source": "/downloads/AspirePath-v1.0.0.apk",
-      "destination": "https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk",
+      "destination": "/download-app",
       "permanent": false
     }
   ],
@@ -41,6 +41,17 @@
     }
   ],
   "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/site.webmanifest",
+      "headers": [
+        { "key": "Content-Type", "value": "application/manifest+json" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
