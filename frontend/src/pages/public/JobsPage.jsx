@@ -539,7 +539,7 @@ export default function JobsPage() {
 
             {/* Job Cards Grid */}
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-cards gap-5">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
@@ -575,7 +575,7 @@ export default function JobsPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-cards gap-5">
                 {jobs.map((job) => (
                   <JobCard
                     key={job.id}

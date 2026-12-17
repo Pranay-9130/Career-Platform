@@ -493,7 +493,7 @@ export default function ProjectsPage() {
 
             {/* Projects Grid or Empty/Loading State */}
             {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-cards gap-6">
                 {[...Array(6)].map((_, i) => (
                   <div
                     key={i}
@@ -529,7 +529,7 @@ export default function ProjectsPage() {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-cards gap-6">
                 {projects.map((project) => (
                   <ProjectCard
                     key={project.id}

@@ -156,7 +156,7 @@ export default function CollegeSurvivalKitPage() {
 
           {/* Tool Switcher Tabs Bar */}
           <div className="mt-8 pt-6 border-t border-slate-100">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2.5">
               {tools.map((tool) => {
                 const IconComponent = tool.icon;
                 const isSelected = tool.id === activeTool.id;
@@ -182,7 +182,7 @@ export default function CollegeSurvivalKitPage() {
                       <IconComponent className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs truncate">{tool.shortName}</p>
+                      <p className="text-xs leading-snug">{tool.shortName}</p>
                       <span className="text-[10px] text-slate-600 font-normal block truncate">
                         {tool.badge}
                       </span>

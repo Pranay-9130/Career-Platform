@@ -190,7 +190,7 @@ export default function PlacementPrepLandingPage() {
             </div>
 
             {/* Role Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-cards gap-6">
               {filteredRoles.map((role) => {
                 const docCount = role.material_count || 0;
                 const topicsCount = role.topics ? role.topics.length : 0;
