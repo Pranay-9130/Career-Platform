@@ -301,6 +301,20 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 # Request Latency & Performance Instrumentation Middleware
 app.add_middleware(PerformanceMonitoringMiddleware)
 
+@app.exception_handler(Exception)
+async def unexpected_error(request, exc):
+    # A bare 500 is plain text, so the page could only say "Something went wrong".
+    # Send a JSON detail with a short code that matches this log line.
+    import uuid
+    from fastapi.responses import JSONResponse
+    ref = uuid.uuid4().hex[:8]
+    logger.exception("Unexpected error %s on %s %s", ref, request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Something failed on our side. Try again in a minute. Code: {ref}"},
+    )
+
+
 # Register API Router & Root SEO endpoints
 from app.api.routes.seo import router as seo_router
 app.include_router(api_router)
