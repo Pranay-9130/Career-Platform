@@ -880,8 +880,8 @@ export default function ProjectDetailPage() {
                 <Code2 className="w-5 h-5 text-brand-primary" />
                 Problem Statement & Context
               </h2>
-              <div className="prose prose-slate max-w-none text-sm text-slate-700 leading-relaxed space-y-3">
-                <p>{project.problem_statement || project.short_description}</p>
+              <div className="text-sm text-slate-700 leading-relaxed space-y-3">
+                <p className="whitespace-pre-line break-words">{project.problem_statement || project.short_description}</p>
                 {project.objectives && (
                   <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-4 mt-4">
                     <h4 className="font-semibold text-xs text-brand-primary uppercase tracking-wider mb-2">
