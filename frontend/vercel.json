@@ -5,6 +5,12 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "aspirepath.vercel.app" }],
+      "destination": "https://aspirespath.com/:path",
+      "permanent": true
+    },
+    {
       "source": "/downloads/AspirePath.apk",
       "destination": "https://github.com/Pranay-9130/Career-Platform/releases/download/android-v1.0.0/AspirePath.apk",
       "permanent": false
