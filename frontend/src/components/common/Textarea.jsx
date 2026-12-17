@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useId } from 'react';
 import { AlertCircle } from 'lucide-react';
 
 const Textarea = forwardRef(function Textarea(
@@ -16,7 +16,9 @@ const Textarea = forwardRef(function Textarea(
   },
   ref
 ) {
-  const textareaId = id || (props.name ? `textarea-${props.name}` : undefined);
+  // Every field gets an id, so its label and hint stay linked even without id or name.
+  const autoId = useId();
+  const textareaId = id || (props.name ? `textarea-${props.name}` : `textarea-${autoId}`);
 
   return (
     <div className={`w-full ${containerClassName}`}>
@@ -37,6 +39,8 @@ const Textarea = forwardRef(function Textarea(
           rows={rows}
           disabled={disabled}
           required={required}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${textareaId}-error` : helperText ? `${textareaId}-helper` : undefined}
           className={`w-full text-sm bg-white border rounded-lg p-3 transition-colors duration-150 placeholder:text-slate-500 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed ${
             error
               ? 'border-brand-error text-brand-text focus:border-brand-error focus:ring-brand-error/20'
@@ -53,11 +57,11 @@ const Textarea = forwardRef(function Textarea(
       </div>
 
       {error ? (
-        <p className="mt-1.5 text-xs text-brand-error flex items-center gap-1">
+        <p id={`${textareaId}-error`} className="mt-1.5 text-xs text-brand-error flex items-center gap-1">
           {error}
         </p>
       ) : helperText ? (
-        <p className="mt-1.5 text-xs text-brand-muted">{helperText}</p>
+        <p id={`${textareaId}-helper`} className="mt-1.5 text-xs text-brand-muted">{helperText}</p>
       ) : null}
     </div>
   );

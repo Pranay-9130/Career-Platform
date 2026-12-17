@@ -527,6 +527,7 @@ export default function ProfilePage() {
           <div className="flex gap-2">
             <div className="flex-1">
               <Input
+                aria-label="Add a skill"
                 value={newSkillInput}
                 onChange={(e) => setNewSkillInput(e.target.value)}
                 onKeyDown={(e) => {

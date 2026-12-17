@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, Plus, RefreshCw, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import Button from '@/components/common/Button';
 import Input from '@/components/common/Input';
@@ -38,6 +38,7 @@ function FieldError({ text }) {
 }
 
 function SkillEditor({ skill, index, total, errors, options, open, onToggle, onChange, onMove, onRemove }) {
+  const uid = useId();
   const at = (field) => errors[`skills.${index}.${field}`];
   const set = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -80,13 +81,13 @@ function SkillEditor({ skill, index, total, errors, options, open, onToggle, onC
         <div className="grid gap-3 border-t border-brand-border px-3 py-3 sm:grid-cols-2">
           <Input label="Skill name" value={skill.name} onChange={set('name')} error={at('name')} />
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-brand-text">Category</label>
-            <input list="career-role-categories" className={fieldClass} value={skill.category} onChange={set('category')} />
+            <label htmlFor={`${uid}-category`} className="mb-1.5 block text-xs font-semibold text-brand-text">Category</label>
+            <input id={`${uid}-category`} list="career-role-categories" className={fieldClass} value={skill.category} onChange={set('category')} />
             <FieldError text={at('category')} />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-brand-text">Roadmap stage</label>
-            <select className={fieldClass} value={skill.learning_stage}
+            <label htmlFor={`${uid}-stage`} className="mb-1.5 block text-xs font-semibold text-brand-text">Roadmap stage</label>
+            <select id={`${uid}-stage`} className={fieldClass} value={skill.learning_stage}
               onChange={(e) => onChange({ ...skill, learning_stage: Number(e.target.value) })}>
               {STAGE_OPTIONS.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
             </select>
@@ -383,8 +384,8 @@ export default function AdminCareerRolesPage() {
                     onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Product Analyst" />
                 )}
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-brand-text">Domain</label>
-                  <input list="career-role-domains" className={fieldClass} value={form.domain}
+                  <label htmlFor="career-role-domain" className="mb-1.5 block text-xs font-semibold text-brand-text">Domain</label>
+                  <input id="career-role-domain" list="career-role-domains" className={fieldClass} value={form.domain}
                     onChange={(e) => setForm({ ...form, domain: e.target.value })} />
                   <datalist id="career-role-domains">
                     {(options.domains || []).map((d) => <option key={d} value={d} />)}

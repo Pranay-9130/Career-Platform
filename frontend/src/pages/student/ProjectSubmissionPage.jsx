@@ -789,10 +789,11 @@ export default function ProjectSubmissionPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="project-title" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Project Title <span className="text-red-500">*</span>
                   </label>
                   <Input
+                    id="project-title"
                     placeholder="e.g. CampusBite: Smart Meal Delivery System"
                     value={formData.title}
                     onChange={(e) => updateField('title', e.target.value)}
@@ -805,10 +806,11 @@ export default function ProjectSubmissionPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="project-domain" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Domain Category <span className="text-red-500">*</span>
                     </label>
                     <Select
+                      id="project-domain"
                       value={formData.domain}
                       onChange={(e) => updateField('domain', e.target.value)}
                     >
@@ -821,10 +823,11 @@ export default function ProjectSubmissionPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="project-difficulty" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Difficulty Level
                     </label>
                     <Select
+                      id="project-difficulty"
                       value={formData.difficulty}
                       onChange={(e) => updateField('difficulty', e.target.value)}
                     >
@@ -837,10 +840,11 @@ export default function ProjectSubmissionPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="project-duration" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Estimated Duration
                     </label>
                     <Select
+                      id="project-duration"
                       value={formData.estimated_duration}
                       onChange={(e) => updateField('estimated_duration', e.target.value)}
                     >
@@ -855,11 +859,12 @@ export default function ProjectSubmissionPage() {
 
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    <label htmlFor="project-short-description" className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                       Short description <span className="text-red-500">*</span>
                     </label>
                   </div>
                   <Textarea
+                    id="project-short-description"
                     rows={3}
                     placeholder="What the project does and who it helps, in two or three lines."
                     value={formData.short_description}
@@ -886,23 +891,24 @@ export default function ProjectSubmissionPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="project-problem-statement" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Problem statement (optional)
                   </label>
                   <Textarea
+                    id="project-problem-statement"
                     rows={4}
                     placeholder="Explain the real-world or technical bottleneck that motivated building this system."
                     value={formData.problem_statement}
                     onChange={(e) => updateField('problem_statement', e.target.value)}
-                    required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="project-objectives" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                     Project Objectives (Optional)
                   </label>
                   <Textarea
+                    id="project-objectives"
                     rows={2}
                     placeholder="e.g. Achieve sub-100ms response times and 99.9% uptime with containerized microservices."
                     value={formData.objectives}
@@ -911,7 +917,7 @@ export default function ProjectSubmissionPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label htmlFor="project-feature-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Key features (optional)
                   </label>
                   <p className="text-xs text-slate-500 mb-2">
@@ -920,6 +926,7 @@ export default function ProjectSubmissionPage() {
                   <div className="flex flex-col sm:flex-row gap-2">
                     <div className="flex-1">
                       <Input
+                        id="project-feature-input"
                         placeholder="e.g., JWT authentication, role-based access control"
                         value={featureInput}
                         onChange={(e) => {
@@ -1001,7 +1008,7 @@ export default function ProjectSubmissionPage() {
 
               <div className="space-y-5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                  <label htmlFor="project-tech-input" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                     Select Technologies <span className="text-red-500">*</span>
                   </label>
 
@@ -1029,6 +1036,7 @@ export default function ProjectSubmissionPage() {
                   {/* Custom Tech Input */}
                   <div className="flex gap-2">
                     <Input
+                      id="project-tech-input"
                       placeholder="Add custom library or tool (e.g. Celery, WebSockets, Prisma)..."
                       value={customTechInput}
                       onChange={(e) => setCustomTechInput(e.target.value)}
@@ -1065,6 +1073,7 @@ export default function ProjectSubmissionPage() {
                             <span>{t}</span>
                             <button
                               type="button"
+                              aria-label={`Remove ${t}`}
                               onClick={() => toggleTech(t)}
                               className="text-brand-primary/60 hover:text-red-600 transition-colors"
                             >
@@ -1084,10 +1093,11 @@ export default function ProjectSubmissionPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="project-prerequisites" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Prerequisites (Optional)
                     </label>
                     <Textarea
+                      id="project-prerequisites"
                       rows={3}
                       placeholder="e.g. Basic knowledge of JavaScript async/await and relational database normalization."
                       value={formData.prerequisites}
@@ -1096,10 +1106,11 @@ export default function ProjectSubmissionPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="project-expected-outcome" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                       Expected Deliverable / Outcome (Optional)
                     </label>
                     <Textarea
+                      id="project-expected-outcome"
                       rows={3}
                       placeholder="e.g. A production-ready API service with automated Docker Compose deployment and interactive Swagger documentation."
                       value={formData.expected_outcome}
@@ -1484,6 +1495,7 @@ export default function ProjectSubmissionPage() {
                   <div className="flex gap-2">
                     <div className="flex-1">
                       <Input
+                        aria-label="Live demo URL"
                         placeholder="https://my-app.vercel.app or https://share.streamlit.io/..."
                         value={formData.live_demo_url}
                         onChange={(e) => updateField('live_demo_url', e.target.value)}
@@ -1534,6 +1546,7 @@ export default function ProjectSubmissionPage() {
                   <div className="flex gap-2">
                     <div className="flex-1">
                       <Input
+                        aria-label="GitHub repository URL"
                         placeholder="https://github.com/username/project-repo"
                         value={formData.github_url}
                         onChange={(e) => updateField('github_url', e.target.value)}
@@ -1711,6 +1724,7 @@ export default function ProjectSubmissionPage() {
                   <div className="flex gap-2">
                     <div className="flex-1">
                       <Input
+                        aria-label="Walkthrough video URL"
                         placeholder="https://youtu.be/... or https://www.loom.com/share/..."
                         value={formData.video_demo_url}
                         onChange={(e) => updateField('video_demo_url', e.target.value)}
@@ -1768,21 +1782,25 @@ export default function ProjectSubmissionPage() {
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   <Input
+                    aria-label="Contributor full name"
                     placeholder="Full name (e.g. Alex Morgan)"
                     value={contributorNameInput}
                     onChange={(e) => setContributorNameInput(e.target.value)}
                   />
                   <Input
+                    aria-label="Contributor role"
                     placeholder="Role (e.g. Frontend Dev)"
                     value={contributorRoleInput}
                     onChange={(e) => setContributorRoleInput(e.target.value)}
                   />
                   <Input
+                    aria-label="Contributor GitHub username"
                     placeholder="GitHub username (e.g. alexm)"
                     value={contributorGithubInput}
                     onChange={(e) => setContributorGithubInput(e.target.value)}
                   />
                   <Input
+                    aria-label="Contributor AspirePath username"
                     placeholder="Platform @username (optional)"
                     value={contributorProfileInput}
                     onChange={(e) => setContributorProfileInput(e.target.value)}

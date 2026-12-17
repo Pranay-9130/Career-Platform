@@ -323,10 +323,11 @@ export default function AdminAnnouncementsPage() {
         >
           <form onSubmit={createModalOpen ? handleCreateSubmit : handleEditSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+              <label htmlFor="announcement-title" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                 Feature Title *
               </label>
               <Input
+                id="announcement-title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="e.g. Career Discovery & Personalized Guidance"
@@ -351,10 +352,11 @@ export default function AdminAnnouncementsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="announcement-link-url" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Destination URL
                 </label>
                 <Input
+                  id="announcement-link-url"
                   value={formData.link_url}
                   onChange={(e) => setFormData({ ...formData, link_url: e.target.value })}
                   placeholder="e.g. /career-discovery"
@@ -362,10 +364,11 @@ export default function AdminAnnouncementsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="announcement-link-label" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Button Label
                 </label>
                 <Input
+                  id="announcement-link-label"
                   value={formData.link_label}
                   onChange={(e) => setFormData({ ...formData, link_label: e.target.value })}
                   placeholder="e.g. Explore Feature"

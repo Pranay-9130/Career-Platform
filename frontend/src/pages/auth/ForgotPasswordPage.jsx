@@ -435,12 +435,14 @@ export default function ForgotPasswordPage() {
           {step === 2 && (
             <form onSubmit={handleVerifyOtp} className="space-y-6" noValidate>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider text-center mb-3">
+                <p id="otp-code-label" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider text-center mb-3">
                   6-Digit Verification Code
-                </label>
+                </p>
 
                 {/* 6 Digit Input Boxes */}
                 <div
+                  role="group"
+                  aria-labelledby="otp-code-label"
                   className="flex items-center justify-between gap-2 sm:gap-2.5"
                   onPaste={handleOtpPaste}
                 >

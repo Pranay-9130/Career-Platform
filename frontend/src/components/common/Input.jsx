@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useId } from 'react';
 import { AlertCircle } from 'lucide-react';
 
 const Input = forwardRef(function Input(
@@ -18,7 +18,9 @@ const Input = forwardRef(function Input(
   },
   ref
 ) {
-  const inputId = id || (props.name ? `input-${props.name}` : undefined);
+  // Every field gets an id, so its label and hint stay linked even without id or name.
+  const autoId = useId();
+  const inputId = id || (props.name ? `input-${props.name}` : `input-${autoId}`);
 
   return (
     <div className={`w-full ${containerClassName}`}>

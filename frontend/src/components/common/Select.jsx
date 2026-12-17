@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useId } from 'react';
 import { ChevronDown, AlertCircle } from 'lucide-react';
 
 const Select = forwardRef(function Select(
@@ -17,7 +17,9 @@ const Select = forwardRef(function Select(
   },
   ref
 ) {
-  const selectId = id || (props.name ? `select-${props.name}` : undefined);
+  // Every field gets an id, so its label and hint stay linked even without id or name.
+  const autoId = useId();
+  const selectId = id || (props.name ? `select-${props.name}` : `select-${autoId}`);
 
   return (
     <div className={`w-full ${containerClassName}`}>
@@ -37,6 +39,8 @@ const Select = forwardRef(function Select(
           id={selectId}
           disabled={disabled}
           required={required}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${selectId}-error` : helperText ? `${selectId}-helper` : undefined}
           className={`w-full text-sm bg-white border rounded-lg py-2.5 pl-3.5 pr-10 appearance-none transition-colors duration-150 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed ${
             error
               ? 'border-brand-error text-brand-text focus:border-brand-error focus:ring-brand-error/20'
@@ -63,11 +67,11 @@ const Select = forwardRef(function Select(
       </div>
 
       {error ? (
-        <p className="mt-1.5 text-xs text-brand-error flex items-center gap-1">
+        <p id={`${selectId}-error`} className="mt-1.5 text-xs text-brand-error flex items-center gap-1">
           {error}
         </p>
       ) : helperText ? (
-        <p className="mt-1.5 text-xs text-brand-muted">{helperText}</p>
+        <p id={`${selectId}-helper`} className="mt-1.5 text-xs text-brand-muted">{helperText}</p>
       ) : null}
     </div>
   );
