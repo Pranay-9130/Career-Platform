@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Download,
   CheckCircle2,
@@ -50,6 +50,7 @@ const STEPS = {
   },
   ios: {
     label: 'iPhone',
+    note: 'Safari works best. On newer iPhones, Chrome also has Add to Home Screen in its Share menu.',
     icon: Smartphone,
     steps: [
       { icon: Share, text: 'Open aspirespath.com in Safari and tap the Share button.' },
@@ -99,17 +100,21 @@ function detectPlatform() {
 
 export default function DownloadAppPage() {
   const { canPrompt, installed, install } = useInstallApp();
-  const [platform, setPlatform] = useState(detectPlatform);
+  const [platform] = useState(detectPlatform);
   const [openFaq, setOpenFaq] = useState(0);
   const [result, setResult] = useState('');
+  const { hash } = useLocation();
+
+  // "How to install" links land here with #install-steps.
+  useEffect(() => {
+    if (hash === '#install-steps') document.getElementById('install-steps')?.scrollIntoView();
+  }, [hash]);
 
   const handleInstall = async () => {
     const outcome = await install();
     if (outcome === 'accepted') setResult('Installed. Open AspirePath from your home screen.');
     else if (outcome === 'dismissed') setResult('Install cancelled. Tap Install app to try again.');
   };
-
-  const steps = STEPS[platform];
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-20">
@@ -190,38 +195,35 @@ export default function DownloadAppPage() {
       </section>
 
       <section id="install-steps" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8">
-          <h2 className="text-2xl font-bold text-slate-900">How to install</h2>
-          <div className="mt-5 inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Choose your device">
-            {Object.entries(STEPS).map(([key, value]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={platform === key}
-                onClick={() => setPlatform(key)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold ${
-                  platform === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {value.label}
-              </button>
-            ))}
-          </div>
-          <ol className="mt-6 space-y-4">
-            {steps.steps.map(({ icon: Icon, text }, i) => (
-              <li key={text} className="flex items-start gap-4">
-                <span className="flex-none w-8 h-8 rounded-full bg-brand-primary text-white text-sm font-bold flex items-center justify-center">
-                  {i + 1}
-                </span>
-                <span className="pt-1 text-slate-700 flex items-center gap-2">
-                  <Icon className="w-4 h-4 text-slate-500 flex-none" aria-hidden="true" />
-                  {text}
-                </span>
-              </li>
-            ))}
-          </ol>
-          {steps.note && <p className="mt-5 text-sm text-slate-500">{steps.note}</p>}
+        <h2 className="text-2xl font-bold text-slate-900">How to install</h2>
+        <p className="mt-2 text-sm text-slate-600">Pick your device. It takes under a minute.</p>
+        <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+          {Object.entries(STEPS).map(([key, { label, icon: PlatformIcon, steps, note }]) => (
+            <div
+              key={key}
+              className={`bg-white rounded-2xl border p-6 ${key === platform ? 'border-brand-primary ring-1 ring-brand-primary' : 'border-slate-200'}`}
+            >
+              <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+                <PlatformIcon className="w-5 h-5 text-brand-primary" aria-hidden="true" />
+                {label}
+                {key === platform && <span className="ml-auto text-xs font-semibold text-brand-primary">Your device</span>}
+              </h3>
+              <ol className="mt-4 space-y-3">
+                {steps.map(({ icon: Icon, text }, i) => (
+                  <li key={text} className="flex items-start gap-3 text-sm text-slate-700">
+                    <span className="flex-none w-6 h-6 rounded-full bg-brand-primary text-white text-xs font-bold flex items-center justify-center">
+                      {i + 1}
+                    </span>
+                    <span className="pt-0.5">
+                      <Icon className="inline w-4 h-4 mr-1 -mt-0.5 text-slate-500" aria-hidden="true" />
+                      {text}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {note && <p className="mt-4 text-xs text-slate-500 leading-relaxed">{note}</p>}
+            </div>
+          ))}
         </div>
       </section>
 

@@ -109,7 +109,11 @@ export default function HomePage() {
           Use it as an app on your phone.{' '}
           <AppLink className="font-semibold text-brand-primary hover:underline underline-offset-2">
             Get the app
-          </AppLink>
+          </AppLink>{' '}
+          <span aria-hidden="true">·</span>{' '}
+          <Link to="/download-app#install-steps" className="font-semibold text-slate-600 hover:text-brand-primary hover:underline underline-offset-2">
+            How to install
+          </Link>
         </p>
       </section>
 
