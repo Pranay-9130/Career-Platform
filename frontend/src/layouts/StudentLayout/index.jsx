@@ -14,6 +14,7 @@ import { isPlacementStaff } from '@/utils/campus';
 import { WORKSPACE_SECTIONS, getPageKey, initials } from '@/constants/navigation';
 import SidebarNav from '@/components/nav/SidebarNav';
 import HubTabs from '@/components/nav/HubTabs';
+import MobileTabBar from '@/components/nav/MobileTabBar';
 
 function Logo({ onClick, small = false }) {
   return (
@@ -212,7 +213,7 @@ export default function StudentLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <StudentNavbar onToggleSidebar={() => setDrawerOpen(true)} menuButtonRef={menuButtonRef} />
         <HubTabs staff={staff} />
-        <main id="main-content" tabIndex="-1" data-shell="workspace" className="flex-1 overflow-y-auto p-4 outline-none sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex="-1" data-shell="workspace" className="flex-1 overflow-y-auto p-4 pb-28 outline-none sm:p-6 sm:pb-28 lg:p-8">
           {deletionCancelled && (
             <Alert
               variant="success"
@@ -228,6 +229,8 @@ export default function StudentLayout() {
           </Suspense>
         </main>
       </div>
+
+      <MobileTabBar onMore={() => setDrawerOpen(true)} moreOpen={drawerOpen} />
     </div>
   );
 }

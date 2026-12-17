@@ -25,6 +25,18 @@
     overflow-x: clip;
   }
 
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Installed app: no pull-to-refresh bounce, feels like a native app. */
+  @media (display-mode: standalone) {
+    html,
+    body {
+      overscroll-behavior-y: none;
+    }
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   }
