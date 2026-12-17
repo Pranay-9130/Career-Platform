@@ -107,9 +107,30 @@ export default function PublicFooter() {
       </div>
 
       <div className="border-t border-slate-200 py-5">
-        <p className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
-          © {currentYear} AspirePath. Built for students.
-        </p>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-slate-500">
+          <p>© {currentYear} AspirePath. Built for students.</p>
+          <p>
+            Upgraded by{' '}
+            <a
+              href="https://sam-peer.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-600 hover:text-brand-primary underline-offset-2 hover:underline"
+            >
+              SAMPeer Studio
+            </a>
+            {' · '}
+            <a
+              href="https://www.instagram.com/sampeer.studio/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="SAMPeer Studio on Instagram"
+              className="hover:text-brand-primary underline-offset-2 hover:underline"
+            >
+              Instagram
+            </a>
+          </p>
+        </div>
       </div>
     </footer>
   );
