@@ -211,21 +211,8 @@ export default function RegisterPage() {
       {/* Decorative ambient background accents */}
 
       <div className="max-w-md w-full space-y-6">
-        {/* Brand Header */}
+        {/* The navbar above already shows the logo, so the card starts with the heading. */}
         <div className="flex flex-col items-center text-center">
-          <Link to="/" className="inline-block mb-6">
-            <picture>
-              <source srcSet="/logo.webp" type="image/webp" />
-              <img
-                src="/logo.png"
-                alt="AspirePath"
-                width="165"
-                height="44"
-                decoding="async"
-                className="h-11 w-auto object-contain mx-auto"
-              />
-            </picture>
-          </Link>
           <h1 className="text-3xl font-display font-bold text-brand-text tracking-tight">
             Create your account
           </h1>
@@ -342,7 +329,6 @@ export default function RegisterPage() {
                 error={errors.email}
                 leftIcon={Mail}
                 required
-                  trailingAction
               />
             </div>
 
@@ -356,6 +342,7 @@ export default function RegisterPage() {
               </label>
               <div className="relative">
                 <Input
+                  trailingAction
                   id="register-password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
@@ -401,7 +388,6 @@ export default function RegisterPage() {
                     ))}
                   </div>
                 </div>
-                  trailingAction
               )}
             </div>
 
@@ -415,6 +401,7 @@ export default function RegisterPage() {
               </label>
               <div className="relative">
                 <Input
+                  trailingAction
                   id="register-confirm-password"
                   name="confirmPassword"
                   type={showConfirmPassword ? 'text' : 'password'}

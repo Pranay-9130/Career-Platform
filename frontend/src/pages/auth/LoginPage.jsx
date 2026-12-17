@@ -215,21 +215,8 @@ export default function LoginPage() {
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
 
       <div className="max-w-md w-full space-y-6">
-        {/* Brand Header */}
+        {/* The navbar above already shows the logo, so the card starts with the heading. */}
         <div className="flex flex-col items-center text-center">
-          <Link to="/" className="inline-block mb-6">
-            <picture>
-              <source srcSet="/logo.webp" type="image/webp" />
-              <img
-                src="/logo.png"
-                alt="AspirePath"
-                width="165"
-                height="44"
-                decoding="async"
-                className="h-11 w-auto object-contain mx-auto"
-              />
-            </picture>
-          </Link>
           <h1 className="text-3xl font-display font-bold text-brand-text tracking-tight">
             Sign in to your account
           </h1>
@@ -314,7 +301,6 @@ export default function LoginPage() {
                 <label
                   htmlFor="login-password"
                   className="block text-xs font-semibold text-brand-text"
-                  trailingAction
                 >
                   Password <span className="text-brand-error ml-1">*</span>
                 </label>
@@ -328,6 +314,7 @@ export default function LoginPage() {
 
               <div className="relative">
                 <Input
+                  trailingAction
                   id="login-password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
