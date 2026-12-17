@@ -12,6 +12,9 @@ const Input = forwardRef(function Input(
     required = false,
     leftIcon: LeftIcon,
     rightIcon: RightIcon,
+    // The page puts its own 32px button at the right edge (show password).
+    // Text and the error icon then stay clear of it.
+    trailingAction = false,
     className = '',
     containerClassName = '',
     ...props
@@ -57,7 +60,9 @@ const Input = forwardRef(function Input(
           }
           className={`w-full text-sm bg-white border rounded-lg transition-colors duration-150 placeholder:text-slate-500 focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed ${
             LeftIcon ? 'pl-9' : 'pl-3.5'
-          } ${RightIcon || error ? 'pr-9' : 'pr-3.5'} py-2.5 ${
+          } ${
+            trailingAction ? (error ? 'pr-16' : 'pr-10') : RightIcon || error ? 'pr-9' : 'pr-3.5'
+          } py-2.5 ${
             error
               ? 'border-brand-error text-brand-text focus:border-brand-error focus:ring-brand-error/20'
               : 'border-brand-border text-brand-text hover:border-blue-300 focus:border-brand-primary focus:ring-brand-primary/20'
@@ -66,7 +71,7 @@ const Input = forwardRef(function Input(
         />
 
         {error ? (
-          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-brand-error">
+          <div className={`absolute inset-y-0 ${trailingAction ? 'right-9' : 'right-0 pr-3'} flex items-center pointer-events-none text-brand-error`}>
             <AlertCircle className="w-4 h-4" />
           </div>
         ) : RightIcon ? (

@@ -536,6 +536,7 @@ export default function ForgotPasswordPage() {
               <div>
                 <div className="relative">
                   <Input
+                    trailingAction
                     ref={passwordInputRef}
                     label="New Password"
                     id="new-password"
@@ -554,7 +555,7 @@ export default function ForgotPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-[34px] text-slate-500 hover:text-slate-600 focus:outline-none"
+                    className="absolute right-1 top-[27px] flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -588,6 +589,7 @@ export default function ForgotPasswordPage() {
               <div>
                 <div className="relative">
                   <Input
+                    trailingAction
                     label="Confirm New Password"
                     id="confirm-password"
                     name="confirmPassword"
@@ -605,7 +607,7 @@ export default function ForgotPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-[34px] text-slate-500 hover:text-slate-600 focus:outline-none"
+                    className="absolute right-1 top-[27px] flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
                     aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                   >
                     {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

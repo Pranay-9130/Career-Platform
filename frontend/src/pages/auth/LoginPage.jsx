@@ -314,6 +314,7 @@ export default function LoginPage() {
                 <label
                   htmlFor="login-password"
                   className="block text-xs font-semibold text-brand-text"
+                  trailingAction
                 >
                   Password <span className="text-brand-error ml-1">*</span>
                 </label>
@@ -343,7 +344,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-[11px] text-brand-muted hover:text-brand-text focus:outline-none transition-colors"
+                  className="absolute right-1 top-[5px] flex h-8 w-8 items-center justify-center rounded-lg text-brand-muted hover:text-brand-text focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 transition-colors"
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />

@@ -221,6 +221,7 @@ export default function ResetPasswordPage() {
                 </label>
                 <div className="relative">
                   <Input
+                    trailingAction
                     id="reset-new-password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
@@ -237,7 +238,7 @@ export default function ResetPasswordPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-[11px] text-brand-muted hover:text-brand-text focus:outline-none transition-colors"
+                    className="absolute right-1 top-[5px] flex h-8 w-8 items-center justify-center rounded-lg text-brand-muted hover:text-brand-text focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 transition-colors"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -280,6 +281,7 @@ export default function ResetPasswordPage() {
                 </label>
                 <div className="relative">
                   <Input
+                    trailingAction
                     id="reset-confirm-password"
                     name="confirmPassword"
                     type={showConfirmPassword ? 'text' : 'password'}
@@ -299,7 +301,7 @@ export default function ResetPasswordPage() {
                         ? 'Hide confirm password'
                         : 'Show confirm password'
                     }
-                    className="absolute right-3 top-[11px] text-brand-muted hover:text-brand-text focus:outline-none transition-colors"
+                    className="absolute right-1 top-[5px] flex h-8 w-8 items-center justify-center rounded-lg text-brand-muted hover:text-brand-text focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 transition-colors"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="w-4 h-4" />
