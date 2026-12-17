@@ -241,3 +241,38 @@ async def test_list_applications_filters_by_job_id(client, db_session):
 
     bad = await client.get("/api/applications", params={"job_id": "not-a-uuid"})
     assert bad.status_code == 422
+
+@pytest.mark.asyncio
+async def test_mobile_app_apply_route(client, db_session):
+    """The Android app applies with POST /api/jobs/{id}/apply and an empty body."""
+    app.dependency_overrides[get_current_active_user] = lambda: student_1
+
+    db_session.add(student_1)
+    job = Job(
+        title="Android Intern",
+        company_name="Zoho",
+        location="Chennai",
+        work_mode="Onsite",
+        stipend_or_salary="20000/month",
+        apply_url="https://careers.zoho.com",
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    resp = await client.post(f"/api/jobs/{job.id}/apply", json={})
+    assert resp.status_code == 201
+    data = resp.json()
+    assert data["job_id"] == str(job.id)
+    assert data["company_name"] == "Zoho"
+    assert data["position_title"] == "Android Intern"
+    assert data["job_location"] == "Chennai"
+    assert data["status"] == "Applied"
+
+    again = await client.post(f"/api/jobs/{job.id}/apply", json={"cover_letter": "Hi"})
+    assert again.status_code == 200
+    assert again.json()["id"] == data["id"]
+
+    missing = await client.post(f"/api/jobs/{uuid.uuid4()}/apply", json={})
+    assert missing.status_code == 404
+    bad = await client.post("/api/jobs/not-a-uuid/apply")
+    assert bad.status_code == 404

@@ -2,7 +2,8 @@ import math
 import uuid
 import time
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select, func, or_, desc, asc, cast, String, literal, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,8 @@ from app.schemas.job import (
     JobFacetItem,
     JobBookmarkToggleResponse,
 )
+from app.schemas.job_application import JobApplicationCreate, JobApplicationRead
+from app.api.routes.applications import create_application
 from app.api.dependencies.auth import (
     require_role,
     get_optional_current_user,
@@ -320,6 +323,45 @@ async def toggle_job_bookmark(
             bookmarked=True,
             message="Job saved to your workspace.",
         )
+
+
+class MobileApplyRequest(BaseModel):
+    cover_letter: Optional[str] = Field(default=None, max_length=5000)
+    resume_id: Optional[str] = None
+
+
+@router.post(
+    "/{identifier}/apply",
+    response_model=JobApplicationRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def apply_to_job(
+    identifier: str,
+    response: Response,
+    payload: Optional[MobileApplyRequest] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    """Apply to a platform job; used by the Android app. Same result as POST /applications with job_id."""
+    try:
+        job_uuid = uuid.UUID(identifier)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This job no longer exists.")
+    job = (await db.execute(select(Job).where(Job.id == job_uuid))).scalar_one_or_none()
+    if not job:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This job no longer exists.")
+    cover_letter = payload.cover_letter if payload else None
+    return await create_application(
+        JobApplicationCreate(
+            job_id=job.id,
+            company_name=(job.company_name or "Company")[:200],
+            position_title=(job.title or "Role")[:200],
+            notes=cover_letter or None,
+        ),
+        response,
+        db,
+        current_user,
+    )
 
 
 @router.get("/{identifier}", response_model=JobRead)
