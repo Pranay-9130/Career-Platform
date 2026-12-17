@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search,
   Filter,
@@ -61,7 +61,9 @@ export default function JobsPage() {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [domain, setDomain] = useState('All');
-  const [jobType, setJobType] = useState('All');
+  const [searchParams] = useSearchParams();
+  // Links like /jobs?job_type=Internship open with that filter on.
+  const [jobType, setJobType] = useState(() => searchParams.get('job_type') || 'All');
   const [workMode, setWorkMode] = useState('All');
   const [experienceLevel, setExperienceLevel] = useState('All');
   const [graduationBatch, setGraduationBatch] = useState('All');

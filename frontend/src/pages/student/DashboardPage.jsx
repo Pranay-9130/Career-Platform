@@ -31,6 +31,7 @@ import WhatsNewModal from '@/components/announcements/WhatsNewModal';
 import WhatsNewDashboardWidget from '@/components/dashboard/WhatsNewDashboardWidget';
 import PlacementProfileCard from '@/components/dashboard/PlacementProfileCard';
 import CampusCard from '@/components/dashboard/CampusCard';
+import DashboardExplore, { DashboardTools } from '@/components/dashboard/DashboardExplore';
 import { getCompletedSteps, getNextStep } from '@/constants/journey';
 
 const COLLEGE_CALCULATORS = [
@@ -294,7 +295,7 @@ export default function DashboardPage() {
             {loading ? 'Loading your progress...' : `You have finished ${doneCount} of 5 steps.`}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => fetchDashboardData(true)} isLoading={refreshing} leftIcon={RefreshCw}>
+        <Button variant="outline" size="sm" className="self-start sm:self-auto" onClick={() => fetchDashboardData(true)} isLoading={refreshing} leftIcon={RefreshCw}>
           Refresh
         </Button>
       </div>
@@ -324,6 +325,9 @@ export default function DashboardPage() {
         onMaybeLater={handleMaybeLaterAnnouncement}
         onClose={handleDismissAnnouncementModal}
       />
+
+      {/* App style shortcuts to every tool */}
+      <DashboardTools />
 
       {/* Placement profile comes first until it is complete (2.0). */}
       {user?.role !== 'ADMIN' && <PlacementProfileCard />}
@@ -401,6 +405,9 @@ export default function DashboardPage() {
           </div>
         ) : null}
       </Section>
+
+      {/* Everything: tools, internships, jobs, prep courses, projects */}
+      <DashboardExplore />
 
       {/* 3. At a glance */}
       <Section id="at-a-glance" title="At a glance">
