@@ -541,7 +541,7 @@ export default function AtsAnalyzerPage() {
                     <h2 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
                       Candidate Resume
                       {isResumeReady && (
-                        <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-full">
+                        <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-px rounded-full">
                           Ready
                         </span>
                       )}
@@ -831,7 +831,7 @@ export default function AtsAnalyzerPage() {
                       <h2 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
                         Target Job Description
                         {isJobReady && (
-                          <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-full">
+                          <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-px rounded-full">
                             Ready
                           </span>
                         )}

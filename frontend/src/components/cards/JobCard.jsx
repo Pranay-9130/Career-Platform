@@ -95,7 +95,7 @@ export default function JobCard({
                   <span className="w-1.5 h-1.5 rounded-full bg-brand-success" title="Verified employer" />
                 )}
                 {is_featured && (
-                  <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
+                  <span className="px-1.5 py-px rounded text-[10px] font-semibold bg-amber-100 text-amber-800">
                     Featured
                   </span>
                 )}

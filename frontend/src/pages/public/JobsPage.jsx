@@ -634,7 +634,7 @@ export default function JobsPage() {
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                     <span>{selectedJob.company_name}</span>
                     {selectedJob.is_featured && (
-                      <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-800">
+                      <span className="px-1.5 py-px rounded text-[10px] bg-amber-100 text-amber-800">
                         Featured
                       </span>
                     )}

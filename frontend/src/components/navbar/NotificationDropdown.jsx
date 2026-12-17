@@ -176,7 +176,7 @@ export default function NotificationDropdown() {
                 Notifications
               </span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-brand-primary/10 text-brand-primary">
+                <span className="px-2 py-px rounded-full text-[10px] font-bold bg-brand-primary/10 text-brand-primary">
                   {unreadCount} new
                 </span>
               )}

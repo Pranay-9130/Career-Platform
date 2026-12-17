@@ -128,7 +128,7 @@ export default function SavedWorkspacePage() {
             <FolderGit2 className="w-4 h-4" />
             Saved Projects
             <span
-              className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${
+              className={`px-2 py-px rounded-full text-[10px] font-bold ${
                 activeTab === 'projects' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
               }`}
             >
@@ -147,7 +147,7 @@ export default function SavedWorkspacePage() {
             <Briefcase className="w-4 h-4" />
             Saved Jobs & Internships
             <span
-              className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${
+              className={`px-2 py-px rounded-full text-[10px] font-bold ${
                 activeTab === 'jobs' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
               }`}
             >

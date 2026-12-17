@@ -6,10 +6,26 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
-  // No dark theme yet: dark: classes must never follow the OS setting.
-  darkMode: 'class',
   theme: {
     extend: {
+      // Sizes the pages use that Tailwind 3 has no step for (w-18, sm:w-13).
+      spacing: {
+        '13': '3.25rem',
+        '18': '4.5rem',
+      },
+      // Pressed state for buttons (active:scale-98).
+      scale: {
+        '98': '.98',
+      },
+      // Tailwind 4 name used by modal overlays; same blur as backdrop-blur-sm.
+      backdropBlur: {
+        xs: '4px',
+      },
+      // Card lists that sit next to the sidebar and a filter column: as many 16rem
+      // columns as the space allows, instead of a column count tied to screen width.
+      gridTemplateColumns: {
+        cards: 'repeat(auto-fill, minmax(min(100%, 16rem), 1fr))',
+      },
       colors: {
         brand: {
           primary: '#2563EB',
@@ -64,5 +80,35 @@ export default {
   plugins: [
     // Tailwind 4 name used in a few places: hide the outline but keep it for forced-colors mode.
     ({ addUtilities }) => addUtilities({ '.outline-hidden': { outline: '2px solid transparent', 'outline-offset': '2px' } }),
+    // Entry animations for modals, drawers and toasts (animate-in fade-in zoom-in-95 duration-200).
+    // Same class names as tailwindcss-animate, without the package. duration-* also sets the
+    // animation length. The reduced-motion rule in index.css still turns them off.
+    ({ addUtilities, matchUtilities, theme }) => {
+      addUtilities({
+        '@keyframes enter': {
+          from: {
+            opacity: 'var(--tw-enter-opacity, 1)',
+            transform:
+              'translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0) scale3d(var(--tw-enter-scale, 1), var(--tw-enter-scale, 1), var(--tw-enter-scale, 1))',
+          },
+        },
+        '.animate-in': {
+          'animation-name': 'enter',
+          'animation-duration': '150ms',
+          'animation-timing-function': 'cubic-bezier(0.16, 1, 0.3, 1)',
+          '--tw-enter-opacity': 'initial',
+          '--tw-enter-scale': 'initial',
+          '--tw-enter-translate-x': 'initial',
+          '--tw-enter-translate-y': 'initial',
+        },
+        '.fade-in': { '--tw-enter-opacity': '0' },
+        '.zoom-in-95': { '--tw-enter-scale': '.95' },
+        '.slide-in-from-left': { '--tw-enter-translate-x': '-100%' },
+        '.slide-in-from-bottom-3': { '--tw-enter-translate-y': '0.75rem' },
+      });
+      const durations = { ...theme('transitionDuration') };
+      delete durations.DEFAULT;
+      matchUtilities({ duration: (value) => ({ 'animation-duration': value }) }, { values: durations });
+    },
   ],
 };

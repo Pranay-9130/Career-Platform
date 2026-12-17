@@ -252,7 +252,7 @@ export default function PlacementPrepRolePage() {
                     >
                       <span>{topic.name}</span>
                       <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                        className={`text-[10px] px-1.5 py-px rounded-full font-bold ${
                           isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                         }`}
                       >

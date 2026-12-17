@@ -673,7 +673,7 @@ export default function CareerDiscoveryPage() {
                         <div className="flex flex-wrap gap-1 pt-1">
                           <span className="text-[10px] text-slate-500 font-medium">Matches:</span>
                           {job.matching_skills.map((s) => (
-                            <span key={s} className="px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-100">
+                            <span key={s} className="px-1.5 py-px rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold border border-emerald-100">
                               {s}
                             </span>
                           ))}

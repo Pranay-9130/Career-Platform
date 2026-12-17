@@ -128,7 +128,7 @@ export default function ProjectFilterSidebar({
             <span>All Domains</span>
             {totalAllCount > 0 && (
               <span
-                className={`text-[11px] px-1.5 py-0.2 rounded-full font-semibold ${
+                className={`text-[11px] px-1.5 py-px rounded-full font-semibold ${
                   selectedDomain === 'All'
                     ? 'bg-white/20 text-white'
                     : 'bg-slate-200/70 text-slate-600'
@@ -154,7 +154,7 @@ export default function ProjectFilterSidebar({
               >
                 <span className="truncate pr-2 text-left">{domain.name}</span>
                 <span
-                  className={`text-[11px] px-1.5 py-0.2 rounded-full font-semibold shrink-0 ${
+                  className={`text-[11px] px-1.5 py-px rounded-full font-semibold shrink-0 ${
                     isSelected
                       ? 'bg-white/20 text-white'
                       : 'bg-slate-200/70 text-slate-600'
