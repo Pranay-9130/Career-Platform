@@ -33,6 +33,7 @@ To become a trusted career development platform for students worldwide, making c
 - **Campus placements:** link to your college, keep a placement profile, see and apply to your college's drives.
 - **College survival kit:** CGPA and attendance calculators, including CGPA from semesters with decimal credits.
 - **Accounts:** email and password or Sign in with Google, password reset by email code, "Keep me signed in", and account deletion from Profile.
+- **Dashboard home:** signed-in people open on the dashboard (the marketing home page redirects there). It has an icon grid for every tool plus rows of internships, latest jobs, placement prep courses and new projects. On phones the workspace has app style bottom tabs (Home, Jobs, Projects, Resume, More).
 - **Mobile app:** the website installs as an app on Android, iPhone and computers (see [Mobile app](#mobile-app) below).
 
 ### For placement staff

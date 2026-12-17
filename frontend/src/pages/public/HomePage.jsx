@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Briefcase, FolderGit2, CalendarCheck2, GraduationCap, ShieldCheck, IndianRupee, Percent } from 'lucide-react';
 import { Skeleton, LinkButton, EmptyState, AppLink } from '@/components/common';
 import { ProjectCard, JobCard } from '@/components/cards';
 import { Section, JourneyStrip, TOOL_ICONS } from '@/components/layout';
 import { useAuth } from '@/context/AuthContext';
+import useInstallApp from '@/hooks/useInstallApp';
 import SEO from '@/components/common/SEO';
 import { getWebsiteSchema, getOrganizationSchema } from '@/utils/seoSchemas';
 import { getDashboardPath } from '@/utils/navigation';
@@ -37,6 +38,7 @@ function CardGridSkeleton({ label, tall = false }) {
 
 export default function HomePage() {
   const { isAuthenticated, user } = useAuth();
+  const { installed } = useInstallApp();
 
   const [projects, setProjects] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
@@ -78,6 +80,9 @@ export default function HomePage() {
   const startPath = isAuthenticated ? getDashboardPath(user) : '/register';
   const startLabel = isAuthenticated ? 'Go to dashboard' : 'Get started free';
 
+  // Signed-in people skip the marketing page and open on their dashboard.
+  if (isAuthenticated) return <Navigate to={startPath} replace />;
+
   return (
     <div className="pb-20">
       <SEO
@@ -105,16 +110,18 @@ export default function HomePage() {
             See how it works
           </a>
         </div>
+        {!installed && (
         <p className="mt-5 text-sm text-slate-500">
           Use it as an app on your phone.{' '}
           <AppLink className="font-semibold text-brand-primary hover:underline underline-offset-2">
             Get the app
-          </AppLink>{' '}
-          <span aria-hidden="true">·</span>{' '}
+          </AppLink>
+          <span className="mx-2 text-slate-300" aria-hidden="true">|</span>
           <Link to="/download-app#install-steps" className="font-semibold text-slate-600 hover:text-brand-primary hover:underline underline-offset-2">
             How to install
           </Link>
         </p>
+        )}
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
