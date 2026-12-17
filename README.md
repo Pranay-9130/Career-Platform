@@ -33,6 +33,7 @@ To become a trusted career development platform for students worldwide, making c
 - **Campus placements:** link to your college, keep a placement profile, see and apply to your college's drives.
 - **College survival kit:** CGPA and attendance calculators, including CGPA from semesters with decimal credits.
 - **Accounts:** email and password or Sign in with Google, password reset by email code, "Keep me signed in", and account deletion from Profile.
+- **Mobile app:** the website installs as an app on Android, iPhone and computers (see [Mobile app](#mobile-app) below).
 
 ### For placement staff
 - **Placement dashboard** at `/placement`: what needs attention, drives (create, copy, close), student review, and college details. Staff land here after signing in.
@@ -42,6 +43,25 @@ To become a trusted career development platform for students worldwide, making c
 - Grouped admin menu with project review and reports, project catalog, marketplace review, colleges and college requests, jobs and applicants, placement prep, career roles, announcements, email to students, users, metrics, insights, monitoring, audit log and settings.
 
 See [complete-features-guide.md](docs/complete-features-guide.md) and [campus-placements-guide.md](docs/campus-placements-guide.md) for walkthroughs.
+
+### Mobile app
+AspirePath is an installable web app (PWA). The app on a phone is the live website with its own icon and a full screen window, so every website update shows in the app the next time it opens. There is no APK and no Play Store listing to maintain.
+
+How people install it (also shown at [aspirespath.com/download-app](https://aspirespath.com/download-app)):
+
+| Device | Steps |
+|---|---|
+| Android | Open aspirespath.com in Chrome, tap **Get the app**, then **Install**. If no button shows: Chrome menu (three dots), **Install app** or **Add to Home screen**. |
+| iPhone | Open aspirespath.com in Safari, tap **Share**, then **Add to Home Screen**, then **Add**. |
+| Computer | Open aspirespath.com in Chrome or Edge, click the install icon in the address bar (or menu, **Install AspirePath**). |
+
+How it works:
+- `frontend/public/site.webmanifest` names the app, its colors and icons (`frontend/public/icons/`, square and maskable).
+- `frontend/public/sw.js` is a small service worker. Pages always load from the network; only `offline.html` is cached for when there is no internet. It never caches API calls.
+- `frontend/src/services/installApp.js` catches the browser's install offer at startup. `AppLink` (header, footer, home page) opens the install box in one tap, or the install page when the browser has no install offer. It hides inside the installed app.
+- Old APK links (`/downloads/*.apk`, `/api/download/android-apk`) redirect to `/download-app`.
+
+The old React Native app in `android/` is retired and no longer published. People who installed the old APK should uninstall it and install the app from the site.
 
 ---
 

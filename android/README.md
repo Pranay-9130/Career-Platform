@@ -1,3 +1,5 @@
+> **Retired (Dec 17 2026).** This React Native app is no longer built or published. AspirePath's mobile app is now the website installed as a web app, so it always matches the site. See "Mobile app" in the main [README](../README.md) and https://aspirespath.com/download-app. This folder is kept for reference only.
+
 # AspirePath Mobile: Premium Android Application
 
 > "From your first project to your first job."

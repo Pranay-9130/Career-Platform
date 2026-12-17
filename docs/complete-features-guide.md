@@ -27,6 +27,7 @@ In conventional hiring portals, candidates only upload a static PDF resume. This
 | **Database** | **PostgreSQL (Neon Serverless), SQLAlchemy 2.0 Async** | ACID-compliant relational persistence, indexed facet queries, relational joins with selectinload optimization. |
 | **Authentication & Security** | **OAuth2 / JWT Bearer Tokens, Argon2 Password Hashing** | Role-Based Access Control (Student, Admin, Recruiter), PK\x03\x04 ZIP signature verification, secret leak sanitization. |
 | **Media & File Storage** | **Local Staging / Cloud Storage, Mime validation** | High-res image handling, secure ZIP extraction, path traversal guards. |
+| **Mobile App** | **Installable web app (manifest + service worker)** | The website installs on Android, iPhone and computers from `/download-app`. Always matches the live site; no APK. |
 
 ---
 

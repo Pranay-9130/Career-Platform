@@ -102,6 +102,7 @@
 | `GET` | `/api/jobs` | Public | Discover jobs and internships with query filters |
 | `GET` | `/api/jobs/:slug` | Public | Get comprehensive job description and apply metadata |
 | `POST` | `/api/jobs/:id/save` | Auth | Bookmark or unbookmark job |
+| `POST` | `/api/jobs/:id/apply` | Auth | Track an application for this job (`201`; `200` with the same row if already applied; `404` for unknown job) |
 | `GET` | `/api/jobs/saved` | Auth | Retrieve all saved jobs for current student |
 
 ---
@@ -227,3 +228,14 @@ Admin routes live under `/api/admin/placement-preparation` and need the Admin ro
 | :--- | :--- | :--- | :--- |
 | `GET` | `/sitemap.xml` | Public | Public pages plus published projects and active jobs |
 | `GET` | `/robots.txt` | Public | Crawler rules. Must match `frontend/public/robots.txt` |
+
+---
+
+### 2.14. App download (`/api/download`)
+
+The mobile app is the website installed as a web app, so these only point people to the install page.
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/download/android-apk` | Public | Old APK link. `302` to `https://aspirespath.com/download-app` |
+| `GET` | `/api/download/app-info` | Public | Web app details: platforms, install page, size, update policy |
