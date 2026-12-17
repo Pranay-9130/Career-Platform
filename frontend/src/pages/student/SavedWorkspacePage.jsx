@@ -18,6 +18,7 @@ import {
 import projectService from '../../services/projectService';
 import jobService from '../../services/jobService';
 import { formatSalary, formatDeadline } from '@/utils/jobHelpers';
+import CompanyLogo from '@/components/common/CompanyLogo';
 
 export default function SavedWorkspacePage() {
   const [activeTab, setActiveTab] = useState('projects'); // 'projects' | 'jobs'
@@ -299,15 +300,11 @@ export default function SavedWorkspacePage() {
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2.5">
                       <div className="w-10 h-10 rounded-xl bg-brand-veryLight border border-brand-border flex items-center justify-center font-bold text-sm text-brand-primary overflow-hidden shrink-0">
-                        {job.company_logo_url ? (
-                          <img
-                            src={job.company_logo_url}
-                            alt={job.company_name}
-                            className="w-full h-full object-contain p-1"
-                          />
-                        ) : (
-                          job.company_name?.slice(0, 2).toUpperCase()
-                        )}
+                        <CompanyLogo
+                          src={job.company_logo_url}
+                          name={job.company_name}
+                          className="w-full h-full object-contain p-1"
+                        />
                       </div>
                       <div>
                         <span className="text-xs font-semibold text-slate-500 block">

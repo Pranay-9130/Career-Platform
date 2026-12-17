@@ -12,4 +12,5 @@ export { default as Breadcrumbs } from './Breadcrumbs';
 export { default as ErrorBoundary } from './ErrorBoundary';
 export { default as LinkButton } from './LinkButton';
 export { default as EmptyState } from './EmptyState';
+export { default as CompanyLogo } from './CompanyLogo';
 export { ConfirmDialog, useConfirmDialog } from './ConfirmDialog';

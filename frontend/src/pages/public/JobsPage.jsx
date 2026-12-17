@@ -25,6 +25,7 @@ import jobService from '../../services/jobService';
 import userService from '../../services/userService';
 import { useAuth } from '../../context/AuthContext';
 import SEO from '@/components/common/SEO';
+import CompanyLogo from '@/components/common/CompanyLogo';
 import { getBreadcrumbListSchema } from '@/utils/seoSchemas';
 import {
   formatSalary,
@@ -620,15 +621,11 @@ export default function JobsPage() {
             <div className="p-6 border-b border-brand-border flex items-start justify-between bg-slate-50">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-white border border-brand-border flex items-center justify-center font-bold text-base text-brand-primary overflow-hidden shrink-0">
-                  {selectedJob.company_logo_url ? (
-                    <img
-                      src={selectedJob.company_logo_url}
-                      alt={selectedJob.company_name}
-                      className="w-full h-full object-contain p-1"
-                    />
-                  ) : (
-                    selectedJob.company_name?.slice(0, 2).toUpperCase()
-                  )}
+                  <CompanyLogo
+                    src={selectedJob.company_logo_url}
+                    name={selectedJob.company_name}
+                    className="w-full h-full object-contain p-1"
+                  />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">

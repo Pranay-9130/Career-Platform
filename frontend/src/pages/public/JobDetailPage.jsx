@@ -27,7 +27,7 @@ import jobService from '../../services/jobService';
 import applicationService from '../../services/applicationService';
 import userService from '../../services/userService';
 import { useAuth } from '../../context/AuthContext';
-import { Breadcrumbs } from '@/components/common';
+import { Breadcrumbs, CompanyLogo } from '@/components/common';
 import SEO from '@/components/common/SEO';
 import { getJobPostingSchema, getBreadcrumbListSchema } from '@/utils/seoSchemas';
 import {
@@ -236,15 +236,11 @@ export default function JobDetailPage() {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
             <div className="flex items-start gap-4">
               <div className="w-16 h-16 rounded-2xl bg-brand-veryLight border border-brand-border flex items-center justify-center text-brand-primary font-bold text-xl overflow-hidden shrink-0 shadow-xs">
-                {job.company_logo_url ? (
-                  <img
-                    src={job.company_logo_url}
-                    alt={job.company_name}
-                    className="w-full h-full object-contain p-2"
-                  />
-                ) : (
-                  job.company_name?.slice(0, 2).toUpperCase()
-                )}
+                <CompanyLogo
+                  src={job.company_logo_url}
+                  name={job.company_name}
+                  className="w-full h-full object-contain p-2"
+                />
               </div>
 
               <div className="space-y-1">

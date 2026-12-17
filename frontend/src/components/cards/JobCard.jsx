@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, MapPin, DollarSign, Calendar, Bookmark, ArrowRight, Briefcase, GraduationCap } from 'lucide-react';
-import { Card, Badge, Button } from '@/components/common';
+import { Card, Badge, Button, CompanyLogo } from '@/components/common';
 
 import { formatSalary, formatDeadline, formatApplicationWindow, cleanExperience } from '@/utils/jobHelpers';
 import { useAuth } from '@/context/AuthContext';
@@ -74,19 +74,15 @@ export default function JobCard({
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-veryLight border border-brand-border flex items-center justify-center text-brand-primary font-bold text-sm shrink-0 overflow-hidden">
-              {displayLogo ? (
-                <img
-                  src={displayLogo}
-                  alt={displayCompany}
-                  width="40"
-                  height="40"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-contain p-1 rounded-xl"
-                />
-              ) : (
-                displayCompany.slice(0, 2).toUpperCase()
-              )}
+              <CompanyLogo
+                src={displayLogo}
+                name={displayCompany}
+                width="40"
+                height="40"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-contain p-1 rounded-xl"
+              />
             </div>
             <div>
               <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
