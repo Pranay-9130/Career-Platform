@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
   DEFAULT_OG_IMAGE,
   DEFAULT_OG_IMAGE_ALT,
@@ -35,6 +36,9 @@ export default function SEO({
   schema = null,
   noindex = false,
 }) {
+  // Re-apply on every path change: the signed-in top bar sets a default tab title
+  // first, and a page that stays mounted across paths must put its own back.
+  const { pathname } = useLocation();
   const shared = page ? PAGE_SEO[page] : null;
   const finalTitle = formatTitle(title || shared?.title);
   const finalDescription = description || shared?.description || PAGE_SEO["/"].description;
@@ -106,7 +110,7 @@ export default function SEO({
     return () => {
       document.getElementById("json-ld-seo")?.remove();
     };
-  }, [finalTitle, finalDescription, finalCanonical, ogType, ogImage, ogImageAlt, schemaKey, noindex]);
+  }, [finalTitle, finalDescription, finalCanonical, ogType, ogImage, ogImageAlt, schemaKey, noindex, pathname]);
 
   return null;
 }
