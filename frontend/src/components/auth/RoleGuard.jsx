@@ -10,9 +10,9 @@ export default function RoleGuard({ allowedRoles, fallbackUrl, children }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 space-y-4">
-        <div className="w-10 h-10 border-4 border-brand-primary border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-brand-muted">Validating authorization privileges...</p>
+      <div role="status" className="min-h-[60vh] flex flex-col items-center justify-center p-6 space-y-4">
+        <div aria-hidden="true" className="w-10 h-10 border-4 border-brand-primary border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-medium text-brand-muted">Checking your sign-in...</p>
       </div>
     );
   }
@@ -35,10 +35,10 @@ export default function RoleGuard({ allowedRoles, fallbackUrl, children }) {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 text-red-600 flex items-center justify-center border border-red-200">
             <ShieldX className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-display font-bold text-brand-text">Administrative Privilege Required</h2>
+          <h2 className="text-xl font-display font-bold text-brand-text">You do not have access to this page</h2>
           <p className="text-sm text-brand-muted leading-relaxed">
-            This module requires administrative clearance ({roles.join(', ')}). Your current role is{' '}
-            <span className="font-semibold text-brand-text">{user?.role || 'Guest'}</span>.
+            This page is only for {roles.join(' or ')} accounts. You are signed in as{' '}
+            <span className="font-semibold text-brand-text">{user?.role || 'a guest'}</span>.
           </p>
           <div className="pt-2">
             <Button
@@ -47,7 +47,7 @@ export default function RoleGuard({ allowedRoles, fallbackUrl, children }) {
               onClick={() => window.history.back()}
               className="w-full"
             >
-              Return to Previous Page
+              Go back
             </Button>
           </div>
         </Card>

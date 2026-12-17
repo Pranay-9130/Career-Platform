@@ -10,9 +10,9 @@ export default function ProtectedRoute({ allowedRoles, children }) {
 
   if (isLoading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 space-y-4">
-        <div className="w-10 h-10 border-4 border-brand-primary border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-brand-muted">Verifying session clearance...</p>
+      <div role="status" className="min-h-[60vh] flex flex-col items-center justify-center p-6 space-y-4">
+        <div aria-hidden="true" className="w-10 h-10 border-4 border-brand-primary border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-medium text-brand-muted">Checking your sign-in...</p>
       </div>
     );
   }
