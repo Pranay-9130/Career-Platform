@@ -29,6 +29,12 @@
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
   }
 
+  /* Checkboxes and radios beside long text kept getting squeezed narrower than they are tall. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    flex-shrink: 0;
+  }
+
   /* WCAG 2.1 AA Focus Visible enhancement */
   :focus-visible {
     outline: 2px solid #2563EB;

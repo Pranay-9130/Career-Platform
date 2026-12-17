@@ -447,7 +447,6 @@ export default function SubmissionGuidelinesPage() {
               return (
                 <label
                   key={item.id}
-                  onClick={() => toggleCheck(item.id)}
                   className={`flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
                     isChecked
                       ? 'bg-blue-50/50 border-brand-primary/60 shadow-xs'
@@ -457,8 +456,9 @@ export default function SubmissionGuidelinesPage() {
                   <input
                     type="checkbox"
                     checked={isChecked}
-                    onChange={() => {}} // handled by parent label click
-                    className="mt-0.5 w-4 h-4 text-brand-primary rounded border-slate-300 focus:ring-brand-primary"
+                    // The label passes card taps to the box, so one handler here toggles once.
+                    onChange={() => toggleCheck(item.id)}
+                    className="mt-0.5 w-4 h-4 shrink-0 text-brand-primary rounded border-slate-300 focus:ring-brand-primary"
                   />
                   <div className="space-y-0.5 select-none">
                     <span className={`text-xs font-bold ${isChecked ? 'text-brand-primary' : 'text-slate-800'}`}>
