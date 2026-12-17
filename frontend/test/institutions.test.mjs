@@ -77,7 +77,21 @@ test('statusInfo and apiError fall back safely', () => {
   assert.equal(statusInfo('odd_state').label, 'odd state');
   assert.equal(apiError({ response: { data: { detail: 'Code expired.' } } }, 'x'), 'Code expired.');
   assert.equal(apiError({ response: { data: { detail: [{ msg: 'Value error, Bad email' }] } } }, 'x'), 'Bad email');
-  assert.equal(apiError(new Error('boom'), 'fallback'), 'fallback');
+  assert.equal(apiError({ response: { status: 418, data: {} } }, 'fallback'), 'fallback (error 418)');
+});
+
+test('apiError explains server errors, timeouts and lost connections', () => {
+  // A plain-text 500 from the server used to show only "Something went wrong".
+  assert.equal(apiError({ response: { status: 500, data: 'Internal Server Error' } }, 'x'),
+    'The server had a problem (error 500). Try again in a minute.');
+  assert.equal(apiError({ response: { status: 502, data: '<html>' } }, 'x'),
+    'The server had a problem (error 502). Try again in a minute.');
+  assert.equal(apiError({ code: 'ECONNABORTED', message: 'timeout of 30000ms exceeded' }, 'x'),
+    'The server is waking up. Wait a minute and try again.');
+  assert.equal(apiError(new Error('Network Error'), 'x'),
+    'Could not reach AspirePath. Check your connection and try again.');
+  assert.equal(apiError({ response: { status: 500, data: { detail: 'Something failed on our side. Code: ab12cd34' } } }, 'x'),
+    'Something failed on our side. Code: ab12cd34');
 });
 
 test('college pages are routed and in the menus', () => {

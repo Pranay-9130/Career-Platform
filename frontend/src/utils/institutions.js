@@ -128,6 +128,16 @@ export function apiError(err, fallback) {
   const detail = err?.response?.data?.detail;
   if (typeof detail === 'string' && detail) return detail;
   if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg).replace(/^Value error, /, '');
+  // No answer at all: the free server is waking up, timed out, or the connection dropped.
+  if (!err?.response) {
+    const timedOut = err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT' || /timeout/i.test(err?.message || '');
+    return timedOut
+      ? 'The server is waking up. Wait a minute and try again.'
+      : 'Could not reach AspirePath. Check your connection and try again.';
+  }
+  const code = err.response.status;
+  if (code >= 500) return `The server had a problem (error ${code}). Try again in a minute.`;
+  if (code) return `${fallback} (error ${code})`;
   return fallback;
 }
 
