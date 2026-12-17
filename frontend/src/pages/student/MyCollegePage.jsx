@@ -281,15 +281,21 @@ function FacultySection({ colleges, requests, onChanged }) {
     setMessage({ type: '', text: '' });
     try {
       await action();
-      if (success) setMessage({ type: 'success', text: success });
-      await onChanged();
-      return true;
     } catch (err) {
       setMessage({ type: 'error', text: apiError(err, 'Something went wrong. Try again.') });
+      setBusy('');
       return false;
+    }
+    if (success) setMessage({ type: 'success', text: success });
+    // The request went through; a failed refresh of the list must not show it as failed.
+    try {
+      await onChanged();
+    } catch {
+      if (!success) setMessage({ type: 'error', text: 'Done, but the list did not refresh. Reload the page.' });
     } finally {
       setBusy('');
     }
+    return true;
   };
 
   return (
