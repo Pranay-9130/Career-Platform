@@ -87,16 +87,40 @@ async def approved_institution(db: AsyncSession, institution_id) -> Institution:
     return institution
 
 
-async def domain_kind(db: AsyncSession, institution: Institution, email: str) -> Optional[str]:
-    row = (
-        await db.execute(
-            select(InstitutionDomain.kind).where(
-                InstitutionDomain.institution_id == institution.id,
-                InstitutionDomain.domain == email_domain(email),
+async def _domains(db: AsyncSession, institution: Institution) -> list[tuple[str, str]]:
+    return [
+        (domain, kind)
+        for domain, kind in (
+            await db.execute(
+                select(InstitutionDomain.domain, InstitutionDomain.kind)
+                .where(InstitutionDomain.institution_id == institution.id)
+                .order_by(InstitutionDomain.domain)
             )
-        )
-    ).scalar_one_or_none()
-    return row
+        ).all()
+    ]
+
+
+async def domain_kind(db: AsyncSession, institution: Institution, email: str) -> Optional[str]:
+    """Kind of the college domain the email belongs to. A subdomain (student.aurora.edu.in)
+    counts as its college domain (aurora.edu.in); the closest match wins."""
+    domain = email_domain(email)
+    if not domain:
+        return None
+    best: Optional[tuple[str, str]] = None
+    for saved, kind in await _domains(db, institution):
+        if domain == saved or domain.endswith("." + saved):
+            if best is None or len(saved) > len(best[0]):
+                best = (saved, kind)
+    return best[1] if best else None
+
+
+async def wrong_domain_error(db: AsyncSession, institution: Institution, kinds: tuple, who: str) -> HTTPException:
+    accepted = [domain for domain, kind in await _domains(db, institution) if kind in kinds]
+    if not accepted:
+        message = f"{institution.name} has no {who} email domain on AspirePath yet. Ask the AspirePath team to add it."
+    else:
+        message = f"Use your {institution.name} {who} email (ending in " + " or ".join(f"@{d}" for d in accepted) + ")."
+    return HTTPException(status.HTTP_400_BAD_REQUEST, message)
 
 
 async def _check_login_email(db: AsyncSession, user: User, email: str) -> None:
@@ -247,7 +271,7 @@ async def start_student_link(
     if not roll:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Enter your roll number.")
     if await domain_kind(db, institution, email) not in STUDENT_DOMAIN_KINDS:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Use your {institution.name} student email.")
+        raise await wrong_domain_error(db, institution, STUDENT_DOMAIN_KINDS, "student")
     await _check_login_email(db, user, email)
 
     row = await get_student_membership(db, user)
@@ -342,7 +366,7 @@ async def start_faculty_request(
     institution = await approved_institution(db, institution_id)
     email = normalize_email(college_email)
     if await domain_kind(db, institution, email) not in FACULTY_DOMAIN_KINDS:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Use your {institution.name} staff email.")
+        raise await wrong_domain_error(db, institution, FACULTY_DOMAIN_KINDS, "staff")
     await _check_login_email(db, user, email)
 
     row = (
@@ -554,7 +578,7 @@ async def start_change_request(
     if change is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Nothing has changed.")
     if await domain_kind(db, institution, email) not in STUDENT_DOMAIN_KINDS:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Use your {institution.name} student email.")
+        raise await wrong_domain_error(db, institution, STUDENT_DOMAIN_KINDS, "student")
     await _check_login_email(db, user, email)
     await _check_claim(db, user.id, institution.id, email, roll)
 

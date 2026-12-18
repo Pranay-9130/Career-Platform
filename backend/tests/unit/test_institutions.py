@@ -333,3 +333,32 @@ async def test_account_deletion_removes_college_links(client, db_session):
     await db_session.commit()
     assert (await db_session.execute(select(StudentMembership))).first() is None
     assert (await db_session.execute(select(FacultyMembership))).first() is None
+
+
+@pytest.mark.asyncio
+async def test_student_email_on_a_college_subdomain_is_accepted(client, db_session):
+    college = await make_college(db_session, domains=(("aurora.edu.in", "shared"),))
+    student = await make_user(db_session, "sub@example.com")
+    act_as(student)
+    res = await client.post("/api/institutions/me/student", json=link_body(college, email="ravi@student.aurora.edu.in"))
+    assert res.status_code == 202, res.text
+    # A look-alike domain is not a subdomain.
+    other = await make_user(db_session, "fake@example.com")
+    act_as(other)
+    res = await client.post("/api/institutions/me/student", json=link_body(college, email="ravi@notaurora.edu.in", roll="21AU009"))
+    assert res.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_wrong_domain_error_names_the_accepted_domains(client, db_session):
+    college = await make_college(db_session, domains=(("aurora.edu.in", "student"), ("staff.aurora.edu.in", "faculty")))
+    student = await make_user(db_session, "named@example.com")
+    act_as(student)
+    res = await client.post("/api/institutions/me/student", json=link_body(college, email="ravi@gmail.com"))
+    assert res.status_code == 400
+    assert "@aurora.edu.in" in res.json()["detail"] and "staff.aurora" not in res.json()["detail"]
+
+    bare = await make_college(db_session, status="approved", auto=True, domains=())
+    res = await client.post("/api/institutions/me/student", json=link_body(bare, email="ravi@aurora.edu.in"))
+    assert res.status_code == 400
+    assert "no student email domain" in res.json()["detail"]
