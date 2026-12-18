@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/common';
 import api from '@/services/api';
-import { databaseLabel, errorRate, formatUptime } from '@/utils/adminMonitoring';
+import { databaseLabel, emailLabel, errorRate, formatUptime } from '@/utils/adminMonitoring';
 
 const TONES = { good: 'text-emerald-700', warn: 'text-amber-700', bad: 'text-red-600' };
 
@@ -70,6 +70,7 @@ export default function AdminMonitoringPage() {
   }, [load]);
 
   const db = databaseLabel(report?.database);
+  const mail = emailLabel(report?.email);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
@@ -85,13 +86,19 @@ export default function AdminMonitoringPage() {
 
       {report ? (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
             <Stat label="Database" value={db.text} detail={db.detail} tone={db.tone} />
+            <Stat label="Email" value={mail.text} detail={mail.detail} tone={mail.tone} />
             <Stat label="Up for" value={formatUptime(report.uptime_seconds)} />
             <Stat label="Requests" value={report.requests.toLocaleString('en-IN')} />
             <Stat label="Server errors" value={`${report.server_errors} (${errorRate(report)})`} tone={report.server_errors ? 'warn' : undefined} />
             <Stat label="Environment" value={report.environment} />
           </div>
+          {report.email?.problem && (
+            <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              Email codes and password resets are not reaching students. {report.email.problem}
+            </p>
+          )}
           <RequestTable title="Recent server errors" rows={report.recent_errors} empty="No server errors since the last restart." />
           <RequestTable title="Slow requests (over 500 ms)" rows={report.recent_slow} empty="No slow requests since the last restart." />
         </>

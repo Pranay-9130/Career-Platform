@@ -87,9 +87,31 @@ async def test_report_uses_route_templates(client, db_session):
     assert data["database"]["migration"] is None  # tests build tables without Alembic
     assert data["requests"] >= 1 and data["client_errors"] >= 1
     assert data["uptime_seconds"] >= 0
+    assert set(data["email"]) == {"ok", "provider", "sender", "problem"}
 
 
 async def test_students_cannot_read_monitoring(client, db_session):
     student = await make_user(db_session, "s@example.com")
     app.dependency_overrides[get_current_active_user] = lambda: student
     assert (await client.get("/api/admin/monitoring")).status_code == 403
+
+
+def test_email_status_flags_the_resend_test_sender(monkeypatch):
+    from app.core.config import settings
+    from app.services.email_service import RESEND_TEST_SENDER, EmailService
+
+    monkeypatch.setattr(settings, "EMAIL_PROVIDER", "resend")
+    monkeypatch.setattr(settings, "EMAIL_API_KEY", "re_test")
+    monkeypatch.setattr(settings, "EMAIL_FROM", "noreply@careerplatform.com")
+    status = EmailService.delivery_status()
+    assert status["ok"] is False and status["sender"] == RESEND_TEST_SENDER
+    assert "account owner" in status["problem"]
+
+    monkeypatch.setattr(settings, "EMAIL_FROM", "AspirePath <noreply@aspirespath.com>")
+    assert EmailService.delivery_status() == {
+        "ok": True, "provider": "resend", "sender": "AspirePath <noreply@aspirespath.com>", "problem": None,
+    }
+
+    monkeypatch.setattr(settings, "EMAIL_API_KEY", "")
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "")
+    assert "EMAIL_API_KEY" in EmailService.delivery_status()["problem"]

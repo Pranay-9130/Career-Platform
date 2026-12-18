@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { databaseLabel, errorRate, formatUptime } from '../src/utils/adminMonitoring.js';
+import { databaseLabel, emailLabel, errorRate, formatUptime } from '../src/utils/adminMonitoring.js';
 
 test('uptime text', () => {
   assert.equal(formatUptime(59), '0m');
@@ -20,6 +20,13 @@ test('error rate and database label', () => {
   const behind = databaseLabel({ ok: true, migration: 'b5c6d7e80028', migration_current: false });
   assert.equal(behind.text, 'Needs migration');
   assert.match(behind.detail, /b5c6d7e80028/);
+});
+
+test('email card flags a provider that cannot deliver', () => {
+  assert.equal(emailLabel(undefined).text, 'Unknown');
+  assert.deepEqual(emailLabel({ ok: false, provider: 'resend', sender: 'AspirePath <onboarding@resend.dev>' }),
+    { text: 'Not delivering', detail: 'AspirePath <onboarding@resend.dev>', tone: 'bad' });
+  assert.equal(emailLabel({ ok: true, provider: 'resend', sender: 'noreply@aspirespath.com' }).tone, 'good');
 });
 
 test('monitoring page is routed and in the nav', () => {

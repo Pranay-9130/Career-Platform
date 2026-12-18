@@ -19,3 +19,10 @@ export function databaseLabel(db) {
   if (!db.migration_current) return { text: 'Needs migration', detail: `On ${db.migration || 'an unknown version'}, not the latest`, tone: 'warn' };
   return { text: 'Healthy', detail: `${db.latency_ms} ms to answer`, tone: 'good' };
 }
+
+// Email card: can codes and password resets reach any address?
+export function emailLabel(email) {
+  if (!email) return { text: 'Unknown', detail: '', tone: undefined };
+  if (!email.ok) return { text: 'Not delivering', detail: email.sender || email.provider, tone: 'bad' };
+  return { text: 'Working', detail: email.sender || email.provider, tone: 'good' };
+}

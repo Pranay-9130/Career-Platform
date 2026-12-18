@@ -14,6 +14,8 @@ from app.services.email_templates import DEFAULT_INTRO, EmailTemplates, Moderati
 
 logger = logging.getLogger("career_platform.email")
 
+
+RESEND_TEST_SENDER = "AspirePath <onboarding@resend.dev>"
 
 class EmailService:
     """
@@ -45,6 +47,43 @@ class EmailService:
         else:
             logger.error("%s dispatch failed (%s). Check outbound HTTPS connectivity and provider availability.",
                          provider, type(error).__name__)
+
+    @staticmethod
+    def resend_sender() -> str:
+        """Sender for Resend. Without a real EMAIL_FROM it is Resend's test address."""
+        configured = (settings.EMAIL_FROM or "").strip()
+        if not configured or "@careerplatform.com" in configured or "@example.com" in configured:
+            return RESEND_TEST_SENDER
+        return configured
+
+    @classmethod
+    def delivery_status(cls) -> dict:
+        """Whether emails (codes, password resets) can reach any address. No secrets in the result."""
+        provider = (settings.EMAIL_PROVIDER or "console").strip().lower()
+        problem = None
+        sender = (settings.EMAIL_FROM or "").strip() or None
+        if provider == "resend":
+            sender = cls.resend_sender()
+            if not (settings.EMAIL_API_KEY or settings.RESEND_API_KEY or "").strip():
+                problem = "EMAIL_API_KEY is not set on the server, so no email is sent."
+            elif sender == RESEND_TEST_SENDER:
+                problem = (
+                    "Emails go from Resend's test address, which only reaches the Resend account owner. "
+                    "Verify aspirespath.com in Resend and set EMAIL_FROM on Render."
+                )
+        elif provider == "smtp":
+            if not settings.SMTP_HOST:
+                problem = "SMTP_HOST is not set, so no email is sent."
+            elif settings.RENDER_EXTERNAL_URL and settings.SMTP_PORT in {25, 465, 587}:
+                problem = "Render free services block SMTP ports. Use Resend instead."
+        elif provider == "sendgrid":
+            if not settings.EMAIL_API_KEY:
+                problem = "EMAIL_API_KEY is not set, so no email is sent."
+        else:
+            provider = "console"
+            if not cls._development_dispatch():
+                problem = "No email provider is set, so no email is sent."
+        return {"ok": problem is None, "provider": provider, "sender": sender, "problem": problem}
 
     @classmethod
     async def _dispatch_email(
@@ -115,11 +154,7 @@ class EmailService:
                 return False
 
             # Configure sender address: use custom verified domain if provided, otherwise default to onboarding@resend.dev
-            configured_sender = (settings.EMAIL_FROM or "").strip()
-            if not configured_sender or "@careerplatform.com" in configured_sender or "@example.com" in configured_sender:
-                sender = "AspirePath <onboarding@resend.dev>"
-            else:
-                sender = configured_sender
+            sender = cls.resend_sender()
 
             # Primary: Native async HTTPX client to Resend REST API (non-blocking, fast)
             try:

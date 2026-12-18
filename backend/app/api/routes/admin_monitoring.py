@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.monitoring import monitor
 from app.models.user import UserRole
+from app.services.email_service import EmailService
 
 # Keep in step with scripts/validate_migrations.py.
 EXPECTED_MIGRATION = "d7e8f9a00030"
@@ -33,6 +34,13 @@ class DatabaseStatus(BaseModel):
     migration_current: bool = False
 
 
+class EmailStatus(BaseModel):
+    ok: bool
+    provider: str
+    sender: Optional[str] = None
+    problem: Optional[str] = None
+
+
 class MonitoringReport(BaseModel):
     environment: str
     started_at: datetime
@@ -41,6 +49,7 @@ class MonitoringReport(BaseModel):
     client_errors: int
     server_errors: int
     database: DatabaseStatus
+    email: EmailStatus
     recent_errors: List[RequestEntry]
     recent_slow: List[RequestEntry]
 
@@ -75,5 +84,6 @@ async def get_monitoring(db: AsyncSession = Depends(get_db)):
         environment=settings.ENVIRONMENT,
         uptime_seconds=uptime,
         database=await _database_status(db),
+        email=EmailService.delivery_status(),
         **snap,
     )
