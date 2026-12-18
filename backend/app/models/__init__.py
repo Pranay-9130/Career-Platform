@@ -48,6 +48,7 @@ from app.models.institution import (
 )
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
 from app.models.campus_drive import CampusNotice, CampusDrive, EligibilityCriteria, EligibilityResult, PlacementApplication
+from app.models.job_discovery import DiscoveredJob, DiscoveryFetch
 
 __all__ = [
     "Base",
@@ -104,6 +105,8 @@ __all__ = [
     "RecoveryEmail",
     "PlacementProfile",
     "AcademicChangeRequest",
+    "DiscoveredJob",
+    "DiscoveryFetch",
 ]
 
 

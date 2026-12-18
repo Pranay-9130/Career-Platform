@@ -199,6 +199,10 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     # Extra keys, comma or newline separated; merged with GEMINI_API_KEY and rotated.
     GEMINI_API_KEYS: str = ""
+    # Job discovery. The Jooble key lives only in the backend environment.
+    JOOBLE_API_KEY: str = ""
+    JOOBLE_DAILY_LIMIT: int = 100
+    YOUTH4WORK_PER_MINUTE_LIMIT: int = 60
     # gemini-2.5-flash is closed to new projects; the lite alias tracks the current lite model.
     GEMINI_MODEL: str = "gemini-flash-lite-latest"
     # Tried in order when the primary model is overloaded, missing or out of quota.

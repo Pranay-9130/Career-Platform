@@ -51,6 +51,7 @@ from app.api.routes.survival_kit import router as survival_kit_router
 from app.api.routes.admin_insights import router as admin_insights_router
 from app.api.routes.admin_email_templates import router as admin_email_templates_router
 from app.api.routes.admin_job_applicants import router as admin_job_applicants_router
+from app.api.routes.admin_job_discovery import router as admin_job_discovery_router
 from app.api.routes.admin_career_roles import router as admin_career_roles_router
 from app.api.routes.project_reports import router as project_reports_router
 api_router = APIRouter(prefix="/api")
@@ -69,6 +70,7 @@ api_router.include_router(survival_kit_router)
 api_router.include_router(admin_insights_router)
 api_router.include_router(admin_email_templates_router)
 api_router.include_router(admin_job_applicants_router)
+api_router.include_router(admin_job_discovery_router)
 api_router.include_router(admin_career_roles_router)
 api_router.include_router(admin_settings_router)
 api_router.include_router(admin_monitoring_router)

@@ -271,6 +271,7 @@ class JobBookmarkToggleResponse(BaseModel):
 class JobRead(JobBase):
     id: UUID
     is_bookmarked: bool = False
+    source_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
