@@ -116,6 +116,7 @@ export const ADMIN_SECTIONS = [
     title: 'Content',
     items: [
       { name: 'Jobs', path: '/admin/jobs', icon: 'briefcase', match: ['/admin/jobs/*'] },
+      { name: 'Job discovery', path: '/admin/job-discovery', icon: 'compass' },
       { name: 'Resume templates', path: '/admin/templates', icon: 'resume' },
       { name: 'Placement preparation', path: '/admin/placement-preparation', icon: 'book' },
       { name: 'Career roles', path: '/admin/career-roles', icon: 'route' },

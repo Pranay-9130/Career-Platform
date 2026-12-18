@@ -119,6 +119,7 @@ const DriveEditorPage = lazyWithRetry(studentPageImports.DriveEditorPage);
 const DriveDetailPage = lazyWithRetry(studentPageImports.DriveDetailPage);
 const StudentReviewPage = lazyWithRetry(studentPageImports.StudentReviewPage);
 const AdminCollegesPage = lazyWithRetry(adminPageImports.AdminCollegesPage);
+const AdminJobDiscoveryPage = lazyWithRetry(adminPageImports.AdminJobDiscoveryPage);
 
 export default function App() {
   return (
@@ -274,6 +275,7 @@ export default function App() {
                   <Route path="project-catalog" element={<AdminProjectCatalogPage />} />
                   <Route path="marketplace" element={<AdminMarketplacePage />} />
                   <Route path="colleges" element={<AdminCollegesPage />} />
+                  <Route path="job-discovery" element={<AdminJobDiscoveryPage />} />
                 </Route>
               </Route>
 

@@ -352,6 +352,10 @@ export default function JobDetailPage() {
                 )
               )}
 
+              {job.source_name && (
+                <p className="text-xs text-slate-500">Listed on {job.source_name}. You apply on the original listing.</p>
+              )}
+
               {/* Secondary Pipeline Tracking Action for external/email jobs */}
               {appDest.method !== 'INTERNAL' && (
                 trackedSuccess ? (
