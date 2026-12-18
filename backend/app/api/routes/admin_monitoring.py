@@ -15,7 +15,7 @@ from app.core.monitoring import monitor
 from app.models.user import UserRole
 
 # Keep in step with scripts/validate_migrations.py.
-EXPECTED_MIGRATION = "c6d7e8f90029"
+EXPECTED_MIGRATION = "d7e8f9a00030"
 
 
 class RequestEntry(BaseModel):
