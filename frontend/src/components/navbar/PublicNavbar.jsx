@@ -257,10 +257,12 @@ export default function PublicNavbar() {
         {/* Account area */}
         <div className="flex items-center gap-2">
           <AppLink
-            className="hidden lg:inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-primary px-2 py-2 rounded-lg whitespace-nowrap"
+            aria-label="Get the app"
+            className="inline-flex items-center gap-1.5 rounded-full border border-brand-primary/40 bg-brand-veryLight px-2.5 py-1.5 lg:px-3 text-sm font-semibold text-brand-primary hover:border-brand-primary hover:bg-white whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
           >
             <Smartphone className="w-4 h-4" aria-hidden="true" />
-            Get the app
+            <span className="hidden min-[400px]:inline lg:hidden">App</span>
+            <span className="hidden lg:inline">Get the app</span>
           </AppLink>
           {isAuthenticated && (
             <LinkButton to={getDashboardPath(user)} size="sm" className="hidden sm:inline-flex whitespace-nowrap font-semibold">

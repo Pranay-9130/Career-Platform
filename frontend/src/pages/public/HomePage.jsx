@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { ArrowRight, Briefcase, FolderGit2, CalendarCheck2, GraduationCap, ShieldCheck, IndianRupee, Percent } from 'lucide-react';
+import { ArrowRight, Briefcase, FolderGit2, CalendarCheck2, GraduationCap, ShieldCheck, IndianRupee, Percent, Smartphone } from 'lucide-react';
 import { Skeleton, LinkButton, EmptyState, AppLink } from '@/components/common';
 import { ProjectCard, JobCard } from '@/components/cards';
 import { Section, JourneyStrip, TOOL_ICONS } from '@/components/layout';
@@ -103,25 +103,26 @@ export default function HomePage() {
           <LinkButton to={startPath} size="lg" variant="gradient" rightIcon={ArrowRight} className="w-full sm:w-auto font-semibold">
             {startLabel}
           </LinkButton>
-          <a
-            href="#how-it-works"
-            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-button text-base font-semibold text-slate-700 border border-slate-300 bg-white hover:border-brand-primary hover:text-brand-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-          >
+          {!installed && (
+            <AppLink className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-button text-base font-semibold text-brand-primary border border-brand-primary bg-white hover:bg-brand-veryLight focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
+              <Smartphone className="w-5 h-5" aria-hidden="true" />
+              Get the app
+            </AppLink>
+          )}
+        </div>
+        <p className="mt-5 text-sm text-slate-500">
+          <a href="#how-it-works" className="font-semibold text-slate-600 hover:text-brand-primary hover:underline underline-offset-2">
             See how it works
           </a>
-        </div>
-        {!installed && (
-        <p className="mt-5 text-sm text-slate-500">
-          Use it as an app on your phone.{' '}
-          <AppLink className="font-semibold text-brand-primary hover:underline underline-offset-2">
-            Get the app
-          </AppLink>
-          <span className="mx-2 text-slate-300" aria-hidden="true">|</span>
-          <Link to="/download-app#install-steps" className="font-semibold text-slate-600 hover:text-brand-primary hover:underline underline-offset-2">
-            How to install
-          </Link>
+          {!installed && (
+            <>
+              <span className="mx-2 text-slate-300" aria-hidden="true">|</span>
+              <Link to="/download-app#install-steps" className="font-semibold text-slate-600 hover:text-brand-primary hover:underline underline-offset-2">
+                How to install the app
+              </Link>
+            </>
+          )}
         </p>
-        )}
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
