@@ -38,7 +38,7 @@ export const DRIVE_LISTS = [
 ];
 
 export const JOB_TYPES = ['Full-time', 'Internship', 'Contract', 'Part-time'];
-export const CGPA_SCALES = ['10', '5', '4'];
+export const CGPA_SCALES = ['10', '5', '4', { value: 'percent', label: '%' }];
 export const SCORE_SCALES = [
   { value: 'percent', label: '%' },
   { value: '10', label: 'out of 10' },

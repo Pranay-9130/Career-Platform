@@ -245,7 +245,7 @@ async def test_export_escapes_formulas(client, db_session, setup):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("criteria", [
     {"min_cgpa": 11, "cgpa_scale": "10"},
-    {"min_cgpa": 7, "cgpa_scale": "percent"},
+    {"min_cgpa": 7, "cgpa_scale": "7"},
     {"batches": [1990]},
     {"max_active_backlogs": -1},
     {"branches": "CSE"},

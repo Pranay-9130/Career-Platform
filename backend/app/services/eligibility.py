@@ -3,12 +3,16 @@
 Rules (see next-work/aspirepath-2.0/ELIGIBILITY.md):
 - A rule set to None is no restriction. Every set rule must pass. Lists are alternatives.
 - Minimums are inclusive (>=), maximums too (<=).
+- Degrees and branches compare by standard identifier (academic_names), so "b TECH" = "B.Tech" and
+  "Computer Science" = "CSE".
 - Scores compare only on the same scale. CGPA is never converted to a percentage.
 - Unknown is never zero: a missing value fails nothing and passes nothing, it means needs_review.
 - eligible needs every value used to be verified by the college.
 - ineligible lists every known failure, not just the first.
 """
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
+
+from app.services.academic_names import branch_key, degree_key
 
 ELIGIBLE = "eligible"
 INELIGIBLE = "ineligible"
@@ -52,12 +56,13 @@ class _Check:
             self.review.append(f"{label} not verified yet")
         return value
 
-    def one_of(self, field: str, label: str, allowed: list) -> None:
+    def one_of(self, field: str, label: str, allowed: list, key: Optional[Callable] = None) -> None:
         value = self.value(field, label)
         if value is None:
             return
-        wanted = {str(item).strip().lower() for item in allowed}
-        if str(value).strip().lower() not in wanted:
+        key = key or (lambda item: str(item).strip().lower())
+        wanted = {key(item) for item in allowed}
+        if key(value) not in wanted:
             self.failures.append(f"{label} {value} is not in {', '.join(str(a) for a in allowed)}")
 
     def minimum(self, field: str, scale_field: str, label: str, minimum: float, scale: Optional[str]) -> None:
@@ -96,9 +101,9 @@ def evaluate(criteria: Mapping[str, Any], profile: Optional[Mapping[str, Any]]) 
     if rules["batches"]:
         check.one_of("graduation_year", "Batch", rules["batches"])
     if rules["degrees"]:
-        check.one_of("degree", "Degree", rules["degrees"])
+        check.one_of("degree", "Degree", rules["degrees"], degree_key)
     if rules["branches"]:
-        check.one_of("branch", "Branch", rules["branches"])
+        check.one_of("branch", "Branch", rules["branches"], branch_key)
     if rules["min_cgpa"] is not None:
         check.minimum("cgpa", "cgpa_scale", "CGPA", rules["min_cgpa"], rules["cgpa_scale"] or "10")
     if rules["min_tenth"] is not None:

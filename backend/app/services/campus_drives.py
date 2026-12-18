@@ -36,6 +36,7 @@ from app.models.institution import (
 from app.models.notification import Notification
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
 from app.models.user import User, UserRole
+from app.services.academic_names import branch_key, degree_key, standard_branch, standard_degree
 from app.services.eligibility import (
     CRITERIA_FIELDS,
     ELIGIBLE,
@@ -104,18 +105,23 @@ def clean_details(data: dict) -> dict:
     }
 
 
-def _list(value, label: str) -> Optional[list]:
+def _list(value, label: str, standard=None, key=None) -> Optional[list]:
+    """Up to 30 values without repeats. `standard` gives the stored label ("b TECH" -> "B.Tech") and `key`
+    decides what counts as a repeat ("CSE" and "Computer Science")."""
     if value in (None, "", []):
         return None
     if not isinstance(value, list) or len(value) > 30:
         _bad(f"{label}: give up to 30 values.")
-    out = []
+    standard = standard or (lambda text: text)
+    key = key or (lambda text: text.lower())
+    out, seen = [], set()
     for item in value:
         text = str(item).strip()
         if not text or len(text) > 120:
             _bad(f"{label}: each value must be 1 to 120 characters.")
-        if text.lower() not in [o.lower() for o in out]:
-            out.append(text)
+        if key(text) not in seen:
+            seen.add(key(text))
+            out.append(standard(text))
     return out or None
 
 
@@ -150,8 +156,8 @@ def _minimum(data: dict, field: str, scale_field: str, label: str, scales) -> tu
 def clean_criteria(data: Optional[dict]) -> dict:
     data = data or {}
     out: dict[str, Any] = {
-        "degrees": _list(data.get("degrees"), "Degrees"),
-        "branches": _list(data.get("branches"), "Branches"),
+        "degrees": _list(data.get("degrees"), "Degrees", standard_degree, degree_key),
+        "branches": _list(data.get("branches"), "Branches", standard_branch, branch_key),
     }
     batches = data.get("batches")
     if batches in (None, "", []):
@@ -161,7 +167,7 @@ def clean_criteria(data: Optional[dict]) -> dict:
             _bad("Batches: give up to 10 years.")
         out["batches"] = sorted({_whole(b, "Batch", 2000, 2040) for b in batches if b not in (None, "")}) or None
     percent_first = ("percent", "10", "5", "4")
-    out["min_cgpa"], out["cgpa_scale"] = _minimum(data, "min_cgpa", "cgpa_scale", "Minimum CGPA", ("10", "5", "4"))
+    out["min_cgpa"], out["cgpa_scale"] = _minimum(data, "min_cgpa", "cgpa_scale", "Minimum CGPA", ("10", "5", "4", "percent"))
     out["min_tenth"], out["tenth_scale"] = _minimum(data, "min_tenth", "tenth_scale", "Minimum 10th", percent_first)
     out["min_twelfth"], out["twelfth_scale"] = _minimum(
         data, "min_twelfth", "twelfth_scale", "Minimum 12th", percent_first

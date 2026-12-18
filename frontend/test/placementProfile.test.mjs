@@ -103,3 +103,11 @@ test('wizard page, route, nav and dashboard card are wired', () => {
   assert.match(page, /Not applicable|TWELFTH_ROUTES/);
   assert.match(read('src/pages/student/DashboardPage.jsx'), /PlacementProfileCard/);
 });
+
+test('profile offers standard degree and branch names and a percentage CGPA scale', async () => {
+  const mod = await import('../src/utils/placementProfile.js');
+  assert.ok(mod.DEGREE_OPTIONS.includes('B.Tech'));
+  assert.ok(mod.BRANCH_OPTIONS.includes('CSE'));
+  assert.ok(mod.CGPA_SCALES.some((s) => s.value === 'percent'));
+  assert.equal(mod.validateStep(3, { cgpa: '72', cgpa_scale: 'percent' }).cgpa, undefined);
+});

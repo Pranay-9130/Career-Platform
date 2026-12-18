@@ -10,6 +10,8 @@ import Textarea from '@/components/common/Textarea';
 import { placementProfileService } from '@/services/placementProfileService';
 import { apiError } from '@/utils/institutions';
 import {
+  BRANCH_OPTIONS,
+  DEGREE_OPTIONS,
   CGPA_SCALES,
   JOB_TYPES,
   PLACEMENT_STATUSES,
@@ -145,9 +147,11 @@ function StepBody({ step, form, setForm, errors, data }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label={<FieldLabel state={verification.degree}>Degree</FieldLabel>} name="degree" placeholder="B.Tech"
-              value={form.degree} onChange={set('degree')} />
+              list="degree-options" value={form.degree} onChange={set('degree')} />
             <Input label={<FieldLabel state={verification.branch}>Branch</FieldLabel>} name="branch"
-              placeholder="Computer Science" value={form.branch} onChange={set('branch')} />
+              placeholder="CSE" list="branch-options" value={form.branch} onChange={set('branch')} />
+            <datalist id="degree-options">{DEGREE_OPTIONS.map((d) => <option key={d} value={d} />)}</datalist>
+            <datalist id="branch-options">{BRANCH_OPTIONS.map((b) => <option key={b} value={b} />)}</datalist>
             <Input label="Specialization (optional)" name="specialization" value={form.specialization}
               onChange={set('specialization')} />
             <Input label={<FieldLabel state={verification.graduation_year}>Graduation year</FieldLabel>}

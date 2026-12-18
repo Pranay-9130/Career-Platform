@@ -27,6 +27,9 @@ from app.models.placement_profile import (
 from app.models.profile import Profile
 from app.models.resume import Resume
 from app.models.user import User, UserRole
+from app.services.academic_names import (
+    branch_from_degree, branch_key, degree_key, standard_branch, standard_degree,
+)
 from app.services.institutions import approved_faculty_institution_ids
 
 TOTAL_STEPS = 8
@@ -209,8 +212,10 @@ def clean_step(step: int, data: dict) -> dict:
             if phone and sum(ch.isdigit() for ch in phone) < 7:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Enter the full phone number.")
             out[field] = phone
-        elif field in ("current_city", "branch", "specialization"):
+        elif field in ("current_city", "specialization"):
             out[field] = _clean_text(value, 120)
+        elif field == "branch":
+            out[field] = standard_branch(_clean_text(value, 120))
         elif field == "degree":
             out[field] = _clean_text(value, 100)
         elif field == "graduation_year":
@@ -218,7 +223,7 @@ def clean_step(step: int, data: dict) -> dict:
         elif field in ("cgpa", "tenth_score", "twelfth_score", "diploma_score"):
             out[field] = _clean_number(field, value)
         elif field == "cgpa_scale":
-            out[field] = _clean_choice(field, value, ("10", "5", "4"))
+            out[field] = _clean_choice(field, value, ("10", "5", "4", "percent"))
         elif field in ("tenth_scale", "twelfth_scale", "diploma_scale"):
             out[field] = _clean_choice(field, value, tuple(SCALE_MAX))
         elif field == "twelfth_route":
@@ -255,6 +260,12 @@ def clean_step(step: int, data: dict) -> dict:
                               if t in ("full_time", "internship", "contract", "part_time")],
                 "open_to_relocate": relocate,
             }
+    if out.get("degree"):
+        # "B.Tech in Computer Science" is stored as degree B.Tech and branch CSE.
+        inner = branch_from_degree(out["degree"])
+        if inner and not out.get("branch"):
+            out["branch"] = standard_branch(inner)
+        out["degree"] = standard_degree(out["degree"])
     return out
 
 
@@ -299,6 +310,14 @@ async def open_changes(db: AsyncSession, profile: PlacementProfile) -> list[Acad
     )
 
 
+def _same_value(field: str, new, old) -> bool:
+    """Equal, or the same degree or branch written another way ("Computer Science" and "CSE")."""
+    if new == old:
+        return True
+    key = {"degree": degree_key, "branch": branch_key}.get(field)
+    return bool(key and new and old and key(new) == key(old))
+
+
 async def save_step(db: AsyncSession, user: User, step: int, data: dict, note: Optional[str] = None) -> dict:
     """Saves one wizard step. Returns which verified fields became change requests instead."""
     changes = clean_step(step, data)
@@ -310,7 +329,7 @@ async def save_step(db: AsyncSession, user: User, step: int, data: dict, note: O
     requested = []
     for field, value in changes.items():
         if field in VERIFIABLE_FIELDS and verification.get(field) == "verified":
-            if value != getattr(profile, field):
+            if not _same_value(field, value, getattr(profile, field)):
                 requested.append((field, value))
             continue
         if field in PROFILE_FIELDS:

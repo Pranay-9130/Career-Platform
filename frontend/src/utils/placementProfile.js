@@ -21,6 +21,7 @@ export const CGPA_SCALES = [
   { value: '10', label: 'Out of 10' },
   { value: '5', label: 'Out of 5' },
   { value: '4', label: 'Out of 4' },
+  { value: 'percent', label: 'Percentage' },
 ];
 export const SCORE_SCALES = [
   { value: 'percent', label: 'Percentage' },
@@ -28,6 +29,11 @@ export const SCORE_SCALES = [
   { value: '5', label: 'CGPA out of 5' },
   { value: '4', label: 'CGPA out of 4' },
 ];
+/** Standard names the server stores; typing another spelling ("b tech", "Computer Science") is fine too. */
+export const DEGREE_OPTIONS = ['B.Tech', 'B.E.', 'M.Tech', 'M.E.', 'B.Sc', 'M.Sc', 'BCA', 'MCA', 'B.Com', 'BBA', 'MBA',
+  'B.A.', 'B.Pharm', 'Diploma'];
+export const BRANCH_OPTIONS = ['CSE', 'CSE (AI and ML)', 'CSE (Data Science)', 'AI and DS', 'IT', 'ECE', 'EEE', 'EE',
+  'MECH', 'CIVIL', 'CHEM', 'EIE'];
 export const SCALE_MAX = { percent: 100, 10: 10, 5: 5, 4: 4 };
 export const TWELFTH_ROUTES = [
   { value: '12th', label: '12th (Intermediate / PUC)' },
