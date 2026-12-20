@@ -124,3 +124,15 @@ async def test_export_only_selected_students(client, db_session, setup):
     assert len(lines) == 2 and "21AU002" in lines[1]
     log = (await db_session.execute(select(AdminAuditLog))).scalars().one()
     assert log.details == {"list": "all", "rows": 1, "selected": True}
+
+
+@pytest.mark.asyncio
+async def test_rescreen_updates_one_result_row_per_student(client, db_session, setup):
+    """Bulk screening reuses stored results: a second pass updates rows and never duplicates them."""
+    drive = await published(client, setup)
+    await client.post(f"/api/campus/drives/{drive['id']}/screen")
+    await client.post(f"/api/campus/drives/{drive['id']}/screen")
+    rows = (await db_session.execute(
+        select(EligibilityResult).where(EligibilityResult.drive_id == __import__("uuid").UUID(drive["id"]))
+    )).scalars().all()
+    assert len(rows) == len({r.user_id for r in rows})

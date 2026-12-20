@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -265,51 +265,65 @@ async def members(db: AsyncSession, institution_id) -> list[tuple]:
 # ------------------------------------------------------------------ notices (in-app only; email waits for the founder's answer)
 
 async def notify_once(
-    db: AsyncSession, user_id, key: str, title: str, message: str, kind: str = "INFO", link: str = "/campus-placements"
+    db: AsyncSession, user_id, key: str, title: str, message: str, kind: str = "INFO", link: str = "/campus-placements",
+    sent_keys: Optional[set] = None,
 ) -> bool:
-    """Add a notification unless this key was already sent. Keys look like event:drive:student."""
-    seen = (await db.execute(select(CampusNotice.id).where(CampusNotice.key == key))).scalar_one_or_none()
-    if seen is not None:
-        return False
+    """Add a notification unless this key was already sent. Keys look like event:drive:student.
+    `sent_keys` is a set prefetched by a bulk caller; it is read and updated instead of querying per student."""
+    if sent_keys is not None:
+        if key[:200] in sent_keys:
+            return False
+    else:
+        seen = (await db.execute(select(CampusNotice.id).where(CampusNotice.key == key))).scalar_one_or_none()
+        if seen is not None:
+            return False
+    if sent_keys is not None:
+        sent_keys.add(key[:200])
     db.add(CampusNotice(user_id=user_id, key=key[:200]))
     db.add(Notification(user_id=user_id, title=title, message=message, type=kind, link_url=link))
     await db.flush()
     return True
 
 
-async def _notice_for(db: AsyncSession, drive: CampusDrive, user_id, outcome: dict, app) -> None:
+async def _notice_for(db: AsyncSession, drive: CampusDrive, user_id, outcome: dict, app, sent_keys=None) -> None:
     if drive.status != "published":
         return
     if outcome["result"] == ELIGIBLE:
         await notify_once(
             db, user_id, f"eligible:{drive.id}:{user_id}",
             f"You are eligible for {drive.title} at {drive.company_name}",
-            "Open Campus placements to show interest before the deadline.", "SUCCESS",
+            "Open Campus placements to show interest before the deadline.", "SUCCESS", sent_keys=sent_keys,
         )
     elif app is not None and app.status in ("interested", "shortlisted"):
         await notify_once(
             db, user_id, f"no_longer_eligible:{drive.id}:{user_id}:{drive.criteria_version}",
             f"Check your details for {drive.title}",
             "You showed interest, but you no longer match the rules: " + "; ".join(outcome["reasons"])[:500],
-            "WARNING",
+            "WARNING", sent_keys=sent_keys,
         )
 
 
 # ------------------------------------------------------------------ screening
 
-async def _store_result(db: AsyncSession, drive: CampusDrive, user_id, outcome: dict, now: datetime) -> None:
-    row = (
-        await db.execute(
-            select(EligibilityResult).where(
-                EligibilityResult.drive_id == drive.id,
-                EligibilityResult.user_id == user_id,
-                EligibilityResult.criteria_version == drive.criteria_version,
+async def _store_result(db: AsyncSession, drive: CampusDrive, user_id, outcome: dict, now: datetime, existing=None) -> None:
+    """`existing` is a {user_id: row} map prefetched by a bulk caller; without it, one query per student."""
+    if existing is not None:
+        row = existing.get(user_id)
+    else:
+        row = (
+            await db.execute(
+                select(EligibilityResult).where(
+                    EligibilityResult.drive_id == drive.id,
+                    EligibilityResult.user_id == user_id,
+                    EligibilityResult.criteria_version == drive.criteria_version,
+                )
             )
-        )
-    ).scalar_one_or_none()
+        ).scalar_one_or_none()
     if row is None:
         row = EligibilityResult(drive_id=drive.id, user_id=user_id, criteria_version=drive.criteria_version)
         db.add(row)
+        if existing is not None:
+            existing[user_id] = row
     row.result = outcome["result"]
     row.reasons = outcome["reasons"]
     row.evaluated_at = now
@@ -337,12 +351,36 @@ async def screen(db: AsyncSession, drive: CampusDrive) -> dict:
         ).scalars()
     }
     counts = {ELIGIBLE: 0, INELIGIBLE: 0, NEEDS_REVIEW: 0}
+    # Prefetch once per drive instead of two or three queries per student (keeps database transfer low).
+    results = {
+        r.user_id: r
+        for r in (
+            await db.execute(
+                select(EligibilityResult).where(
+                    EligibilityResult.drive_id == drive.id,
+                    EligibilityResult.criteria_version == drive.criteria_version,
+                )
+            )
+        ).scalars()
+    }
+    sent_keys = {
+        key for (key,) in (
+            await db.execute(
+                select(CampusNotice.key).where(
+                    or_(
+                        CampusNotice.key.startswith(f"eligible:{drive.id}:"),
+                        CampusNotice.key.startswith(f"no_longer_eligible:{drive.id}:"),
+                    )
+                )
+            )
+        ).all()
+    }
     for user, _membership, profile in await members(db, drive.institution_id):
         outcome = evaluate(criteria, profile_values(profile))
         counts[outcome["result"]] += 1
-        await _store_result(db, drive, user.id, outcome, now)
+        await _store_result(db, drive, user.id, outcome, now, existing=results)
         _flag(apps.get(user.id), outcome)
-        await _notice_for(db, drive, user.id, outcome, apps.get(user.id))
+        await _notice_for(db, drive, user.id, outcome, apps.get(user.id), sent_keys=sent_keys)
     drive.last_screened_at = now
     return counts
 

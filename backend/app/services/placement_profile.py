@@ -14,6 +14,7 @@ from typing import Any, Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import desc, select, update
+from sqlalchemy.orm import load_only
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.profile_links import normalize_profile_url
@@ -110,9 +111,12 @@ async def _career_profile(db: AsyncSession, user: User) -> Optional[Profile]:
 
 
 async def _resume(db: AsyncSession, user: User) -> Optional[Resume]:
+    """Only the columns the dashboard reads. A full resume holds large JSON sections, and this runs on every login."""
     return (
         await db.execute(
             select(Resume)
+            .options(load_only(Resume.id, Resume.title, Resume.experience, Resume.internships, Resume.is_primary,
+                               Resume.updated_at))
             .where(Resume.user_id == user.id)
             .order_by(desc(Resume.is_primary), desc(Resume.updated_at))
             .limit(1)
