@@ -13,14 +13,22 @@ const KIND_LABELS = { student: 'Students', faculty: 'Staff', shared: 'Students a
 
 function CohortProgress({ collegeId }) {
   const [rows, setRows] = useState(null);
+  const [topics, setTopics] = useState(null);
   const [error, setError] = useState('');
   return <details className={`${panel} p-5`} onToggle={(event) => {
-    if (event.target.open) api.get(`/placement-preparation/practice/faculty/${collegeId}/progress`).then(({ data }) => setRows(data)).catch(() => setError('Unable to load progress.'));
+    if (event.target.open) Promise.all([
+      api.get(`/placement-preparation/practice/faculty/${collegeId}/progress`),
+      api.get(`/placement-preparation/practice/faculty/${collegeId}/topics`),
+    ]).then(([progress, detail]) => { setRows(progress.data); setTopics(detail.data.topics); })
+      .catch(() => setError('Unable to load progress.'));
   }}>
     <summary className="font-semibold cursor-pointer">Preparation cohort progress</summary>
     {error && <p className="text-sm text-red-700">{error}</p>}
     {rows && !rows.length && <p className="text-sm text-slate-500">No completed practice attempts yet.</p>}
     {rows?.map((row) => <p key={row.mode} className="text-sm py-1">{row.mode}: {row.students} learners, {row.attempts} completed attempts</p>)}
+    <h3 className="font-medium text-sm mt-3">Topic performance (last 30 days)</h3>
+    {topics && !topics.length && <p className="text-xs text-slate-500">Topic results appear when at least three learners have answered.</p>}
+    {topics?.map((topic) => <p key={topic.topic} className="text-sm py-1">{topic.topic}: {topic.accuracy}% observed accuracy · {topic.learners} learners · {topic.responses} unique responses</p>)}
   </details>;
 }
 

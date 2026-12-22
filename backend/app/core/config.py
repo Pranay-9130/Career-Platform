@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     # App Information
     PROJECT_NAME: str = "Student Career Platform"
     ENVIRONMENT: str = "development"
+    CODING_RUNNER_URL: str = ""
+    CODING_RUNNER_TOKEN: str = ""
     PORT: int = 8000
     DEBUG: bool = True
     FRONTEND_DIST_DIR: str = ""

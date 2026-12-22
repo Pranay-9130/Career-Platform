@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '@/services/api';
 import Button from '@/components/common/Button';
+import CodingPractice from './CodingPractice';
+import VoiceResponse from './VoiceResponse';
 import Alert from '@/components/common/Alert';
 
 const base = '/placement-preparation/practice';
@@ -176,12 +178,15 @@ export default function PreparationHub() {
         </section>}
         {interview && <section className={panel}>
           <div className="flex items-center justify-between"><h2 className="font-semibold text-lg">{interviewLabels[interview.type]}</h2><Button variant="ghost" onClick={() => { setInterview(null); api.get(`${base}/interviews`).then(({ data }) => setInterviews(data)); }}>Close</Button></div>
-          {interview.prompts.map((prompt, index) => <label key={index} className="block text-sm font-medium border-t pt-3">{prompt.question}
+          {interview.prompts.map((prompt, index) => <div key={index} className="block text-sm font-medium border-t pt-3"><label>{prompt.question}
             <p className="font-normal text-slate-500">{prompt.rubric}</p>
             <textarea rows={4} maxLength={2000} className={input} disabled={!!interview.finished_at} value={interview.responses[index] || ''} onChange={(e) => setInterview((old) => ({ ...old, responses: { ...old.responses, [index]: e.target.value } }))} onBlur={(e) => {
               if (!interview.finished_at) run(async () => { await api.post(`${base}/interviews/${interview.id}/response`, { index, response: e.target.value }); });
             }} />
-          </label>)}
+          </label>
+          {plan.voice_enabled && !interview.finished_at && <VoiceResponse key={`${interview.id}-${index}`} interviewId={interview.id}
+            transcriptionEnabled={plan.ai_enabled} onTranscript={(transcript) => setInterview((old) => ({ ...old, responses: { ...old.responses, [index]: transcript } }))} />}
+          </div>)}
           {interview.finished_at ? <div className="space-y-2">
             <p className="text-sm">{interview.feedback?.note}</p>
             {interview.feedback?.items?.map((item) => <div key={item.index} className="border-t pt-2 text-sm"><strong>Question {item.index + 1}</strong><p>{item.accuracy}</p><p>{item.clarity}</p><p>{item.depth}</p><p>{item.improvement}</p></div>)}
@@ -193,13 +198,15 @@ export default function PreparationHub() {
             })}>Finish and review</Button>
           </>}
         </section>}
+        {plan.enabled && <CodingPractice />}
         <section className={panel}>
           <h2 className="font-semibold text-lg">Practice progress and readiness</h2>
-          <p className="text-sm text-slate-600">Latest unique question evidence. Overall preparation readiness is unavailable until all applicable dimensions have adequate evidence.</p>
+          <p className="text-sm text-slate-600">Latest unique question evidence. Overall readiness is provisional and requires sufficient evidence across all dimensions.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {Object.entries(plan.readiness).map(([name, data]) => <div key={name} className="border rounded-lg p-3 text-sm capitalize"><p>{name}</p><p className="font-semibold text-lg">{data.score == null ? 'Not enough evidence' : `${data.score}% provisional`}</p><p>{data.items} questions · {data.coverage} topics</p></div>)}
           </div>
-          <p className="text-sm text-slate-500">Coding, mock interview and communication readiness: not assessed.</p>
+          <p className="font-semibold">Overall readiness: {plan.overall_readiness == null ? 'Not enough evidence' : `${plan.overall_readiness}% provisional`}</p>
+          <p className="text-sm text-slate-500">Unassessed dimensions remain provisional until sufficient comparable evidence exists.</p>
           {plan.weak_topics?.length > 0 && <p className="text-sm"><strong>Revision priorities:</strong> {plan.weak_topics.join(', ')}</p>}
           <h3 className="font-medium">Recent attempts</h3>
           {plan.history.length === 0 && <p className="text-sm text-slate-500">Complete a practice assessment to see your progress.</p>}

@@ -22,7 +22,7 @@ from app.models.admin_tools import EmailOptOut
 from app.models.ats_analysis import AtsAnalysis
 from app.models.auth_session import AuthSession
 from app.models.career_discovery import StudentCareerDiscovery, CareerAssessmentArchive
-from app.models.preparation_practice import PreparationAttempt, PreparationInterview, PreparationQuestionReport
+from app.models.preparation_practice import PreparationAttempt, PreparationInterview, PreparationQuestionReport, CodingPracticeResult
 from app.models.job_application import JobApplication
 from app.models.job_bookmark import JobBookmark
 from app.models.institution import (
@@ -168,7 +168,7 @@ async def anonymize_user(db: AsyncSession, user: User) -> None:
 
     for model in (
         ProjectBookmark, JobBookmark, Notification, Resume, StudentSkill, StudentTargetRole,
-        StudentCareerDiscovery, CareerAssessmentArchive, PreparationAttempt, PreparationInterview, PreparationQuestionReport, UserAnnouncementTracking, PasswordResetToken, PasswordResetOTP,
+        StudentCareerDiscovery, CareerAssessmentArchive, PreparationAttempt, PreparationInterview, PreparationQuestionReport, CodingPracticeResult, UserAnnouncementTracking, PasswordResetToken, PasswordResetOTP,
         AuthSession, Profile, AccountDeletionRequest, AtsAnalysis, EmailOptOut,
         CampusNotice, EligibilityResult, PlacementApplication, AcademicChangeRequest, PlacementProfile,
         MembershipRequest, MembershipEvent, RecoveryEmail, StudentMembership, FacultyMembership, CollegeRequest,

@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies.auth import get_current_active_user, require_role
 from app.core.database import get_db
+from app.services.spreadsheet_import import spreadsheet_csv
 from app.core.rate_limiter import account_rate_limiter
 from app.models.institution import (
     DOMAIN_KINDS,
@@ -723,8 +724,9 @@ ROSTER_REQUIRED = set(ROSTER_COLUMNS[:3])
 
 
 class RosterImport(BaseModel):
-    csv_text: str = Field(..., min_length=1, max_length=500000)
+    csv_text: Optional[str] = Field(None, min_length=1, max_length=500000)
     preview_token: Optional[str] = None
+    xlsx_base64: Optional[str] = Field(None, min_length=1, max_length=1000000)
 
 
 def _parse_roster(text):
@@ -790,7 +792,8 @@ async def roster_list(institution_id: UUID, q: str = Query("", max_length=100), 
 async def roster_import(institution_id: UUID, body: RosterImport, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     _limit_codes(user)
     await _roster_college(db, user, institution_id, lock=True)
-    rows, errors = _parse_roster(body.csv_text)
+    text = spreadsheet_csv(body.csv_text, body.xlsx_base64, 1000, 7)
+    rows, errors = _parse_roster(text)
     rolls = [row["roll_number"] for _, row in rows]
     current = {row.roll_number: row for row in (await db.execute(select(StudentRoster).where(
         StudentRoster.institution_id == institution_id, StudentRoster.roll_number.in_(rolls)))).scalars()}
@@ -807,7 +810,7 @@ async def roster_import(institution_id: UUID, body: RosterImport, user: User = D
             continue
         kind = "new" if not old else "changed" if any(getattr(old, k) != data[k] for k in ROSTER_COLUMNS) else "unchanged"
         changes.append({"row": index, "roll_number": data["roll_number"], "kind": kind})
-    fingerprint = hashlib.sha256(json.dumps([str(institution_id), str(user.id), body.csv_text,
+    fingerprint = hashlib.sha256(json.dumps([str(institution_id), str(user.id), text,
         [(r, _roster_read(current[r])) for r in sorted(current)], changes, errors], sort_keys=True).encode()).hexdigest()
     if body.preview_token is None:
         return {"preview_token": fingerprint, "changes": changes, "errors": errors}

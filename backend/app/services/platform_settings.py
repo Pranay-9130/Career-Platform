@@ -51,6 +51,8 @@ class GeneralSettings(BaseModel):
     adaptive_career_discovery: bool = Field(default_factory=_pilot_default)
     interactive_preparation: bool = Field(default_factory=_pilot_default)
     ai_interview_feedback: bool = False
+    isolated_coding_practice: bool = False
+    voice_interviews: bool = False
     survival_tools: Dict[str, bool] = Field(default_factory=lambda: {t: True for t in SURVIVAL_TOOLS})
     resume_formats: List[str] = Field(default_factory=lambda: list(RESUME_FORMATS))
     resume_format_details: Dict[str, FormatDetail] = Field(default_factory=_default_format_details)

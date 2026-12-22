@@ -14,6 +14,7 @@ export default function PreparationBankAdmin() {
   const [lookupKey, setLookupKey] = useState('');
   const [offset, setOffset] = useState(0);
   const [csv, setCsv] = useState('');
+  const [xlsx, setXlsx] = useState('');
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -30,8 +31,8 @@ export default function PreparationBankAdmin() {
     finally { setBusy(false); }
   };
   const importBank = (publish) => run(async () => {
-    const { data } = await api.post(`${base}/import`, { csv_text: csv, preview_token: publish ? preview.preview_token : null });
-    if (publish) { setMessage(`Published ${data.published} reviewed question revisions.`); setPreview(null); setCsv(''); await refresh(); }
+    const { data } = await api.post(`${base}/import`, { csv_text: csv || null, xlsx_base64: xlsx || null, preview_token: publish ? preview.preview_token : null });
+    if (publish) { setMessage(`Published ${data.published} reviewed question revisions.`); setPreview(null); setCsv(''); setXlsx(''); await refresh(); }
     else setPreview(data);
   });
   return (
@@ -42,14 +43,19 @@ export default function PreparationBankAdmin() {
       <details open><summary className="font-semibold cursor-pointer">Reviewed question bank</summary>
         <p className="text-sm text-slate-600 my-2">Review answers and source material before publishing. Existing item IDs create new versions and historical attempts retain their original values.</p>
         <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(columns.join(',') + '\n')}`} download="question-bank.csv" className="text-blue-700 underline text-sm">Download CSV template</a>
-        <input className="block max-w-full py-2 text-sm" type="file" accept=".csv,text/csv" aria-label="Upload reviewed question bank" onChange={async (e) => {
+        <input className="block max-w-full py-2 text-sm" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Upload reviewed question bank" onChange={async (e) => {
           const file = e.target.files?.[0]; if (!file) return;
           setPreview(null);
-          if (file.size > 500000) { setError('CSV exceeds 500 KB.'); return; }
-          setCsv(await file.text());
+          setCsv(''); setXlsx('');
+          const excel = file.name.toLowerCase().endsWith('.xlsx');
+          if (file.size > (excel ? 750000 : 500000)) { setError('Spreadsheet exceeds the upload limit.'); return; }
+          if (excel) {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            setXlsx(btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')));
+          } else setCsv(await file.text());
         }} />
-        <label className="text-sm block">Question CSV (optional edit)<textarea className={input} rows={4} value={csv} onChange={(e) => { setCsv(e.target.value); setPreview(null); }} /></label>
-        <Button disabled={!csv || busy} onClick={() => importBank(false)}>Preview validation</Button>
+        <label className="text-sm block">Question CSV (optional edit)<textarea className={input} rows={4} value={csv} onChange={(e) => { setCsv(e.target.value); setXlsx(''); setPreview(null); }} /></label>
+        <Button disabled={(!csv && !xlsx) || busy} onClick={() => importBank(false)}>Preview validation</Button>
         {preview && <div className="my-3 space-y-2 text-sm">
           <p>{preview.changes.length} valid rows, {preview.errors.length} errors</p>
           <ul className="max-h-44 overflow-auto">{preview.changes.map((row) => <li key={row.row}>Row {row.row}: {row.id} ({row.action})</li>)}{preview.errors.map((row, i) => <li className="text-red-700" key={i}>Row {row.row}: {row.message}</li>)}</ul>
@@ -60,7 +66,7 @@ export default function PreparationBankAdmin() {
             <tbody>{items.map((item) => <tr key={item.id} className="border-t"><td className="p-2">{item.id}</td><td className="p-2">{item.domain}</td><td className="p-2">{item.question}</td><td className="p-2">{item.version}</td><td className="p-2 flex gap-2">
               <button className="text-blue-700" onClick={() => {
                 const values = [item.id, item.domain, item.concept, item.difficulty, item.question, ...item.options.map((opt) => opt.text), item.correct_option, item.explanation, item.source];
-                setCsv(columns.join(',') + '\n' + values.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(','));
+                setXlsx(''); setCsv(columns.join(',') + '\n' + values.map((v) => '"' + String(v).replaceAll('"', '""') + '"').join(','));
                 setPreview(null);
               }}>Edit</button>
               <button className="text-blue-700" onClick={() => run(async () => setVersions({ id: item.id, items: (await api.get(`${base}/versions/${item.id}`)).data }))}>Versions</button>

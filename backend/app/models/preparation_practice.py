@@ -68,3 +68,13 @@ class DrivePreparationPlan(BaseUUIDModel):
     drive_id = Column(Uuid(as_uuid=True), ForeignKey("campus_drives.id", ondelete="CASCADE"), nullable=False, unique=True)
     created_by = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
     checklist = Column(JSON, nullable=False)
+
+
+class CodingPracticeResult(BaseUUIDModel):
+    __tablename__ = "coding_practice_results"
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    exercise_id = Column(String(80), nullable=False)
+    language = Column(String(20), nullable=False)
+    passed = Column(Integer, nullable=False)
+    total = Column(Integer, nullable=False)
+    outcomes = Column(JSON, nullable=False)

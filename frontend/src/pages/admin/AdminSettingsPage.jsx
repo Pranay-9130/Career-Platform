@@ -107,6 +107,8 @@ export default function AdminSettingsPage() {
           ['adaptive_career_discovery', 'Adaptive Career Discovery assessment'],
           ['interactive_preparation', 'Interactive Placement Preparation'],
           ['ai_interview_feedback', 'Optional AI interview feedback'],
+          ['isolated_coding_practice', 'Isolated coding practice (runner required)'],
+          ['voice_interviews', 'Optional voice interview practice'],
         ].map(([key, title]) => <label key={key} className="flex items-center gap-3 text-sm text-slate-700">
           <input type="checkbox" checked={Boolean(form[key])} onChange={(event) => setForm((prev) => ({ ...prev, [key]: event.target.checked }))} />{title}
         </label>)}

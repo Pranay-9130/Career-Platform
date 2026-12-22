@@ -12,6 +12,7 @@ export default function RosterManager({ collegeId }) {
   const [query, setQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [csv, setCsv] = useState('');
+  const [xlsx, setXlsx] = useState('');
   const [preview, setPreview] = useState(null);
   const [history, setHistory] = useState([]);
   const [editing, setEditing] = useState(null);
@@ -42,12 +43,13 @@ export default function RosterManager({ collegeId }) {
   };
 
   const importRoster = (confirm) => run(async () => {
-    const { data } = await api.post(`${path}/import`, { csv_text: csv, preview_token: confirm ? preview.preview_token : null });
+    const { data } = await api.post(`${path}/import`, { csv_text: csv || null, xlsx_base64: xlsx || null, preview_token: confirm ? preview.preview_token : null });
     if (!confirm) setPreview(data);
     else {
       setMessage(`Import complete: ${data.counts.new} new, ${data.counts.changed} updated, ${data.counts.unchanged} unchanged.`);
       setPreview(null);
       setCsv('');
+      setXlsx('');
       await refresh();
     }
   });
@@ -58,16 +60,21 @@ export default function RosterManager({ collegeId }) {
       {error && <Alert variant="error">{error}</Alert>}
       {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
       <h3 className="font-semibold">Bulk student import</h3>
-      <p className="text-sm text-slate-600">Use authorized student records with their verified personal email addresses. Save Excel spreadsheets as CSV before uploading.</p>
+      <p className="text-sm text-slate-600">Use authorized student records with their verified personal email addresses. Upload a CSV or one-sheet Excel workbook using the template headings.</p>
       <a className="text-sm text-blue-700 underline" download="student-roster.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(columns.join(',') + '\n')}`}>Download CSV template</a>
-      <input aria-label="Upload student roster CSV" className="block max-w-full text-sm" type="file" accept=".csv,text/csv" onChange={async (event) => {
+      <input aria-label="Upload student roster spreadsheet" className="block max-w-full text-sm" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={async (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
         setPreview(null);
-        if (file.size > 500000) { setError('Choose a CSV smaller than 500 KB.'); return; }
-        setCsv(await file.text());
+        setCsv(''); setXlsx('');
+        const excel = file.name.toLowerCase().endsWith('.xlsx');
+        if (file.size > (excel ? 750000 : 500000)) { setError('Spreadsheet exceeds the upload limit.'); return; }
+        if (excel) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          setXlsx(btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')));
+        } else setCsv(await file.text());
       }} />
-      <Button type="button" disabled={!csv || busy} onClick={() => importRoster(false)}>Preview import</Button>
+      <Button type="button" disabled={(!csv && !xlsx) || busy} onClick={() => importRoster(false)}>Preview import</Button>
       {preview && <div className="space-y-2">
         <p className="text-sm">{preview.changes.length} valid rows, {preview.errors.length} errors</p>
         <ul className="max-h-44 overflow-auto text-sm space-y-1">

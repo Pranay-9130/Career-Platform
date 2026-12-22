@@ -112,4 +112,4 @@ __all__ = [
 
 
 
-from app.models.preparation_practice import PreparationQuestion, PreparationAttempt, PreparationInterview, PreparationCompanyTrack, PreparationQuestionReport, DrivePreparationPlan
+from app.models.preparation_practice import PreparationQuestion, PreparationAttempt, PreparationInterview, PreparationCompanyTrack, PreparationQuestionReport, DrivePreparationPlan, CodingPracticeResult

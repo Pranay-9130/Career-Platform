@@ -1,0 +1,114 @@
+name: Isolated staging release checks
+
+on:
+  push:
+    branches: ['feature/combined-upgrades', staging, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Backend regressions
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          python -m pytest -q
+      - name: Frontend regressions and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: staging
+          POSTGRES_PASSWORD: staging-local-only
+          POSTGRES_DB: aspirepath_staging
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U staging -d aspirepath_staging"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      ENVIRONMENT: development
+      DEBUG: 'false'
+      DATABASE_URL: postgresql+asyncpg://staging:staging-local-only@127.0.0.1:5432/aspirepath_staging
+      SYNC_DATABASE_URL: postgresql+psycopg://staging:staging-local-only@127.0.0.1:5432/aspirepath_staging
+      JWT_SECRET: staging-only-synthetic-secret-not-a-production-credential-123456789
+      EMAIL_PROVIDER: console
+      GEMINI_API_KEY: ''
+      GEMINI_API_KEYS: ''
+      CODING_RUNNER_URL: http://127.0.0.1:8082
+      CODING_RUNNER_TOKEN: synthetic-stage-runner-token
+      ASPIRE_RUNNER_TOKEN: synthetic-stage-runner-token
+      ALLOWED_ORIGINS: http://127.0.0.1:5191
+      FRONTEND_URL: http://127.0.0.1:5191
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install staging dependencies
+        run: pip install -r backend/requirements.txt -r coding-runner/requirements.txt
+      - name: Apply and verify PostgreSQL migrations
+        working-directory: backend
+        run: |
+          python -m alembic upgrade head
+          python -m alembic downgrade e8f9a0b10031
+          python -m alembic upgrade head
+          python scripts/validate_migrations.py
+      - name: Pre-pull execution images
+        run: |
+          docker pull python:3.12-slim
+          docker pull node:24-bookworm-slim
+          docker pull eclipse-temurin:21-jdk
+          docker pull gcc:14-bookworm
+      - name: Verify isolated runner
+        working-directory: coding-runner
+        run: python staging_checks.py
+      - name: Start disposable staging backend and runner
+        run: |
+          (cd coding-runner && uvicorn main:app --host 127.0.0.1 --port 8082) > /tmp/aspire-runner.log 2>&1 &
+          (cd backend && uvicorn app.main:app --host 127.0.0.1 --port 8091) > /tmp/aspire-api.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8091/health; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/aspire-api.log
+          exit 1
+      - name: Exercise authenticated PostgreSQL staging API
+        working-directory: backend
+        run: python -m scripts.staging_smoke
+      - name: Build staging frontend
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:8091/api
+        run: npm ci && npm run build
+      - name: Staging logs
+        if: failure()
+        run: |
+          test ! -f /tmp/aspire-api.log || tail -n 100 /tmp/aspire-api.log
+          test ! -f /tmp/aspire-runner.log || tail -n 100 /tmp/aspire-runner.log
