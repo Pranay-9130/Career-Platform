@@ -213,3 +213,24 @@ async def test_purge_removes_personal_data_and_keeps_shared_work(client, db_sess
     assert application.notes is None
 
     assert (await login(client, "gone@example.com")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_anonymize_removes_mock_test_participant(db_session):
+    from app.models.institution import Institution
+    from app.models.mock_test import MockTest, MockTestParticipant
+    from app.services.account_deletion import anonymize_user
+
+    student = await make_user(db_session, "mockgone@example.com")
+    college = Institution(name="Mock College", slug="mock-college-del", status="approved")
+    db_session.add(college)
+    await db_session.flush()
+    test_row = MockTest(institution_id=college.id, title="Mock 1", status="published")
+    db_session.add(test_row)
+    await db_session.flush()
+    db_session.add(MockTestParticipant(test_id=test_row.id, user_id=student.id, status="accepted", score=80.0))
+    await db_session.commit()
+
+    await anonymize_user(db_session, student)
+    await db_session.commit()
+    assert (await db_session.execute(select(MockTestParticipant).where(MockTestParticipant.user_id == student.id))).scalar_one_or_none() is None

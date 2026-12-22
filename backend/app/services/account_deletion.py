@@ -37,6 +37,7 @@ from app.models.marketplace import ACCESS_ORDER_STATUSES, MarketplaceListing, Ma
 from app.models.notification import Notification
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
 from app.models.campus_drive import CampusNotice, EligibilityResult, PlacementApplication
+from app.models.mock_test import MockTestParticipant
 from app.models.password_reset import PasswordResetOTP, PasswordResetToken
 from app.models.profile import Profile
 from app.models.project import Project
@@ -170,7 +171,7 @@ async def anonymize_user(db: AsyncSession, user: User) -> None:
         ProjectBookmark, JobBookmark, Notification, Resume, StudentSkill, StudentTargetRole,
         StudentCareerDiscovery, CareerAssessmentArchive, PreparationAttempt, PreparationInterview, PreparationQuestionReport, CodingPracticeResult, UserAnnouncementTracking, PasswordResetToken, PasswordResetOTP,
         AuthSession, Profile, AccountDeletionRequest, AtsAnalysis, EmailOptOut,
-        CampusNotice, EligibilityResult, PlacementApplication, AcademicChangeRequest, PlacementProfile,
+        CampusNotice, EligibilityResult, PlacementApplication, MockTestParticipant, AcademicChangeRequest, PlacementProfile,
         MembershipRequest, MembershipEvent, RecoveryEmail, StudentMembership, FacultyMembership, CollegeRequest,
     ):
         await db.execute(delete(model).where(model.user_id == uid))

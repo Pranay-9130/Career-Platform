@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import DriveMockTestsPanel from '@/components/placement/DriveMockTestsPanel';
 import { AlertTriangle, Download, Pencil, RefreshCw } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
@@ -234,6 +235,7 @@ export default function DriveDetailPage() {
       </section>
 
       <DrivePreparation id={id} />
+      <DriveMockTestsPanel driveId={id} />
       {drive.status !== 'draft' && <CompareList id={id} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

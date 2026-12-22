@@ -28,6 +28,7 @@ from app.api.routes.placement_profile import (
     campus_router,
 )
 from app.api.routes.campus_drives import router as campus_drives_router
+from app.api.routes.mock_tests import router as mock_tests_router
 from app.api.routes.college_requests import (
     router as college_requests_router,
     admin_router as admin_college_requests_router,
@@ -101,6 +102,7 @@ api_router.include_router(admin_institutions_router)
 api_router.include_router(placement_profile_router)
 api_router.include_router(campus_router)
 api_router.include_router(campus_drives_router)
+api_router.include_router(mock_tests_router)
 
 __all__ = ["api_router"]
 

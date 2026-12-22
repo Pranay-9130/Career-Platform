@@ -146,6 +146,7 @@ export const PLACEMENT_SECTIONS = [
     items: [
       { name: 'All drives', path: '/placement/drives', icon: 'briefcase', except: ['/placement/drives/new'] },
       { name: 'New drive', path: '/placement/drives/new', icon: 'plus', exact: true },
+      { name: 'Mock tests', path: '/placement/mock-tests', icon: 'clipboard' },
     ],
   },
   {

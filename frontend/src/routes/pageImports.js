@@ -50,6 +50,7 @@ export const studentPageImports = {
   RegisterCollegePage: () => import('../pages/student/RegisterCollegePage'),
   PlacementOverviewPage: () => import('../pages/placement/PlacementOverviewPage'),
   PlacementDrivesPage: () => import('../pages/placement/PlacementDrivesPage'),
+  PlacementMockTestsPage: () => import('../pages/placement/PlacementMockTestsPage'),
   PlacementStudentsPage: () => import('../pages/placement/PlacementStudentsPage'),
   PlacementImportPage: () => import('../pages/placement/PlacementImportPage'),
   PlacementChangesPage: () => import('../pages/placement/PlacementChangesPage'),

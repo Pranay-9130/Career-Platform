@@ -16,7 +16,7 @@ from app.models.user import UserRole
 from app.services.email_service import EmailService
 
 # Keep in step with scripts/validate_migrations.py.
-EXPECTED_MIGRATION = "a1b2c3d40033"
+EXPECTED_MIGRATION = "b2c3d4e50034"
 
 
 class RequestEntry(BaseModel):

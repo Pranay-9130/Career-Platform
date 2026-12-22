@@ -6,6 +6,8 @@ import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
 import LinkButton from '@/components/common/LinkButton';
 import { campusService } from '@/services/campusService';
+import { mockTestService } from '@/services/mockTestService';
+import { studentResultLabel } from '@/utils/mockTests';
 import { apiError } from '@/utils/institutions';
 import { RESULT_VIEW, formatDate, interestState } from '@/utils/campus';
 
@@ -68,12 +70,18 @@ function DriveCard({ drive, busy, onInterest, onWithdraw }) {
 
 export default function CampusPlacementsPage() {
   const [data, setData] = useState(null);
+  const [mockTests, setMockTests] = useState([]);
+  const [openResultId, setOpenResultId] = useState(null);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
 
   const load = useCallback(async () => {
     try {
-      setData(await campusService.myDrives());
+      const res = await campusService.myDrives();
+      setData(res);
+      if (res?.linked) {
+        setMockTests(await mockTestService.myTests().catch(() => []));
+      }
     } catch (err) {
       setMessage({ type: 'error', text: apiError(err, 'Could not load campus drives.') });
     }
@@ -138,6 +146,65 @@ export default function CampusPlacementsPage() {
           <p className="text-xs text-slate-500">
             Your placement team sees your interest and shortlists from the eligible list.
           </p>
+
+          <section className="space-y-3 pt-4 border-t border-slate-200" aria-labelledby="mock-tests-heading">
+            <h2 id="mock-tests-heading" className="text-lg font-semibold text-slate-900">Mock tests</h2>
+            {mockTests.length === 0 ? (
+              <p className="text-sm text-slate-600">No published mock tests for your cohort right now.</p>
+            ) : (
+              <div className="space-y-3">
+                {mockTests.map((t) => {
+                  const p = t.participant;
+                  const resultLabel = studentResultLabel(p);
+                  const published = p?.result_state === 'published';
+                  return (
+                    <article key={t.id} className="rounded-xl border border-brand-border bg-white p-5 space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <h3 className="font-semibold text-slate-900">{t.title}</h3>
+                          <p className="text-xs text-slate-500 capitalize">
+                            {t.mode} · {t.duration_minutes} mins · Max {t.max_score}{t.venue_or_link ? ` · ${t.venue_or_link}` : ''}
+                          </p>
+                        </div>
+                        <Badge variant={published ? 'success' : 'secondary'} size="sm">{resultLabel}</Badge>
+                      </div>
+                      {t.description && <p className="text-sm text-slate-700">{t.description}</p>}
+                      {t.instructions && <p className="text-xs text-slate-600">Instructions: {t.instructions}</p>}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!p && (
+                          <Button size="sm" isLoading={busy === `mock-${t.id}`} onClick={async () => {
+                            setBusy(`mock-${t.id}`); setMessage({ type: '', text: '' });
+                            try {
+                              await mockTestService.accept(t.id);
+                              setMessage({ type: 'success', text: `Accepted ${t.title}.` });
+                              await load();
+                            } catch (err) {
+                              setMessage({ type: 'error', text: apiError(err, 'Could not accept mock test.') });
+                            } finally { setBusy(''); }
+                          }}>Accept & Participate</Button>
+                        )}
+                        {published && (
+                          <Button size="sm" variant="outline" onClick={() => setOpenResultId(openResultId === t.id ? null : t.id)}>
+                            {openResultId === t.id ? 'Hide Result' : 'View Result & Review'}
+                          </Button>
+                        )}
+                      </div>
+                      {published && openResultId === t.id && (
+                        <div className="rounded-lg bg-slate-50 p-4 text-sm space-y-1.5 border border-slate-200">
+                          <p><strong>Attendance:</strong> <span className="capitalize">{p.status}</span></p>
+                          {p.status !== 'absent' && <p><strong>Overall score:</strong> {resultLabel}</p>}
+                          {p.review && <p><strong>Faculty review:</strong> {p.review}</p>}
+                          {p.feedback && <p><strong>Feedback:</strong> {p.feedback}</p>}
+                          {p.weak_areas && <p><strong>Weak areas:</strong> {p.weak_areas}</p>}
+                          {p.improvements && <p><strong>Areas to improve:</strong> {p.improvements}</p>}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </>
       )}
     </div>
