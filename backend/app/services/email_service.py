@@ -649,3 +649,16 @@ class EmailService:
         """Clears the dev OTP and reset registries."""
         cls._dev_otp_store.clear()
         cls._dev_reset_token_store.clear()
+
+    @classmethod
+    async def send_preparation_reminder_email(cls, to_email: str) -> bool:
+        site = settings.FRONTEND_URL.rstrip("/")
+        return await cls._dispatch_email(
+            to_email=to_email.strip().lower(),
+            subject="AspirePath: your weekly preparation goal",
+            html_body=cls._plain_notice("Continue your preparation", [
+                "You opted in to one weekly preparation reminder when your goal is still incomplete.",
+                f"Review your practice plan at {site}/placement-preparation.",
+                "Change or disable preparation email reminders anytime in your preparation preferences.",
+            ]),
+        )

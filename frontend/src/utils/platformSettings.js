@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = {
   ai_interview_feedback: false,
   isolated_coding_practice: false,
   voice_interviews: false,
+  preparation_email_reminders: false,
   survival_tools: Object.fromEntries(SURVIVAL_TOOL_IDS.map((id) => [id, true])),
   resume_formats: [...RESUME_FORMAT_IDS],
   resume_format_details: Object.fromEntries(RESUME_FORMAT_IDS.map((id) => [id, { ...RESUME_FORMAT_TEXT[id] }])),

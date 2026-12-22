@@ -63,6 +63,7 @@ jobs:
       ASPIRE_RUNNER_TOKEN: synthetic-stage-runner-token
       ALLOWED_ORIGINS: http://127.0.0.1:5191
       FRONTEND_URL: http://127.0.0.1:5191
+      ASPIRE_STAGING_FIXTURE: /tmp/aspire-staging-fixture.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -107,6 +108,16 @@ jobs:
         env:
           VITE_API_BASE_URL: http://127.0.0.1:8091/api
         run: npm ci && npm run build
+      - name: Verify staging browser flows
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          (cd frontend && npm run preview -- --host 127.0.0.1 --port 5191 --strictPort) > /tmp/aspire-web.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5191/ > /dev/null; then break; fi
+            sleep 1
+          done
+          python backend/scripts/staging_browser.py
       - name: Staging logs
         if: failure()
         run: |

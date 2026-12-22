@@ -5,6 +5,8 @@ This script deliberately refuses a non-local database or non-local API.
 import asyncio
 import base64
 import io
+import json
+from pathlib import Path
 import os
 import uuid
 from datetime import datetime, timezone
@@ -42,15 +44,15 @@ def workbook(rows):
 async def prepare():
     if engine.dialect.name != "postgresql" or engine.url.host not in ("127.0.0.1", "localhost") or engine.url.database != "aspirepath_staging":
         raise RuntimeError("Use a disposable local PostgreSQL database named aspirepath_staging.")
-    email = {name: f"{name}-{suffix}@example.test" for name in ("admin", "faculty", "outsider", "student", "manual")}
-    email["institutional"] = f"student-{suffix}@verified-{suffix}.example.edu"
+    email = {name: f"{name}-{suffix}@example.com" for name in ("admin", "faculty", "outsider", "student", "manual")}
+    email["institutional"] = f"student-{suffix}@verified-{suffix}.example.com"
     async with AsyncSessionLocal() as db:
         college = Institution(name="Synthetic staging college", slug=f"stage-{suffix}", status="approved",
             roster_enabled=True, manual_enabled=True, institutional_otp_enabled=True, auto_link_enabled=True)
         other = Institution(name="Separate synthetic college", slug=f"other-{suffix}", status="approved", roster_enabled=True)
         db.add_all([college, other])
         await db.flush()
-        db.add(InstitutionDomain(institution_id=college.id, domain=f"verified-{suffix}.example.edu", kind="student"))
+        db.add(InstitutionDomain(institution_id=college.id, domain=f"verified-{suffix}.example.com", kind="student"))
         users = {}
         for name, address in email.items():
             user = User(email=address, full_name=f"Staging {name}", hashed_password=get_password_hash(PASSWORD),
@@ -142,6 +144,9 @@ async def main():
         graded = check(await student.post(coding + "/sum-integers/submit",
             json={"language": "python", "code": "print(sum(map(int,input().split())))"}))
         assert graded["passed"] == graded["total"] == 4
+        fixture = os.environ.get("ASPIRE_STAGING_FIXTURE")
+        if fixture:
+            Path(fixture).write_text(json.dumps({"emails": email, "college_id": college}), encoding="utf-8")
         print("PostgreSQL staging verified: authenticated roles, college isolation, native Excel, concurrent claim, career attempt, immutable mock, interview consent, scoped analytics and actual coding runner.")
     finally:
         await asyncio.gather(*(client.aclose() for client in clients.values()))

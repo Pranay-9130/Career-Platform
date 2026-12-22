@@ -189,7 +189,7 @@ async def plan(user: User = Depends(get_current_active_user), db: AsyncSession =
         StudentSkill.user_id == user.id, StudentSkill.is_confirmed.is_(True)))).scalars()}
     skills = role_core_skills(tracks.get(role, {}))
     settings = await load_settings(db)
-    return {"enabled": settings.interactive_preparation, "ai_enabled": settings.ai_interview_feedback, "voice_enabled": settings.voice_interviews, "role": role, "roles": list(tracks), "domains": domains,
+    return {"enabled": settings.interactive_preparation, "ai_enabled": settings.ai_interview_feedback, "voice_enabled": settings.voice_interviews, "email_reminders_enabled": settings.preparation_email_reminders, "role": role, "roles": list(tracks), "domains": domains,
             "skills": [name for name in skills if name.lower() not in confirmed], "readiness": dimensions,
             "weak_topics": sorted({i["concept"] for i in seen.values() if not i["is_correct"]}),
             "weekly_goal": goal, "weekly_count": weekly_count, "streak": streak, "preferences": prefs,
@@ -222,6 +222,7 @@ class PreparationPreferences(BaseModel):
     weekly_goal: int = Field(3, ge=1, le=20)
     utc_offset_minutes: int = Field(0, ge=-720, le=840)
     reminders: bool = False
+    email_reminders: bool = False
     weekly_hours: int = Field(5, ge=1, le=40)
 
 
@@ -231,7 +232,7 @@ async def set_preferences(body: PreparationPreferences, user: User = Depends(get
     pref = await target_role(db, user)
     if not pref:
         raise HTTPException(422, "Confirm a target role first.")
-    pref.preferences = {**(pref.preferences or {}), "preparation": body.model_dump()}
+    pref.preferences = {**(pref.preferences or {}), "preparation": {**preparation_preferences(pref), **body.model_dump()}}
     await db.commit()
     return body.model_dump()
 

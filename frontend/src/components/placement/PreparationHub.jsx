@@ -15,7 +15,7 @@ const interviewLabels = { technical: 'Technical interview', hr: 'HR interview', 
 export default function PreparationHub() {
   const [plan, setPlan] = useState(null);
   const [role, setRole] = useState('');
-  const [preferences, setPreferences] = useState({weekly_goal: 3, weekly_hours: 5, reminders: false});
+  const [preferences, setPreferences] = useState({weekly_goal: 3, weekly_hours: 5, reminders: false, email_reminders: false});
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState('');
   const [minutes, setMinutes] = useState(15);
@@ -34,7 +34,7 @@ export default function PreparationHub() {
     const { data } = await api.get(`${base}/plan`);
     setPlan(data);
     setRole(data.role || '');
-    setPreferences({weekly_goal: 3, weekly_hours: 5, reminders: false, ...data.preferences});
+    setPreferences({weekly_goal: 3, weekly_hours: 5, reminders: false, email_reminders: false, ...data.preferences});
   };
   useEffect(() => {
     loadPlan().catch(() => setError('Could not load your preparation plan. Try again.'));
@@ -120,6 +120,7 @@ export default function PreparationHub() {
               <label className="text-sm">Available study hours<input className={input} type="number" min="1" max="40" value={preferences.weekly_hours} onChange={(e) => setPreferences({ ...preferences, weekly_hours: Number(e.target.value) })} /></label>
             </div>
             <label className="text-sm flex gap-2"><input type="checkbox" checked={preferences.reminders} onChange={(e) => setPreferences({ ...preferences, reminders: e.target.checked })} /> Show in-app revision reminders</label>
+            {plan.email_reminders_enabled && <label className="text-sm flex gap-2"><input type="checkbox" checked={preferences.email_reminders} onChange={(e) => setPreferences({ ...preferences, email_reminders: e.target.checked })} />Email me once per week if my preparation goal is incomplete.</label>}
             <Button variant="outline" size="sm" onClick={() => run(async () => {
               await api.put(`${base}/preferences`, { ...preferences, utc_offset_minutes: -new Date().getTimezoneOffset() });
               await loadPlan();

@@ -109,6 +109,7 @@ export default function AdminSettingsPage() {
           ['ai_interview_feedback', 'Optional AI interview feedback'],
           ['isolated_coding_practice', 'Isolated coding practice (runner required)'],
           ['voice_interviews', 'Optional voice interview practice'],
+          ['preparation_email_reminders', 'Opt-in weekly preparation emails'],
         ].map(([key, title]) => <label key={key} className="flex items-center gap-3 text-sm text-slate-700">
           <input type="checkbox" checked={Boolean(form[key])} onChange={(event) => setForm((prev) => ({ ...prev, [key]: event.target.checked }))} />{title}
         </label>)}

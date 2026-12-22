@@ -88,10 +88,13 @@ async def lifespan(app: FastAPI):
     import asyncio
     from app.services.account_deletion import purge_loop
     purge_task = asyncio.create_task(purge_loop(AsyncSessionLocal))
+    from app.services.preparation_reminders import reminder_loop
+    reminder_task = asyncio.create_task(reminder_loop(AsyncSessionLocal))
 
     if settings.ENVIRONMENT.strip().lower() in {"production", "prod", "release", "test"}:
         yield
         purge_task.cancel()
+        reminder_task.cancel()
         return
 
     async with AsyncSessionLocal() as session:
@@ -282,6 +285,7 @@ async def lifespan(app: FastAPI):
 
     yield
     purge_task.cancel()
+    reminder_task.cancel()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
