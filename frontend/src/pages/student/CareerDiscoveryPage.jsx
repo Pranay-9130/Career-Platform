@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Compass,
@@ -26,6 +26,12 @@ import {
 } from 'lucide-react';
 import { careerDiscoveryService } from '@/services/careerDiscoveryService';
 import { Button, Badge, Card } from '@/components/common';
+import {
+  shouldConfirmInterestReplacement,
+  isCurrentSessionResponse,
+  buildChangeInterestsConfirmationMessage,
+  formatAssessmentCoverageNotice,
+} from '@/utils/careerDiscovery';
 
 const AVAILABLE_INTERESTS = [
   { id: 'web-dev', name: 'Web Development', desc: 'Build websites that people can use daily' },
@@ -92,7 +98,20 @@ export default function CareerDiscoveryPage() {
   // Assessment questions & answers
   const [assessmentQuestions, setAssessmentQuestions] = useState([]);
   const [sessionId, setSessionId] = useState(null);
+  const [coverageNotice, setCoverageNotice] = useState(null);
+  const activeRequestTokenRef = useRef(0);
+  const activeSessionIdRef = useRef(null);
   const [savingAnswer, setSavingAnswer] = useState(false);
+
+  const nextRequestToken = () => {
+    activeRequestTokenRef.current += 1;
+    return activeRequestTokenRef.current;
+  };
+
+  const updateActiveSession = (nextId) => {
+    activeSessionIdRef.current = nextId;
+    setSessionId(nextId);
+  };
   const [exploreRole, setExploreRole] = useState('');
   const [challenge, setChallenge] = useState(null);
   const [challengeAnswer, setChallengeAnswer] = useState('');
@@ -110,23 +129,29 @@ export default function CareerDiscoveryPage() {
   }, []);
 
   const fetchDiscovery = async () => {
+    const token = nextRequestToken();
     try {
       setLoading(true);
       setError(null);
       const data = await careerDiscoveryService.getStatus();
+      if (!isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        return;
+      }
       setDiscoveryState(data);
 
       if (data.status === 'completed') {
+        updateActiveSession(null);
         setViewMode('results');
       } else if (data.status === 'assessment_ready' && data.assessment_questions?.length > 0) {
         setAssessmentQuestions(data.assessment_questions);
-        setSessionId(data.assessment_session);
+        updateActiveSession(data.assessment_session);
         const savedAnswers = data.assessment_answers || {};
         setAssessmentAnswers(savedAnswers);
         const firstUnanswered = data.assessment_questions.findIndex((q) => !savedAnswers[q.id]);
         setCurrentQuestionIdx(firstUnanswered === -1 ? data.assessment_questions.length - 1 : firstUnanswered);
         setViewMode('assessment');
       } else {
+        updateActiveSession(null);
         setViewMode('questionnaire');
         setCurrentStep(data.current_step || 1);
       }
@@ -165,8 +190,26 @@ export default function CareerDiscoveryPage() {
   };
 
   const handleSaveStep = async (nextStep) => {
+    if (
+      shouldConfirmInterestReplacement({
+        status: discoveryState?.status,
+        hasSession: Boolean(sessionId),
+        prevInterests: discoveryState?.technical_interests,
+        nextInterests: interests,
+      })
+    ) {
+      if (!window.confirm(buildChangeInterestsConfirmationMessage(Object.keys(assessmentAnswers).length))) {
+        return;
+      }
+      updateActiveSession(null);
+      setAssessmentQuestions([]);
+      setAssessmentAnswers({});
+      setCoverageNotice(null);
+    }
+    const token = nextRequestToken();
     try {
       setSubmitting(true);
+      setError(null);
       const payload = {
         current_step: nextStep,
         education_info: education,
@@ -177,21 +220,47 @@ export default function CareerDiscoveryPage() {
         learning_preferences: learningPrefs,
       };
       const updated = await careerDiscoveryService.saveProgress(payload);
+      if (!isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        return;
+      }
       setDiscoveryState(updated);
       setCurrentStep(nextStep);
     } catch (err) {
+      if (!isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        return;
+      }
       console.error('Failed to save progress:', err);
+      setError(err.response?.data?.detail || 'Could not save your progress. Please try again.');
     } finally {
-      setSubmitting(false);
+      if (isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleStartAssessment = async () => {
+    if (
+      shouldConfirmInterestReplacement({
+        status: discoveryState?.status,
+        hasSession: Boolean(sessionId),
+        prevInterests: discoveryState?.technical_interests,
+        nextInterests: interests,
+      })
+    ) {
+      if (!window.confirm(buildChangeInterestsConfirmationMessage(Object.keys(assessmentAnswers).length))) {
+        return;
+      }
+      updateActiveSession(null);
+      setAssessmentQuestions([]);
+      setAssessmentAnswers({});
+      setCoverageNotice(null);
+    }
+    const token = nextRequestToken();
     try {
       setSubmitting(true);
       setError(null);
       // Save Step 5 first
-      await careerDiscoveryService.saveProgress({
+      const updated = await careerDiscoveryService.saveProgress({
         current_step: 5,
         education_info: education,
         technical_interests: interests,
@@ -200,23 +269,53 @@ export default function CareerDiscoveryPage() {
         career_goals: careerGoals,
         learning_preferences: learningPrefs,
       });
+      if (!isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        return;
+      }
+      setDiscoveryState(updated);
 
       // Generate customized questions
       const res = await careerDiscoveryService.generateAssessment();
+      if (!isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        return;
+      }
+      if (!res?.questions?.length) {
+        setError('Not enough questions are available for your selected interests. Please choose another interest and try again.');
+        return;
+      }
       setAssessmentQuestions(res.questions);
-      setSessionId(res.session_id);
+      updateActiveSession(res.session_id);
+      setCoverageNotice(formatAssessmentCoverageNotice(res));
       setAssessmentAnswers({});
       setCurrentQuestionIdx(0);
       setViewMode('assessment');
     } catch (err) {
+      if (!isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        return;
+      }
       console.error('Failed to generate assessment:', err);
-      setError('Failed to prepare your assessment questions. Please try again.');
+      setError(err.response?.data?.detail || 'Failed to prepare your assessment questions. Please try again.');
     } finally {
-      setSubmitting(false);
+      if (isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        setSubmitting(false);
+      }
     }
   };
 
+  const handleChangeInterestsDuringAssessment = () => {
+    const answeredCount = Object.keys(assessmentAnswers).length;
+    if (assessmentQuestions.length > 0 && !window.confirm(buildChangeInterestsConfirmationMessage(answeredCount))) {
+      return;
+    }
+    nextRequestToken();
+    setError(null);
+    setViewMode('questionnaire');
+    setCurrentStep(2);
+  };
+
   const handleSelectAnswer = async (qId, optionId) => {
+    const token = activeRequestTokenRef.current;
+    const requestSessionId = sessionId;
     setAssessmentAnswers((prev) => ({
       ...prev,
       [qId]: optionId,
@@ -224,11 +323,42 @@ export default function CareerDiscoveryPage() {
     setError(null);
     try {
       setSavingAnswer(true);
-      const saved = await careerDiscoveryService.saveAnswer(qId, optionId, sessionId);
+      const saved = await careerDiscoveryService.saveAnswer(qId, optionId, requestSessionId);
+      if (
+        !isCurrentSessionResponse({
+          activeToken: activeRequestTokenRef.current,
+          requestToken: token,
+          activeSessionId: activeSessionIdRef.current,
+          responseSessionId: requestSessionId,
+        })
+      ) {
+        return;
+      }
       if (saved.questions) setAssessmentQuestions(saved.questions);
     } catch (saveErr) {
+      if (
+        !isCurrentSessionResponse({
+          activeToken: activeRequestTokenRef.current,
+          requestToken: token,
+          activeSessionId: activeSessionIdRef.current,
+          responseSessionId: requestSessionId,
+        })
+      ) {
+        return;
+      }
       setError('Your answer has not been saved yet. Select it again to retry.');
-    } finally { setSavingAnswer(false); }
+    } finally {
+      if (
+        isCurrentSessionResponse({
+          activeToken: activeRequestTokenRef.current,
+          requestToken: token,
+          activeSessionId: activeSessionIdRef.current,
+          responseSessionId: requestSessionId,
+        })
+      ) {
+        setSavingAnswer(false);
+      }
+    }
   };
 
   const handleSubmitAssessment = async () => {
@@ -239,15 +369,39 @@ export default function CareerDiscoveryPage() {
       return;
     }
 
+    const token = activeRequestTokenRef.current;
+    const requestSessionId = sessionId;
     try {
       setSubmitting(true);
       setError(null);
-      const res = await careerDiscoveryService.submitAssessment(assessmentAnswers, sessionId);
+      const res = await careerDiscoveryService.submitAssessment(assessmentAnswers, requestSessionId);
+      if (
+        !isCurrentSessionResponse({
+          activeToken: activeRequestTokenRef.current,
+          requestToken: token,
+          activeSessionId: activeSessionIdRef.current,
+          responseSessionId: requestSessionId,
+        })
+      ) {
+        return;
+      }
+      updateActiveSession(null);
+      setCoverageNotice(null);
       setDiscoveryState(res);
       setViewMode('results');
       setResultsTab('overview');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
+      if (
+        !isCurrentSessionResponse({
+          activeToken: activeRequestTokenRef.current,
+          requestToken: token,
+          activeSessionId: activeSessionIdRef.current,
+          responseSessionId: requestSessionId,
+        })
+      ) {
+        return;
+      }
       console.error('Failed to submit assessment:', err);
       if (!navigator.onLine || err.message === 'Network Error' || err.code === 'ERR_NETWORK') {
         setError('Unable to connect. Your answers are saved where possible. Please check your connection and retry.');
@@ -259,7 +413,16 @@ export default function CareerDiscoveryPage() {
         setError("We couldn't evaluate your assessment. Your answers have been preserved. Please retry.");
       }
     } finally {
-      setSubmitting(false);
+      if (
+        isCurrentSessionResponse({
+          activeToken: activeRequestTokenRef.current,
+          requestToken: token,
+          activeSessionId: activeSessionIdRef.current,
+          responseSessionId: requestSessionId,
+        })
+      ) {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -325,16 +488,26 @@ export default function CareerDiscoveryPage() {
     if (!window.confirm('Are you sure you want to retake Career Discovery? Your existing roadmap will be updated with your new responses.')) {
       return;
     }
+    const token = nextRequestToken();
+    updateActiveSession(null);
+    setCoverageNotice(null);
     try {
       setLoading(true);
       const res = await careerDiscoveryService.resetDiscovery();
+      if (!isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        return;
+      }
       setDiscoveryState(res);
+      setAssessmentQuestions([]);
+      setAssessmentAnswers({});
       setViewMode('questionnaire');
       setCurrentStep(1);
     } catch (err) {
       console.error('Failed to reset discovery:', err);
     } finally {
-      setLoading(false);
+      if (isCurrentSessionResponse({ activeToken: activeRequestTokenRef.current, requestToken: token })) {
+        setLoading(false);
+      }
     }
   };
 
@@ -814,12 +987,21 @@ export default function CareerDiscoveryPage() {
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-6 animate-in fade-in duration-200">
         {/* Assessment Progress Header */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 gap-2">
             <span className="flex items-center gap-1.5 text-brand-primary font-bold">
               <BrainCircuit className="w-4 h-4" />
               <span>Indicative Assessment: Question {currentQuestionIdx + 1} of {totalQ}</span>
             </span>
-            <span>{answeredCount} answered</span>
+            <div className="flex items-center gap-3">
+              <span>{answeredCount} answered</span>
+              <button
+                type="button"
+                onClick={handleChangeInterestsDuringAssessment}
+                className="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+              >
+                Change Interests
+              </button>
+            </div>
           </div>
 
           <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -829,6 +1011,23 @@ export default function CareerDiscoveryPage() {
             />
           </div>
         </div>
+
+        {/* Sparse Domain Coverage Notice */}
+        {coverageNotice && (
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-start justify-between gap-3 text-xs text-blue-900">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <p>{coverageNotice}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleChangeInterestsDuringAssessment}
+              className="text-xs font-semibold text-blue-700 hover:underline shrink-0"
+            >
+              Choose other interests
+            </button>
+          </div>
+        )}
 
         {/* Disclaimer Card */}
         <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-800">
@@ -971,6 +1170,28 @@ export default function CareerDiscoveryPage() {
           />
         </div>
       </div>
+
+      {/* Error Alert */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl flex items-center justify-between gap-3 text-xs sm:text-sm animate-in fade-in duration-200">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
+            <span>{error}</span>
+          </div>
+          {currentStep !== 2 && (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setCurrentStep(2);
+              }}
+              className="text-xs font-semibold text-red-800 hover:underline shrink-0"
+            >
+              Edit Interests
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Step Container Card */}
       <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6 shadow-card">

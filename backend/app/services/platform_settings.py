@@ -49,7 +49,7 @@ def _pilot_default():
 
 class GeneralSettings(BaseModel):
     adaptive_career_discovery: bool = Field(default_factory=_pilot_default)
-    interactive_preparation: bool = Field(default_factory=_pilot_default)
+    interactive_preparation: bool = True
     ai_interview_feedback: bool = False
     isolated_coding_practice: bool = False
     voice_interviews: bool = False

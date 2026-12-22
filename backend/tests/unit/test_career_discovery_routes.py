@@ -275,3 +275,175 @@ async def test_interview_static_fallback_is_private_and_idempotent(client):
     assert finish.json()["feedback"]["status"] == "self_review"
     again = await client.post(f"{base}/interviews/{data['id']}/finish", json={"ai_consent": True})
     assert again.json()["feedback"] == finish.json()["feedback"]
+
+
+AVAILABLE_INTERESTS = [
+    "Web Development",
+    "Frontend Development",
+    "Backend Development",
+    "Data Analysis",
+    "Not sure yet",
+    "Python Development",
+    "Java Development",
+    "Full Stack Development",
+    "Data Science & AI",
+    "Machine Learning",
+    "Cloud & DevOps",
+    "Cybersecurity",
+    "Mobile App Development",
+    "Software Quality & Testing",
+]
+
+
+@pytest.mark.asyncio
+async def test_adaptive_assessment_used_even_when_flag_is_false(client, db_session):
+    from app.models.platform_settings import PlatformSettings
+
+    db_session.add(PlatformSettings(key="general", value={"adaptive_career_discovery": False}))
+    await db_session.commit()
+
+    await client.post(
+        "/api/career-discovery/save-progress",
+        json={"current_step": 5, "technical_interests": ["Frontend Development"], "skill_level": "beginner"},
+    )
+    body = (await client.post("/api/career-discovery/generate-assessment")).json()
+    assert body["status"] == "assessment_ready"
+    assert body["total_questions"] == 15
+    assert len(body["questions"]) == 15
+    assert body["questions"][0]["domain"] == "Frontend Development"
+
+
+@pytest.mark.asyncio
+async def test_changing_interests_during_assessment_ready_creates_new_session_and_questions(client):
+    await client.post(
+        "/api/career-discovery/save-progress",
+        json={"current_step": 5, "technical_interests": ["Frontend Development"], "skill_level": "beginner"},
+    )
+    first = (await client.post("/api/career-discovery/generate-assessment")).json()
+    assert first["questions"][0]["domain"] == "Frontend Development"
+
+    saved = await client.post(
+        "/api/career-discovery/save-answer",
+        json={"question_id": first["questions"][0]["id"], "answer_option": "A", "session_id": first["session_id"]},
+    )
+    assert saved.status_code == 200
+
+    # Changing interests during an unfinished assessment must succeed (not 409) and archive the old attempt.
+    updated = await client.post(
+        "/api/career-discovery/save-progress",
+        json={"current_step": 5, "technical_interests": ["Machine Learning"], "skill_level": "beginner"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["status"] == "questionnaire_in_progress"
+    assert updated.json()["technical_interests"] == ["Machine Learning"]
+
+    second = (await client.post("/api/career-discovery/generate-assessment")).json()
+    assert second["session_id"] != first["session_id"]
+    assert second["total_questions"] == 15
+    assert second["questions"][0]["domain"] == "Data Science & AI"
+
+    # Superseded session is rejected on save-answer and submit-assessment.
+    stale_answer = await client.post(
+        "/api/career-discovery/save-answer",
+        json={"question_id": first["questions"][0]["id"], "answer_option": "B", "session_id": first["session_id"]},
+    )
+    assert stale_answer.status_code == 409
+
+    history = (await client.get("/api/career-discovery/history")).json()
+    assert len(history) == 1
+    assert history[0]["kind"] == "assessment"
+
+
+@pytest.mark.asyncio
+async def test_every_available_interest_generates_relevant_15_questions(client):
+    from app.services.career_discovery_service import interest_domains
+
+    for interest in AVAILABLE_INTERESTS:
+        await client.post("/api/career-discovery/reset")
+        save_resp = await client.post(
+            "/api/career-discovery/save-progress",
+            json={"current_step": 5, "technical_interests": [interest], "skill_level": "beginner"},
+        )
+        assert save_resp.status_code == 200, save_resp.text
+        gen_resp = await client.post("/api/career-discovery/generate-assessment")
+        assert gen_resp.status_code == 200, f"{interest}: {gen_resp.text}"
+        body = gen_resp.json()
+        assert body["total_questions"] == 15 == len(body["questions"]), interest
+        expected_domains = interest_domains(interest)
+        if expected_domains:
+            assert body["questions"][0]["domain"] in expected_domains, (interest, body["questions"][0]["domain"])
+        else:
+            # "Not sure yet" produces a balanced mix across multiple domains.
+            assert len({q["domain"] for q in body["questions"]}) >= 5
+
+
+@pytest.mark.asyncio
+async def test_sparse_domain_returns_recoverable_error_or_notice_without_silent_default(client, monkeypatch):
+    from app.services import career_discovery_service as cds
+    from app.api.routes import career_discovery as cd_route
+
+    # Case 1: Selected domain has only 1 question (< 2), total bank >= 15 -> returns coverage_notice.
+    kept_one = False
+    sparse_bank = []
+    for q in cds.QUESTION_BANK:
+        if q["domain"] == "Cybersecurity":
+            if not kept_one:
+                sparse_bank.append(q)
+                kept_one = True
+        else:
+            sparse_bank.append(q)
+
+    monkeypatch.setattr(cds, "QUESTION_BANK", sparse_bank)
+    monkeypatch.setattr(cd_route, "QUESTION_BANK", sparse_bank)
+
+    await client.post(
+        "/api/career-discovery/save-progress",
+        json={"current_step": 5, "technical_interests": ["Cybersecurity"], "skill_level": "beginner"},
+    )
+    resp = await client.post("/api/career-discovery/generate-assessment")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert "Cybersecurity" in data.get("sparse_domains", [])
+    assert data.get("coverage_notice")
+
+    # Case 2: Total question bank has too few questions (< 5) -> 422 recoverable error, no silent default.
+    tiny_bank = sparse_bank[:2]
+    monkeypatch.setattr(cds, "QUESTION_BANK", tiny_bank)
+    monkeypatch.setattr(cd_route, "QUESTION_BANK", tiny_bank)
+    await client.post("/api/career-discovery/reset")
+    await client.post(
+        "/api/career-discovery/save-progress",
+        json={"current_step": 5, "technical_interests": ["Cybersecurity"], "skill_level": "beginner"},
+    )
+    err_resp = await client.post("/api/career-discovery/generate-assessment")
+    assert err_resp.status_code == 422
+    assert "detail" in err_resp.json()
+
+
+@pytest.mark.asyncio
+async def test_changing_interests_preserves_completed_history_and_confirmed_role(client):
+    await complete_discovery(client)
+    sel = await client.post("/api/career-discovery/select-role", json={"role_name": "Frontend Developer"})
+    assert sel.status_code == 200
+
+    await client.post("/api/career-discovery/reset")
+    await client.post(
+        "/api/career-discovery/save-progress",
+        json={"current_step": 5, "technical_interests": ["Data Science & AI"], "skill_level": "beginner"},
+    )
+    await client.post("/api/career-discovery/generate-assessment")
+
+    # Change interests mid-assessment
+    await client.post(
+        "/api/career-discovery/save-progress",
+        json={"current_step": 5, "technical_interests": ["Cloud & DevOps"], "skill_level": "beginner"},
+    )
+    await client.post("/api/career-discovery/generate-assessment")
+
+    history = (await client.get("/api/career-discovery/history")).json()
+    completed_entries = [h for h in history if h.get("kind") == "assessment" and h.get("result")]
+    assert len(completed_entries) == 1
+
+    # Confirmed career remains preserved until student explicitly selects a new role.
+    plan = (await client.get("/api/placement-preparation/practice/plan")).json()
+    assert plan["role"] == "Frontend Developer"

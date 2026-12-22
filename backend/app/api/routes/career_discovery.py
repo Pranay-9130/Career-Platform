@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime, timezone
 import logging
 from uuid import uuid4
@@ -11,11 +12,10 @@ from app.core.database import get_db
 from app.api.dependencies.auth import get_current_active_user
 from app.models.user import User
 from app.models.profile import Profile
-from app.services.career_discovery_service import CareerDiscoveryService, QUESTION_BANK, build_assessment, score_roles, sync_confirmed_role, shuffled, CAREER_CHALLENGES, PRIMARY_DOMAIN
+from app.services.career_discovery_service import CareerDiscoveryService, QUESTION_BANK, build_assessment, interest_domains, score_roles, sync_confirmed_role, shuffled, CAREER_CHALLENGES, PRIMARY_DOMAIN
 from app.models.career_discovery import CareerAssessmentArchive
 from app.models.skill_intelligence import StudentTargetRole
 from app.services.career_roles import keep_career_roles_fresh
-from app.services.platform_settings import load_settings
 
 
 # Role matches read the admin-managed role catalog, so keep it current like Skill Intelligence does.
@@ -117,12 +117,26 @@ async def save_discovery_progress(
     """
     await _lock_account(db, current_user)
     existing = await CareerDiscoveryService.get_or_create_discovery(db, current_user.id)
-    if existing.status in ("assessment_ready", "completed"):
+    if existing.status == "completed":
         raise HTTPException(409, "Resume or retake your existing assessment before changing questionnaire answers.")
+    data = payload.model_dump(exclude_unset=True)
+    if existing.status == "assessment_ready":
+        new_interests = data.get("technical_interests")
+        if new_interests is not None and list(new_interests) != list(existing.technical_interests or []):
+            if existing.assessment_questions:
+                db.add(CareerAssessmentArchive(user_id=current_user.id, kind="assessment", snapshot=existing.to_dict()))
+            existing.assessment_session = None
+            existing.assessment_keys = None
+            existing.assessment_questions = None
+            existing.assessment_answers = None
+            existing.assessment_score = None
+            existing.assessment_total = None
+            existing.assessment_result = None
+            existing.status = "questionnaire_in_progress"
     discovery = await CareerDiscoveryService.save_questionnaire_progress(
         db=db,
         user_id=current_user.id,
-        data=payload.model_dump(exclude_unset=True),
+        data=data,
     )
     return discovery.to_dict()
 
@@ -178,6 +192,15 @@ async def generate_assessment(
     """
     await _lock_account(db, current_user)
     discovery = await CareerDiscoveryService.get_or_create_discovery(db, current_user.id)
+    interests = discovery.technical_interests or []
+    primary_domains = []
+    for interest in interests[:3]:
+        for domain in sorted(interest_domains(interest)):
+            if domain not in primary_domains:
+                primary_domains.append(domain)
+    domain_counts = Counter(q["domain"] for q in QUESTION_BANK)
+    sparse_domains = [d for d in primary_domains if domain_counts.get(d, 0) < 2]
+
     if discovery.status == "assessment_ready" and discovery.assessment_questions:
         questions = discovery.assessment_questions
     else:
@@ -186,25 +209,35 @@ async def generate_assessment(
         ).order_by(CareerAssessmentArchive.created_at.desc()).limit(1))).scalar_one_or_none()
         previous = [q["id"] for q in last.snapshot.get("assessment_questions", [])] if last else []
         session = str(uuid4())
-        settings = await load_settings(db)
-        if settings.adaptive_career_discovery:
-            items = build_assessment(discovery.technical_interests or [], session, previous)
-        else:
-            legacy = CareerDiscoveryService.generate_assessment_questions(discovery.technical_interests or [], discovery.skill_level or "beginner")
-            ids = {q["id"] for q in legacy}
-            items = [shuffled(q) for q in QUESTION_BANK if q["id"] in ids]
+        items = build_assessment(interests, session, previous)
+        if len(items) < 5:
+            raise HTTPException(
+                422,
+                "Not enough reviewed questions are available for your selected interests right now. Please choose another interest or select 'Not sure yet'.",
+            )
         questions = [_public_item(item) for item in items]
         discovery.assessment_questions = questions
         discovery.assessment_keys = {item["id"]: item for item in items}
         discovery.assessment_session = session
-        discovery.assessment_version = "2.0" if settings.adaptive_career_discovery else "1.0"
+        discovery.assessment_version = "2.0"
         discovery.assessment_answers = {}
         discovery.status = "assessment_ready"
         discovery.current_step = 6
         await db.commit()
-    return {"status": discovery.status, "questions": questions, "total_questions": len(questions),
-            "session_id": discovery.assessment_session,
-            "disclaimer": "Indicative guidance. Reviewed bank items may repeat when alternatives are limited."}
+    response: Dict[str, Any] = {
+        "status": discovery.status,
+        "questions": questions,
+        "total_questions": len(questions),
+        "session_id": discovery.assessment_session,
+        "disclaimer": "Indicative guidance. Reviewed bank items may repeat when alternatives are limited.",
+    }
+    if sparse_domains:
+        response["sparse_domains"] = sparse_domains
+        response["coverage_notice"] = (
+            f"Limited questions are currently available for {', '.join(sparse_domains)}. "
+            "We included a broader mix of related questions so you can still complete your assessment."
+        )
+    return response
 
 
 @router.post("/submit-assessment", response_model=Dict[str, Any])

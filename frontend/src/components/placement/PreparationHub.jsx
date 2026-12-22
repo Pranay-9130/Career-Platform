@@ -240,7 +240,7 @@ export default function PreparationHub() {
           <p className="text-sm text-slate-500">Unassessed dimensions remain provisional until sufficient comparable evidence exists.</p>
           {plan.weak_topics?.length > 0 && <p className="text-sm"><strong>Revision priorities:</strong> {plan.weak_topics.join(', ')}</p>}
           <h3 className="font-medium">Recent attempts</h3>
-          {plan.history.length === 0 && <p className="text-sm text-slate-500">Complete a practice assessment to see your progress.</p>}
+          {plan.history.length === 0 && plan.enabled && <p className="text-sm text-slate-500">Complete a practice assessment to see your progress.</p>}
           <div className="space-y-2">{plan.history.map((item) => <div key={item.id} className="flex flex-wrap justify-between items-center gap-2 border-t pt-2 text-sm"><div>{modeLabels[item.mode]}{item.topic ? `: ${item.topic}` : ''} · {item.role}<p className="text-slate-500">{item.finished_at ? `${item.accuracy}% · ${new Date(item.finished_at).toLocaleDateString()}` : 'In progress'}</p></div><Button variant="outline" size="sm" onClick={() => open(item.id)}>{item.finished_at ? 'Review' : 'Resume'}</Button></div>)}</div>
           {interviews.length > 0 && <div><h3 className="font-medium">Interview history</h3>{interviews.map((item) => <button className="block text-blue-700 text-sm py-1" key={item.id} onClick={() => run(async () => { setInterview((await api.get(`${base}/interviews/${item.id}`)).data); setAttempt(null); })}>{INTERVIEW_LABELS[item.type]} · {item.finished_at ? 'Review' : 'Resume'}</button>)}</div>}
         </section>
