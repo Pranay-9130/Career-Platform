@@ -77,12 +77,14 @@ async def prepare():
 async def main():
     email, college, other = await prepare()
     clients = {}
+    user_ids = {}
     try:
         for name, address in email.items():
             client = httpx.AsyncClient(base_url=BASE, timeout=70)
             response = check(await client.post("/auth/login", json={"email": address, "password": PASSWORD}))
             client.headers["Authorization"] = f"Bearer {response['access_token']}"
             clients[name] = client
+            user_ids[name] = response["user"]["id"]
         admin, faculty, outsider, student, manual, institutional = [clients[name] for name in
             ("admin", "faculty", "outsider", "student", "manual", "institutional")]
         path = f"/institutions/{college}/roster"
@@ -107,10 +109,34 @@ async def main():
             "college_email": email["institutional"], "consent": True}), 202)
         assert approved["status"] == "approved"
         async with AsyncSessionLocal() as db:
-            count = (await db.execute(select(func.count()).select_from(StudentRoster).where(StudentRoster.roll_number == f"ROLL-{suffix}",
+            count = (await db.execute(select(func.count()).select_from(StudentRoster).where(StudentRoster.roll_number == f"ROLL-{suffix}".upper(),
                 StudentRoster.claimed_user_id.is_not(None)))).scalar_one()
             assert count == 1
 
+        # Verify the existing placement workflow and campus scope on PostgreSQL.
+        check(await student.put("/placement-profile/me/steps/3", json={"values": {"cgpa": 8.4, "cgpa_scale": "10",
+            "tenth_score": 92, "tenth_scale": "percent", "twelfth_route": "not_applicable"}}))
+        check(await student.put("/placement-profile/me/steps/4", json={"values": {"active_backlogs": 0,
+            "historical_backlogs": 0, "education_gap_months": 0}}))
+        check(await faculty.post(f"/campus/students/{user_ids['student']}/verify", json={
+            "fields": ["graduation_year", "branch", "cgpa", "cgpa_scale", "active_backlogs"]}))
+        drive = check(await faculty.post("/campus/drives", json={"title": "Synthetic graduate internship",
+            "company_name": "Synthetic Company", "criteria": {"batches": [2028], "branches": ["CSE"],
+            "min_cgpa": 7.0, "cgpa_scale": "10", "max_active_backlogs": 0}}), 201)
+        check(await faculty.post(f"/campus/drives/{drive['id']}/publish"))
+        check(await faculty.put(f"/placement-preparation/practice/faculty/drives/{drive['id']}",
+            json={"checklist": ["Review Python fundamentals", "Complete one timed practice"]}))
+        mine = check(await student.get("/campus/my/drives"))
+        assert any(row["id"] == drive["id"] and row["can_apply"] for row in mine["drives"])
+        assert (await outsider.post(f"/campus/my/drives/{drive['id']}/interest")).status_code == 404
+        check(await student.post(f"/campus/my/drives/{drive['id']}/interest"))
+        prepared = check(await student.get("/placement-preparation/practice/drives"))
+        assert any(row["id"] == drive["id"] and row["checklist"] for row in prepared)
+        # Resume/ATS continues to work when Gemini is unavailable.
+        analysis = check(await student.post("/resumes/analyze-ats", json={"analysis_mode": "health_check",
+            "resume_title": "Synthetic staging CV", "resume_text": "Synthetic Learner; Python developer; Education: B.Tech Computer Science; Project: Built and tested a small Python REST API; Skills: Python, SQL, Git."}))
+        assert analysis is not None
+        print("Verified scoped campus drive, faculty approval, and resume/ATS fallback.")
         check(await student.post("/career-discovery/save-progress", json={"technical_interests": ["Python Development"],
             "skill_level": "beginner", "career_goals": {"preferred_activity": "Backend Development"}}))
         session = check(await student.post("/career-discovery/generate-assessment"))
@@ -119,6 +145,13 @@ async def main():
         answers = {item["id"]: "U" for item in questions}
         result = check(await student.post("/career-discovery/submit-assessment", json={"session_id": session["session_id"], "answers": answers}))
         assert result["status"] == "completed"
+        check(await student.post("/career-discovery/select-role", json={"role_name": "Data Analyst"}))
+        check(await student.post("/career-discovery/select-role", json={"role_name": "Python Developer"}))
+        check(await student.post("/career-discovery/reset"))
+        retake = check(await student.post("/career-discovery/generate-assessment"))
+        assert retake["session_id"] != session["session_id"]
+        check(await student.post("/career-discovery/submit-assessment", json={"session_id": retake["session_id"],
+            "answers": {item["id"]: "U" for item in retake["questions"]}}))
         check(await student.post("/career-discovery/select-role", json={"role_name": "Python Developer"}))
         plan = check(await student.get("/placement-preparation/practice/plan"))
         assert plan["role"] == "Python Developer"
