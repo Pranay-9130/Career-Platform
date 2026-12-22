@@ -356,6 +356,9 @@ export default function PlacementProfilePage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
+      {location.state?.collegeLinked && (
+        <Alert variant="success">College linked successfully: {location.state.collegeLinked}. Complete your placement profile to prepare for campus drives.</Alert>
+      )}
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Placement profile</h1>

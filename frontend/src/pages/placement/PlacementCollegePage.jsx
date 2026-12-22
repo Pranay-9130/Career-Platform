@@ -81,7 +81,7 @@ export default function PlacementCollegePage() {
               <div><dt className="text-xs text-slate-500">Linked students</dt><dd className="text-xl font-semibold tabular-nums">{college.students}</dd></div>
               <div><dt className="text-xs text-slate-500">Waiting for approval</dt><dd className="text-xl font-semibold tabular-nums">{college.waiting_links}</dd></div>
               <div><dt className="text-xs text-slate-500">Grading scale</dt><dd className="font-medium">{college.grading_scale ? `Out of ${college.grading_scale}` : 'Not set'}</dd></div>
-              <div><dt className="text-xs text-slate-500">Student links</dt><dd className="font-medium">{college.auto_link_enabled ? 'Approved on email check' : 'Each one checked by AspirePath'}</dd></div>
+              <div><dt className="text-xs text-slate-500">Student links</dt><dd className="font-medium">Verified student matches link directly</dd></div>
             </dl>
             {college.cgpa_rule && <p className="mt-3 text-sm text-slate-700">CGPA rule: {college.cgpa_rule}</p>}
             <div className="mt-4">

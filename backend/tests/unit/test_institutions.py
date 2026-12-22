@@ -12,7 +12,7 @@ from app.api.dependencies.auth import get_current_active_user, get_current_user
 from app.core.database import Base, get_db
 from app.core.security import get_password_hash
 from app.models.admin_tools import AdminAuditLog
-from app.models.institution import FacultyMembership, Institution, InstitutionDomain, StudentMembership
+from app.models.institution import MembershipEvent, FacultyMembership, Institution, InstitutionDomain, StudentMembership
 from app.models.notification import Notification
 from app.models.user import User, UserRole
 from app.services import institutions as links
@@ -124,8 +124,8 @@ async def test_only_approved_colleges_are_listed(client, db_session):
 # ------------------------------------------------------------------ student link
 
 @pytest.mark.asyncio
-async def test_student_link_needs_code_then_admin(client, db_session):
-    college = await make_college(db_session)
+async def test_shared_student_link_needs_code_then_escalated_review(client, db_session):
+    college = await make_college(db_session, domains=(("aurora.edu.in", "shared"),))
     student = await make_user(db_session, "ravi@example.com")
     admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
 
@@ -182,8 +182,8 @@ async def test_own_login_email_can_be_the_college_email(client, db_session):
     student = await make_user(db_session, "ravi@aurora.edu.in")
     act_as(student)
     res = await client.post("/api/institutions/me/student", json=link_body(college))
-    # A verified sign-up already proved this inbox, so the link waits for the admin straight away.
-    assert res.status_code == 202 and res.json()["status"] == "pending_approval"
+    # A verified sign-up already proved this trusted student inbox; no second code or approval.
+    assert res.status_code == 202 and res.json()["status"] == "approved"
 
 
 @pytest.mark.asyncio
@@ -234,7 +234,7 @@ async def test_claimed_email_and_roll_number_are_protected(client, db_session):
 
 @pytest.mark.asyncio
 async def test_auto_link_only_for_student_domains(client, db_session):
-    college = await make_college(db_session, auto=True, domains=(("aurora.edu.in", "student"), ("aurora.ac.in", "shared")))
+    college = await make_college(db_session, auto=False, domains=(("aurora.edu.in", "student"), ("aurora.ac.in", "shared")))
     a = await make_user(db_session, "a@example.com")
     b = await make_user(db_session, "b@example.com")
     assert (await link_and_verify(client, a, college))["status"] == "approved"
@@ -243,7 +243,7 @@ async def test_auto_link_only_for_student_domains(client, db_session):
 
 @pytest.mark.asyncio
 async def test_reject_needs_reason_and_student_can_fix_and_resend(client, db_session):
-    college = await make_college(db_session)
+    college = await make_college(db_session, domains=(("aurora.edu.in", "shared"),))
     student = await make_user(db_session, "ravi@example.com")
     admin = await make_user(db_session, "admin@example.com", UserRole.ADMIN)
     link = await link_and_verify(client, student, college)
@@ -546,3 +546,50 @@ async def test_roster_edit_marks_changed_linked_academic_field_self_reported(cli
     assert profile.verification["branch"] == "self_reported"
     assert profile.verification["degree"] == "verified"
     assert profile.verification["graduation_year"] == "verified"
+
+
+@pytest.mark.asyncio
+async def test_verified_legacy_pending_student_reopens_college_without_admin(client, db_session):
+    college = await make_college(db_session, auto=False)
+    student = await make_user(db_session, "returning@example.com")
+    now = datetime.now(timezone.utc)
+    row = StudentMembership(user_id=student.id, institution_id=college.id, institutional_email="returning@aurora.edu.in",
+        roll_number="RETURN-1", verification_route="institutional", email_verified_at=now, consent_at=now,
+        status="pending_approval", otp_attempts=0)
+    db_session.add(row)
+    await db_session.commit()
+    act_as(student)
+    for _ in range(2):
+        response = await client.get("/api/institutions/me")
+        assert response.status_code == 200, response.text
+        assert response.json()["student"]["status"] == "approved"
+    events = (await db_session.execute(select(MembershipEvent).where(
+        MembershipEvent.membership_id == row.id, MembershipEvent.event == "auto_approved"))).scalars().all()
+    assert len(events) == 1
+
+
+@pytest.mark.asyncio
+async def test_institutional_otp_student_only_domain_auto_links_without_old_toggle(client, db_session):
+    college = await make_college(db_session, auto=False)
+    student = await make_user(db_session, "student@example.com")
+    result = await link_and_verify(client, student, college)
+    assert result["status"] == "approved"
+    assert result["email_verified_at"] is not None
+
+
+@pytest.mark.asyncio
+async def test_manual_route_with_existing_verified_roster_match_links_directly(client, db_session):
+    from app.models.institution import StudentRoster
+    college = await make_college(db_session)
+    college.roster_enabled = True
+    college.manual_enabled = True
+    student = await make_user(db_session, "matched@example.com")
+    db_session.add(StudentRoster(institution_id=college.id, roll_number="MATCH-1", full_name="Matched Student",
+        email=student.email, active=True))
+    await db_session.commit()
+    act_as(student)
+    response = await client.post("/api/institutions/me/student", json={"institution_id": str(college.id),
+        "roll_number": "MATCH-1", "verification_route": "manual", "consent": True})
+    assert response.status_code == 202, response.text
+    assert response.json()["status"] == "approved"
+    assert response.json()["verification_route"] == "roster"

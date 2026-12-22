@@ -17,7 +17,7 @@ export const COLLEGE_STATUS = {
 export const DOMAIN_KIND_LABELS = {
   student: 'Students',
   faculty: 'Faculty',
-  shared: 'Shared (always checked by an admin)',
+  shared: 'Shared (college TPU reviews student links)',
 };
 
 export function statusInfo(status, table = LINK_STATUS) {

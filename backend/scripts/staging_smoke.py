@@ -48,7 +48,7 @@ async def prepare():
     email["institutional"] = f"student-{suffix}@verified-{suffix}.example.com"
     async with AsyncSessionLocal() as db:
         college = Institution(name="Synthetic staging college", slug=f"stage-{suffix}", status="approved",
-            roster_enabled=True, manual_enabled=True, institutional_otp_enabled=True, auto_link_enabled=True)
+            roster_enabled=True, manual_enabled=True, institutional_otp_enabled=True, auto_link_enabled=False)
         other = Institution(name="Separate synthetic college", slug=f"other-{suffix}", status="approved", roster_enabled=True)
         db.add_all([college, other])
         await db.flush()

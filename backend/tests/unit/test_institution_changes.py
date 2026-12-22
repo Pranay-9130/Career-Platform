@@ -50,7 +50,7 @@ async def test_verified_login_college_email_skips_the_code(client, db_session):
     EmailService._dev_otp_store.pop("ravi@aurora.edu.in", None)
     res = await client.post("/api/institutions/me/student", json=link_body(college))
     assert res.status_code == 202, res.text
-    assert res.json()["status"] == "pending_approval"
+    assert res.json()["status"] == "approved"
     assert EmailService.get_last_dev_otp("ravi@aurora.edu.in") is None  # no code sent
     me = (await client.get("/api/institutions/me")).json()
     assert me["suggested_college"] is None
@@ -123,7 +123,7 @@ async def test_roll_number_change_waits_for_admin_and_keeps_old_values(client, d
     act_as(admin)
     history = (await client.get(f"/api/admin/institutions/students/{link['id']}/history")).json()
     assert [h["event"] for h in history] == [
-        "requested", "email_verified", "change_requested", "change_approved",
+        "requested", "auto_approved", "change_requested", "change_approved",
     ]
     assert history[-1]["actor_name"] == "Test Person"
     assert history[2]["details"]["roll_number"] == "21AU009"

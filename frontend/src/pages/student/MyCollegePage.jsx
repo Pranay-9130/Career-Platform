@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Clock, KeyRound, MailCheck } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
@@ -391,6 +391,7 @@ function FacultySection({ colleges, requests, onChanged }) {
 }
 
 export default function MyCollegePage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [colleges, setColleges] = useState([]);
   const [mine, setMine] = useState({ student: null, faculty: [] });
@@ -401,11 +402,12 @@ export default function MyCollegePage() {
   const [message, setMessage] = useState({ type: '', text: '' });
 
   const load = useCallback(async () => {
-    const [list, me, profile] = await Promise.all([
+    const [list, me] = await Promise.all([
       institutionService.listColleges(),
       institutionService.getMine(),
-      placementProfileService.getMine().catch(() => null),
     ]);
+    // Membership recovery can prefill/create the placement profile, so read it after linking settles.
+    const profile = await placementProfileService.getMine().catch(() => null);
     setColleges(Array.isArray(list) ? list : []);
     setMine(me || { student: null, faculty: [] });
     setProfileProgress(profile?.progress?.percent ?? null);
@@ -424,6 +426,10 @@ export default function MyCollegePage() {
       const student = await action();
       setMine((current) => ({ ...current, student }));
       setEditing(false);
+      if (student.status === 'approved' && (key === 'link' || key === 'verify')) {
+        navigate('/placement-profile', { state: { collegeLinked: student.institution_name } });
+        return;
+      }
       if (success) setMessage({ type: 'success', text: success(student) });
     } catch (err) {
       // A refused request can still change the saved status, so show the current one.
@@ -477,7 +483,7 @@ export default function MyCollegePage() {
                 onSubmit={(form) => run('link', () => institutionService.linkCollege(form), (row) => {
                   if (row.status === 'pending_email') return `We sent a code to ${row.institutional_email}.`;
                   if (row.status === 'approved') return 'Your college link is approved.';
-                  return 'Your college link is waiting for approval.';
+                  return 'Your college placement team will review your membership.';
                 })}
               />
             )}
@@ -495,7 +501,7 @@ export default function MyCollegePage() {
                 busy={busy}
                 onEdit={() => setEditing(true)}
                 onVerify={(code) => run('verify', () => institutionService.verifyStudentCode(code),
-                  (row) => (row.status === 'approved' ? 'Your college link is approved.' : 'Email confirmed. Your college link is waiting for approval.'))}
+                  (row) => (row.status === 'approved' ? 'Your college link is approved.' : 'Email confirmed. Your college placement team will review your membership.'))}
                 onResend={() => run('resend', () => institutionService.resendStudentCode(), () => 'We sent a new code.')}
               />
             )}

@@ -324,6 +324,8 @@ async def list_colleges(db: AsyncSession = Depends(get_db)):
 @router.get("/me", response_model=MyLinks)
 async def my_links(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     student = await links.get_student_membership(db, user)
+    if student and student.status == "pending_approval" and student.email_verified_at is not None:
+        await links.recover_verified_student_link(db, user, student)
     faculty = await links.list_faculty_memberships(db, user)
     change = await links.latest_change_request(db, user.id)
     suggestion = None

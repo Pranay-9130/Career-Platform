@@ -292,7 +292,9 @@ async def start_student_link(
     if row and row.status == "approved":
         raise HTTPException(status.HTTP_409_CONFLICT, "Your college link is already approved.")
     if row and row.status == "pending_approval":
-        raise HTTPException(status.HTTP_409_CONFLICT, "Your college link is waiting for approval.")
+        if row.institution_id == institution.id and await recover_verified_student_link(db, user, row):
+            return row
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your college link is waiting for your placement team to review.")
     if row is None:
         row = StudentMembership(user_id=user.id, otp_attempts=0)
         db.add(row)
@@ -315,6 +317,8 @@ async def start_student_link(
             raise HTTPException(409, "We could not verify your details. Contact your placement team.")
         raise
     if route != "institutional" and user.is_verified:
+        if route == "manual" and institution.roster_enabled:
+            roster = await _matching_unclaimed_roster(db, institution.id, roll, email, user.id)
         await _finish_login_email_route(db, row, user, roster)
         return row
     if _is_own_verified_login(user, email):
@@ -376,6 +380,7 @@ async def _finish_login_email_route(
     _mark_email_verified(row)
     row.status = "approved" if roster else "pending_approval"
     if roster:
+        row.verification_route = "roster"
         roster.claimed_user_id = user.id
         row.decided_at = utcnow()
     await db.flush()
@@ -403,25 +408,77 @@ async def _matching_unclaimed_roster(
     return roster
 
 
+async def _verified_student_match(db, row: StudentMembership, institution: Institution, user: User):
+    """A trusted student-only college domain or an exact active authorized roster match."""
+    if row.email_verified_at is None or institution.status != "approved" or not user.is_active:
+        return False, None
+    institutional = row.verification_route == "institutional" and institution.institutional_otp_enabled
+    trusted = institutional and await domain_kind(db, institution, row.institutional_email) == "student"
+    # For personal-email routes, the proven address must still belong to the same account.
+    personal = row.verification_route in ("roster", "manual") and user.is_verified and (
+        normalize_email(user.email) == normalize_email(row.institutional_email)
+    )
+    roster = None
+    if institution.roster_enabled and (institutional or personal):
+        roster = await _matching_unclaimed_roster(db, institution.id, row.roll_number, row.institutional_email, user.id)
+    return trusted or roster is not None, roster
+
+
+async def _approve_verified_student(db, row, user, roster) -> None:
+    row.status = "approved"
+    row.decided_at = utcnow()
+    row.reason = None
+    row.decided_by = None
+    if roster is not None:
+        if row.verification_route == "manual":
+            row.verification_route = "roster"
+        roster.claimed_user_id = user.id
+    log_event(db, row, "auto_approved", user, reason="roster_match" if roster else "student_domain")
+    await db.flush()
+    if roster is not None:
+        await fill_profile_from_roster(db, user, roster)
+    else:
+        from app.services.campus_drives import rescreen_student
+        await rescreen_student(db, user.id)
+
+
 async def _finish_student_email_check(
     db: AsyncSession, row: StudentMembership, institution: Institution, user: User
 ) -> None:
     _mark_email_verified(row)
-    kind = await domain_kind(db, institution, row.institutional_email)
-    roster = await _matching_unclaimed_roster(db, institution.id, row.roll_number, row.institutional_email, user.id)
-    if (institution.auto_link_enabled and kind == "student") or roster is not None:
-        row.status = "approved"
-        row.decided_at = utcnow()
-        if roster is not None:
-            roster.claimed_user_id = user.id
-        log_event(db, row, "auto_approved", user, reason="roster_match" if roster is not None else "student_domain")
-        await db.flush()
-        if roster is not None:
-            await fill_profile_from_roster(db, user, roster)
+    matched, roster = await _verified_student_match(db, row, institution, user)
+    if matched:
+        await _approve_verified_student(db, row, user, roster)
     else:
         row.status = "pending_approval"
         log_event(db, row, "email_verified", user)
     await db.commit()
+
+
+async def recover_verified_student_link(db: AsyncSession, user: User, row: StudentMembership) -> bool:
+    """Recheck an older, consented, verified pending link without a platform-admin action."""
+    if row.status != "pending_approval" or row.email_verified_at is None:
+        return False
+    institution = (await db.execute(select(Institution).where(Institution.id == row.institution_id)
+        .with_for_update())).scalar_one_or_none()
+    if not institution:
+        return False
+    await db.refresh(institution)
+    await db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    # Another request may have approved/rejected this while we waited on the college lock.
+    await db.refresh(row, with_for_update=True)
+    if row.status != "pending_approval" or row.email_verified_at is None:
+        return False
+    matched, roster = await _verified_student_match(db, row, institution, user)
+    if not matched:
+        return False
+    try:
+        await _check_student_claims(db, row)
+    except HTTPException:
+        return False
+    await _approve_verified_student(db, row, user, roster)
+    await db.commit()
+    return True
 
 
 async def resend_student_code(db: AsyncSession, user: User) -> StudentMembership:
@@ -466,6 +523,8 @@ async def _verify_login_email_link(db: AsyncSession, row: StudentMembership, use
             raise HTTPException(status.HTTP_403_FORBIDDEN, "This verification method is disabled.")
         await _check_student_claims(db, row)
         roster = await _roster_match(db, user, institution.id, row.roll_number) if route == "roster" else None
+        if route == "manual" and institution.roster_enabled:
+            roster = await _matching_unclaimed_roster(db, institution.id, row.roll_number, row.institutional_email, user.id)
     except HTTPException as refused:
         reason = refused.detail if refused.status_code == status.HTTP_403_FORBIDDEN else ROSTER_MISMATCH
         row.status = "rejected"
@@ -1108,40 +1167,22 @@ async def faculty_bulk_decide_student_links(
 
 
 async def recheck_pending_student_links(db: AsyncSession, institution_id=None) -> dict:
-    """Re-evaluate pending_approval student links: auto-link exact verified matches, leave rest for TPU."""
-    query = select(StudentMembership).where(
+    """Re-evaluate pending verified student links; keep unresolved requests with TPU."""
+    query = select(StudentMembership.id, StudentMembership.user_id).where(
         StudentMembership.status == "pending_approval",
         StudentMembership.email_verified_at.is_not(None),
     )
     if institution_id is not None:
         query = query.where(StudentMembership.institution_id == institution_id)
-    pending = (await db.execute(query)).scalars().all()
+    pending = (await db.execute(query)).all()
     approved_count = 0
     remaining_count = 0
-    for row in pending:
-        institution = await db.get(Institution, row.institution_id)
-        user = await db.get(User, row.user_id)
-        if not institution or institution.status != "approved" or not user or not user.is_active:
-            remaining_count += 1
-            continue
-        kind = await domain_kind(db, institution, row.institutional_email)
-        roster = await _matching_unclaimed_roster(db, institution.id, row.roll_number, row.institutional_email, user.id)
-        if (institution.auto_link_enabled and kind == "student") or roster is not None:
-            try:
-                await _check_student_claims(db, row)
-            except HTTPException:
-                remaining_count += 1
-                continue
-            row.status = "approved"
-            row.decided_at = utcnow()
-            if roster is not None:
-                roster.claimed_user_id = user.id
-            log_event(db, row, "auto_approved", user, reason="recheck_exact_match")
-            await db.flush()
-            if roster is not None:
-                await fill_profile_from_roster(db, user, roster)
+    for membership_id, user_id in pending:
+        row = await db.get(StudentMembership, membership_id)
+        user = await db.get(User, user_id)
+        if row and user and await recover_verified_student_link(db, user, row):
             approved_count += 1
         else:
             remaining_count += 1
-    await db.commit()
+            await db.commit()
     return {"approved": approved_count, "remaining_for_tpu": remaining_count}

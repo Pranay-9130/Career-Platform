@@ -6,7 +6,7 @@ The implementation uses the existing React/Vite dashboard, FastAPI API, college 
 
 ### College verification
 
-- College administrators configure institutional-email, roster and manual verification independently. Institutional email remains on by default. Roster and manual verification default off. Existing shared domains continue to require admin approval.
+- College administrators configure institutional-email, roster and manual verification independently. Institutional email remains on by default. Roster and manual verification default off. Verified student-only institutional domains auto-link as soon as the email is proven, regardless of the old auto-approval setting. Exact verified roster matches auto-link. Shared or ambiguous domains and unmatched personal-email requests are reviewed by the college TPU team.
 - Roster managers must be approved placement faculty for the specified college or a platform admin. The CSV template opens in Excel, and native single-sheet .xlsx imports use the same validation and confirmation flow. Imports require a validated preview token and explicit confirmation. Missing rows remain untouched. Linked records require review for identity or academic changes. Audit records retain the event type, operator and counts without copying roster contents.
 - Roster matching requires the student's exact verified login email, normalized roll number, active authorized record and an unconflicted account. The account is linked in the same transaction and empty placement profile academic fields may be prefilled. Membership does not verify grades or placement eligibility.
 - An existing registered student with a matching, consented pending manual request may be linked when the confirmed roster is imported. An account without a supplied roll number must complete the linking form. Importing a roster does not create users.
@@ -37,7 +37,7 @@ These measures are pilot guidance. They are not calibrated psychometric instrume
 2. Apply the additive migration using `alembic upgrade head` from `backend`. The expected revision is `f9a0b1c20032`. Check for pre-existing duplicate claiming memberships before applying the unique indexes.
 3. Run `python scripts/validate_migrations.py`, the full backend pytest suite, `npm test`, and `npm run build` in the frontend. Use the repository's supported Node version on CI. Test general and campus-scoped journeys with student, faculty and admin accounts.
 4. In Admin Settings, enable adaptive Career Discovery and interactive preparation on staging. Optional AI feedback is separately disabled by default. Enable it only where Gemini quota and consent have been reviewed. Production defaults for the two new pilot modules are disabled until an admin enables them.
-5. Enable roster and manual verification for a single approved pilot college with authorized student records. Institutional OTP and faculty approval are unchanged. Exercise missing/duplicate/claimed roster rows and existing manual requests.
+5. Enable roster and manual verification for a single approved pilot college with authorized student records. Institutional email verification and faculty review of placement profiles remain required as applicable. Exercise missing/duplicate/claimed roster rows and existing manual requests.
 6. Review pilot completion rates, manual queue size, import errors, practice coverage, question quality, recommendation usefulness, observed latency and AI quota usage. Set targets after establishing baselines.
 7. Roll out individual flags gradually. Monitor errors and the migration revision in Admin Monitoring.
 
@@ -62,3 +62,7 @@ The GitHub Actions workflow creates an isolated PostgreSQL staging database and 
 ## Optional feature configuration
 
 Admin Settings includes separate disabled-by-default options for isolated coding, voice interviews, and opt-in weekly preparation emails. Configure `CODING_RUNNER_URL` and `CODING_RUNNER_TOKEN` on the backend only, and the matching `ASPIRE_RUNNER_TOKEN` on the dedicated worker. See `coding-runner/README.md` for isolation, capacity and operational requirements. Keep voice transcription and email delivery disabled until provider capacity/consent has been reviewed.
+
+### CR-02 direct linking correction
+
+Verified student-only institutional emails or exact roster matches immediately approve membership. The student is directed to the existing Placement Profile. Previously verified pending links are re-evaluated when the student opens My college, with the same domain, roster and conflict checks. Shared-domain or unmatched personal-email claims remain with the college TPU team.

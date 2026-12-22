@@ -151,13 +151,7 @@ function CollegeEditor({ college, onSaved, onCancel }) {
           </label>
         ))}
       </fieldset>
-      <label className="flex items-start gap-2 text-sm text-brand-text">
-        <input type="checkbox" className="mt-1" checked={form.auto_link_enabled} onChange={set('auto_link_enabled')} />
-        <span>
-          Approve students on their own once they confirm a student email domain.
-          <span className="block text-xs text-brand-muted">Shared domains and faculty always need an admin.</span>
-        </span>
-      </label>
+      <p className="text-xs text-brand-muted">Verified student-only domains and exact authorized roster matches link directly. Shared-domain and unmatched personal-email requests go to the college TPU team.</p>
       <div className="flex gap-2">
         <Button type="submit" isLoading={busy}>{college ? 'Save changes' : 'Add college'}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
@@ -300,7 +294,7 @@ function CollegesTab({ confirm }) {
                   <p className="mt-1 text-sm text-brand-muted">
                     {college.approved_students} students and {college.approved_faculty} faculty linked.
                     {' '}{college.waiting_students + college.waiting_faculty} waiting.
-                    {' '}{college.auto_link_enabled ? 'Auto approval on.' : 'Every link checked by an admin.'}
+                    {' '}Verified student matches link directly.
                   </p>
                 </div>
                 {editing !== college.id && (
@@ -463,7 +457,7 @@ export default function AdminCollegesPage() {
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px]">Colleges</h1>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
-          Add colleges or approve requests from placement officers, then approve the students and staff who link to them.
+          Manage colleges, verification policies and placement staff. Verified student matches link directly; the college TPU reviews exceptions.
         </p>
       </div>
       <div role="tablist" className="flex gap-1 border-b border-brand-border">
