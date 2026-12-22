@@ -6,6 +6,15 @@ import { apiError } from '@/utils/institutions';
 
 const columns = ['full_name', 'roll_number', 'email', 'degree', 'branch', 'section', 'graduation_year'];
 
+const KINDS = { new: 'new', changed: 'will be updated', unchanged: 'no change', review: 'linked student, not changed. Correct this record below' };
+
+const historyText = ({ action, details = {} }) => action === 'import'
+  ? `Import: ${details.new || 0} new, ${details.changed || 0} updated, ${details.unchanged || 0} unchanged, ${details.review || 0} left for review, ${details.linked || 0} linked`
+  : `Record edited${details.reviewed_fields?.length ? ` (${details.reviewed_fields.join(', ').replaceAll('_', ' ')})` : ''}`;
+
+// Row numbers and reasons only, so the report can be shared without student details.
+const errorReport = (errors) => `data:text/csv;charset=utf-8,${encodeURIComponent(['row,problem', ...errors.map((e) => `${e.row},"${e.message.replaceAll('"', '""')}"`)].join('\n'))}`;
+
 export default function RosterManager({ collegeId }) {
   const path = `/institutions/${collegeId}/roster`;
   const [rows, setRows] = useState([]);
@@ -46,7 +55,7 @@ export default function RosterManager({ collegeId }) {
     const { data } = await api.post(`${path}/import`, { csv_text: csv || null, xlsx_base64: xlsx || null, preview_token: confirm ? preview.preview_token : null });
     if (!confirm) setPreview(data);
     else {
-      setMessage(`Import complete: ${data.counts.new} new, ${data.counts.changed} updated, ${data.counts.unchanged} unchanged.`);
+      setMessage(`Import complete: ${data.counts.new} new, ${data.counts.changed} updated, ${data.counts.unchanged} unchanged, ${data.counts.review} linked records left for review, ${data.counts.linked} students linked.`);
       setPreview(null);
       setCsv('');
       setXlsx('');
@@ -60,7 +69,7 @@ export default function RosterManager({ collegeId }) {
       {error && <Alert variant="error">{error}</Alert>}
       {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
       <h3 className="font-semibold">Bulk student import</h3>
-      <p className="text-sm text-slate-600">Use authorized student records with their verified personal email addresses. Upload a CSV or one-sheet Excel workbook using the template headings.</p>
+      <p className="text-sm text-slate-600">Use authorized student records with the email each student uses to sign in to AspirePath. Columns you leave out are not changed, and students missing from the file stay as they are. Upload a CSV or one-sheet Excel workbook using the template headings.</p>
       <a className="text-sm text-blue-700 underline" download="student-roster.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(columns.join(',') + '\n')}`}>Download CSV template</a>
       <input aria-label="Upload student roster spreadsheet" className="block max-w-full text-sm" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={async (event) => {
         const file = event.target.files?.[0];
@@ -78,13 +87,14 @@ export default function RosterManager({ collegeId }) {
       {preview && <div className="space-y-2">
         <p className="text-sm">{preview.changes.length} valid rows, {preview.errors.length} errors</p>
         <ul className="max-h-44 overflow-auto text-sm space-y-1">
-          {preview.changes.map((row) => <li key={row.row}>Row {row.row}: {row.roll_number} – {row.kind}</li>)}
+          {preview.changes.map((row) => <li key={row.row}>Row {row.row}: {row.roll_number}, {KINDS[row.kind]}</li>)}
           {preview.errors.map((row, i) => <li key={`error-${i}`} className="text-red-700">Row {row.row}: {row.message}</li>)}
         </ul>
+        {preview.errors.length > 0 && <a className="block text-sm text-blue-700 underline" download="roster-errors.csv" href={errorReport(preview.errors)}>Download error report</a>}
         <Button disabled={busy || preview.errors.length > 0} onClick={() => importRoster(true)}>Confirm authorized import</Button>
       </div>}
       <div className="border-t pt-4">
-        <label className="block text-sm font-medium">Search by name or roll number
+        <label className="block text-sm font-medium">Search by name, roll number or email
           <input className="block w-full rounded-lg border p-2 mt-1" value={query} onChange={(e) => { setQuery(e.target.value); setOffset(0); }} />
         </label>
       </div>
@@ -120,7 +130,7 @@ export default function RosterManager({ collegeId }) {
         <Button type="submit" disabled={busy}>Save record</Button><Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
       </form>}
       <details><summary className="cursor-pointer font-medium">Import and edit history</summary>
-        <ul className="mt-2 text-sm space-y-1">{history.map((event, i) => <li key={i}>{new Date(event.created_at).toLocaleString()} – {event.action} {event.action === 'import' ? JSON.stringify(event.details) : ''}</li>)}</ul>
+        <ul className="mt-2 text-sm space-y-1">{history.map((event, i) => <li key={i}>{new Date(event.created_at).toLocaleString()}: {historyText(event)}</li>)}</ul>
       </details>
     </section>
   );

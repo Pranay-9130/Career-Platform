@@ -92,7 +92,7 @@ function StudentLinkForm({ colleges, link, initial, onSubmit, busy, busyKey = 'l
           {methods.map(([id, , label]) => <option key={id} value={id}>{label}</option>)}
         </Select>
       )}
-      {selectedRoute !== 'institutional' && <p className="text-sm text-slate-600">We will use your verified AspirePath account email. {selectedRoute === 'roster' ? 'Enter the roll number recorded by your college.' : 'An administrator will review your request.'}</p>}
+      {selectedRoute !== 'institutional' && <p className="text-sm text-slate-600">We will use your AspirePath login email. If it is not verified yet, we send it a code first. {selectedRoute === 'roster' ? 'Enter the roll number recorded by your college.' : 'An administrator will review your request.'}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         {selectedRoute === 'institutional' && <Input label="College email" name="college_email" type="email" autoComplete="email"
           placeholder="you@college.edu.in" value={form.college_email} onChange={set('college_email')}
@@ -419,6 +419,8 @@ export default function MyCollegePage() {
       setEditing(false);
       if (success) setMessage({ type: 'success', text: success(student) });
     } catch (err) {
+      // A refused request can still change the saved status, so show the current one.
+      if ([403, 409].includes(err.response?.status)) await load().catch(() => {});
       setMessage({ type: 'error', text: apiError(err, 'Something went wrong. Try again.') });
     } finally {
       setBusy('');
@@ -495,7 +497,7 @@ export default function MyCollegePage() {
               <div className="flex gap-3 text-sm text-slate-700">
                 <Clock className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
                 <p>
-                  Your college email is confirmed. An admin will check your link to <strong>{link.institution_name}</strong>
+                  Your email is confirmed. An admin will check your link to <strong>{link.institution_name}</strong>
                   {' '}(roll number {link.roll_number}). You will get a notification when it is done.
                 </p>
               </div>
@@ -508,7 +510,7 @@ export default function MyCollegePage() {
                   <span>You are linked to {link.institution_name}.</span>
                 </div>
                 <div><dt className="text-slate-500">College</dt><dd className="font-medium text-slate-900">{link.institution_name}</dd></div>
-                <div><dt className="text-slate-500">College email</dt><dd className="font-medium text-slate-900 break-all">{link.institutional_email}</dd></div>
+                <div><dt className="text-slate-500">{(link.verification_route || 'institutional') === 'institutional' ? 'College email' : 'Verified email'}</dt><dd className="font-medium text-slate-900 break-all">{link.institutional_email}</dd></div>
                 <div><dt className="text-slate-500">Roll number</dt><dd className="font-medium text-slate-900">{link.roll_number}</dd></div>
               </dl>
             )}

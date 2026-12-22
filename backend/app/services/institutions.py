@@ -33,6 +33,7 @@ from app.models.institution import (
 )
 from app.models.notification import Notification
 from app.models.user import User
+from app.services.academic_names import standard_branch, standard_degree
 from app.services.email_service import EmailService
 from app.utils.otp import generate_secure_otp, hash_otp, verify_otp_hash
 
@@ -280,24 +281,12 @@ async def start_student_link(
     roll = (roll_number or "").strip().upper()
     if not roll:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Enter your roll number.")
-    roster = None
     if route == "institutional":
         if await domain_kind(db, institution, email) not in STUDENT_DOMAIN_KINDS:
             raise await wrong_domain_error(db, institution, STUDENT_DOMAIN_KINDS, "student")
         await _check_login_email(db, user, email)
-    else:
-        if not user.is_verified:
-            raise HTTPException(403, "Verify your account email before linking.")
-        if route == "roster":
-            roster = (await db.execute(select(StudentRoster).where(
-                StudentRoster.institution_id == institution.id,
-                StudentRoster.roll_number == roll,
-                StudentRoster.email == email,
-                StudentRoster.active.is_(True),
-            ).with_for_update())).scalar_one_or_none()
-            prior_claim = (await db.execute(select(StudentRoster.id).where(StudentRoster.claimed_user_id == user.id))).scalar_one_or_none()
-            if not roster or roster.claimed_user_id not in (None, user.id) or (prior_claim and prior_claim != roster.id):
-                raise HTTPException(409, "We could not verify your details. Try manual review if available.")
+    # A roster is only consulted after the login email is proven, so nobody can probe it with a guess.
+    roster = await _roster_match(db, user, institution.id, roll) if route == "roster" and user.is_verified else None
 
     row = await get_student_membership(db, user)
     if row and row.status == "approved":
@@ -325,24 +314,8 @@ async def start_student_link(
         if route != "institutional":
             raise HTTPException(409, "We could not verify your details. Contact your placement team.")
         raise
-    if route != "institutional":
-        _mark_email_verified(row)
-        row.status = "approved" if roster else "pending_approval"
-        if roster:
-            roster.claimed_user_id = user.id
-            row.decided_at = utcnow()
-        await db.flush()
-        log_event(db, row, "auto_approved" if roster else "email_verified", user, reason=route)
-        if roster:
-            from app.services.placement_profile import get_or_create
-            profile = await get_or_create(db, user)
-            for field in ("degree", "branch", "graduation_year"):
-                if not getattr(profile, field) and getattr(roster, field):
-                    setattr(profile, field, getattr(roster, field))
-            await db.flush()
-            from app.services.campus_drives import rescreen_student
-            await rescreen_student(db, user.id)
-        await db.commit()
+    if route != "institutional" and user.is_verified:
+        await _finish_login_email_route(db, row, user, roster)
         return row
     if _is_own_verified_login(user, email):
         # The sign-up already proved this inbox, so no second code is needed.
@@ -352,12 +325,64 @@ async def start_student_link(
         return row
     await db.flush()
     log_event(db, row, "requested", user, details={"institution": institution.name, "roll_number": roll})
-    await _send_code(db, row, user)
+    await _send_code(db, row, user, purpose=_code_purpose(row))
     return row
+
+
+def _code_purpose(row: StudentMembership) -> str:
+    return "college_email" if row.verification_route == "institutional" else "login_email"
 
 
 def _is_own_verified_login(user: User, email: str) -> bool:
     return bool(user.is_verified) and normalize_email(user.email) == email
+
+
+ROSTER_MISMATCH = "We could not verify your details. Try manual review if available."
+
+
+async def _roster_match(db: AsyncSession, user: User, institution_id, roll: str) -> StudentRoster:
+    """The active roster record for this login email and roll number, or one generic refusal."""
+    roster = (await db.execute(select(StudentRoster).where(
+        StudentRoster.institution_id == institution_id,
+        StudentRoster.roll_number == roll,
+        StudentRoster.email == normalize_email(user.email),
+        StudentRoster.active.is_(True),
+    ).with_for_update())).scalar_one_or_none()
+    prior = (await db.execute(select(StudentRoster.id).where(StudentRoster.claimed_user_id == user.id))).scalar_one_or_none()
+    if not roster or roster.claimed_user_id not in (None, user.id) or (prior and prior != roster.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, ROSTER_MISMATCH)
+    return roster
+
+
+async def fill_profile_from_roster(db: AsyncSession, user: User, roster: StudentRoster) -> None:
+    """Copies roster academics into empty profile fields, in the same standard names the profile form uses."""
+    from app.services.campus_drives import rescreen_student
+    from app.services.placement_profile import get_or_create
+
+    profile = await get_or_create(db, user)
+    values = {"degree": (standard_degree(roster.degree) or "")[:100], "branch": standard_branch(roster.branch),
+              "graduation_year": roster.graduation_year}
+    for field, value in values.items():
+        if value and not getattr(profile, field):
+            setattr(profile, field, value)
+    await db.flush()
+    await rescreen_student(db, user.id)
+
+
+async def _finish_login_email_route(
+    db: AsyncSession, row: StudentMembership, user: User, roster: Optional[StudentRoster]
+) -> None:
+    """Completes a roster or manual link once the student's own login email is proven."""
+    _mark_email_verified(row)
+    row.status = "approved" if roster else "pending_approval"
+    if roster:
+        roster.claimed_user_id = user.id
+        row.decided_at = utcnow()
+    await db.flush()
+    log_event(db, row, "auto_approved" if roster else "email_verified", user, reason=row.verification_route)
+    if roster:
+        await fill_profile_from_roster(db, user, roster)
+    await db.commit()
 
 
 async def _finish_student_email_check(
@@ -379,7 +404,7 @@ async def resend_student_code(db: AsyncSession, user: User) -> StudentMembership
     row = await get_student_membership(db, user)
     if not row or row.status != "pending_email":
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "There is no code waiting for this request.")
-    await _send_code(db, row, user)
+    await _send_code(db, row, user, purpose=_code_purpose(row))
     return row
 
 
@@ -390,9 +415,42 @@ async def verify_student_link(db: AsyncSession, user: User, code: str) -> Studen
     if not _check_code(row, code):
         await db.commit()
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "That code is not right.")
+    if row.verification_route in ("roster", "manual"):
+        return await _verify_login_email_link(db, row, user)
     await _check_student_claims(db, row)
     institution = await approved_institution(db, row.institution_id)
     await _finish_student_email_check(db, row, institution, user)
+    return row
+
+
+async def _verify_login_email_link(db: AsyncSession, row: StudentMembership, user: User) -> StudentMembership:
+    """The code reached the student's login inbox, so the account email is now verified for good."""
+    if row.institutional_email != normalize_email(user.email):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Your account email changed. Start the college link again.")
+    account = await db.get(User, user.id)
+    account.is_verified = True
+    user.is_verified = True
+    _mark_email_verified(row)
+    await db.commit()
+
+    institution = await approved_institution(db, row.institution_id)
+    await db.execute(select(Institution.id).where(Institution.id == institution.id).with_for_update())
+    await db.refresh(institution)
+    route = row.verification_route
+    try:
+        if not (institution.roster_enabled if route == "roster" else institution.manual_enabled):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "This verification method is disabled.")
+        await _check_student_claims(db, row)
+        roster = await _roster_match(db, user, institution.id, row.roll_number) if route == "roster" else None
+    except HTTPException as refused:
+        reason = refused.detail if refused.status_code == status.HTTP_403_FORBIDDEN else ROSTER_MISMATCH
+        row.status = "rejected"
+        row.reason = reason
+        row.decided_at = utcnow()
+        log_event(db, row, "rejected", None, reason=reason)
+        await db.commit()
+        raise HTTPException(refused.status_code, reason)
+    await _finish_login_email_route(db, row, user, roster)
     return row
 
 

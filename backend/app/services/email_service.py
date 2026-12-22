@@ -257,6 +257,7 @@ class EmailService:
             "password_reset": "Reset Your Career Platform Password",
             "college_email": "AspirePath: confirm your college email",
             "recovery_email": "AspirePath: confirm your recovery email",
+            "login_email": "AspirePath: confirm your account email",
             "college_request": "AspirePath: confirm your college registration",
         }
         subject = subject_map.get(purpose, "Your Verification Code")

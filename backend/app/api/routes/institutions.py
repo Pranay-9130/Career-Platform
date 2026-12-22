@@ -763,7 +763,8 @@ def _parse_roster(text):
             errors.append({"row": index, "message": "Invalid graduation year."})
             continue
         row["graduation_year"] = int(year) if year else None
-        rows.append((index, row))
+        # Columns left out of the file are not touched on records that already exist.
+        rows.append((index, {key: row[key] or None for key in ROSTER_COLUMNS if key in reader.fieldnames}))
     return rows, errors
 
 
@@ -783,7 +784,7 @@ async def roster_list(institution_id: UUID, q: str = Query("", max_length=100), 
     await _roster_college(db, user, institution_id)
     query = select(StudentRoster).where(StudentRoster.institution_id == institution_id)
     if q:
-        query = query.where(StudentRoster.roll_number.contains(q.upper()) | StudentRoster.full_name.ilike(f"%{q}%"))
+        query = query.where(StudentRoster.roll_number.contains(q.upper()) | StudentRoster.full_name.ilike(f"%{q}%") | StudentRoster.email.contains(q.strip().lower()))
     rows = (await db.execute(query.order_by(StudentRoster.roll_number).offset(offset).limit(100))).scalars()
     return [_roster_read(row) for row in rows]
 
@@ -805,10 +806,11 @@ async def roster_import(institution_id: UUID, body: RosterImport, user: User = D
             errors.append({"row": index, "message": "Email is already assigned to another record. Review the roll number."})
             continue
         old = current.get(data["roll_number"])
-        if old and old.claimed_user_id and any(getattr(old, k) != data[k] for k in ROSTER_COLUMNS):
-            errors.append({"row": index, "message": "Linked records require individual review."})
-            continue
-        kind = "new" if not old else "changed" if any(getattr(old, k) != data[k] for k in ROSTER_COLUMNS) else "unchanged"
+        differs = {key for key, value in data.items() if old and (getattr(old, key) or None) != value}
+        if old and old.claimed_user_id and differs - {"full_name", "section"}:
+            kind = "review"  # a linked student's identity or academics: left as is, corrected one by one
+        else:
+            kind = "new" if not old else "changed" if differs else "unchanged"
         changes.append({"row": index, "roll_number": data["roll_number"], "kind": kind})
     fingerprint = hashlib.sha256(json.dumps([str(institution_id), str(user.id), text,
         [(r, _roster_read(current[r])) for r in sorted(current)], changes, errors], sort_keys=True).encode()).hexdigest()
@@ -816,8 +818,11 @@ async def roster_import(institution_id: UUID, body: RosterImport, user: User = D
         return {"preview_token": fingerprint, "changes": changes, "errors": errors}
     if body.preview_token != fingerprint or errors:
         raise HTTPException(409, "Preview again and correct all errors before importing.")
+    kinds = {change["roll_number"]: change["kind"] for change in changes}
     for _, data in rows:
         old = current.get(data["roll_number"])
+        if kinds[data["roll_number"]] == "review":
+            continue
         if old:
             for key, value in data.items():
                 setattr(old, key, value)
@@ -852,16 +857,9 @@ async def roster_import(institution_id: UUID, body: RosterImport, user: User = D
         record.claimed_user_id = student.id
         links.log_event(db, membership, "auto_approved", user, reason="Authorized roster import")
         await db.flush()
-        from app.services.placement_profile import get_or_create
-        profile = await get_or_create(db, student)
-        for field in ("degree", "branch", "graduation_year"):
-            if not getattr(profile, field) and getattr(record, field):
-                setattr(profile, field, getattr(record, field))
-        await db.flush()
-        from app.services.campus_drives import rescreen_student
-        await rescreen_student(db, student.id)
+        await links.fill_profile_from_roster(db, student, record)
         matched += 1
-    counts = {kind: sum(c["kind"] == kind for c in changes) for kind in ("new", "changed", "unchanged")}
+    counts = {kind: sum(c["kind"] == kind for c in changes) for kind in ("new", "changed", "unchanged", "review")}
     counts["linked"] = matched
     db.add(RosterAudit(institution_id=institution_id, actor_id=user.id, action="import", details=json.dumps(counts)))
     await db.commit()
@@ -909,7 +907,7 @@ async def roster_edit(institution_id: UUID, record_id: UUID, body: RosterEdit, u
             verification = dict(profile.verification or {})
             for field in ("degree", "branch", "graduation_year"):
                 if field in reviewed_fields:
-                    verification[field] = "pending"
+                    verification[field] = "self_reported"
             profile.verification = verification
         from app.services.campus_drives import rescreen_student
         await db.flush()

@@ -410,11 +410,6 @@ async def test_manual_route_and_import_duplicates(client, db_session):
     assert (await client.patch(f"/api/admin/institutions/{college.id}", json={"institutional_otp_enabled": False, "manual_enabled": True, "roster_enabled": True})).status_code == 200
     body = {"institution_id": str(college.id), "roll_number": "NEWROLL", "consent": True, "verification_route": "manual"}
     act_as(student)
-    student.is_verified = False
-    await db_session.commit()
-    assert (await client.post("/api/institutions/me/student", json=body)).status_code == 403
-    student.is_verified = True
-    await db_session.commit()
     response = await client.post("/api/institutions/me/student", json=body)
     assert response.status_code == 202, response.text
     assert response.json()["status"] == "pending_approval"
@@ -431,3 +426,123 @@ async def test_manual_route_and_import_duplicates(client, db_session):
     assert done.json()["counts"]["linked"] == 1
     act_as(student)
     assert (await client.get("/api/institutions/me")).json()["student"]["status"] == "approved"
+
+
+async def open_routes(client, admin, college):
+    act_as(admin)
+    res = await client.patch(f"/api/admin/institutions/{college.id}", json={"roster_enabled": True, "manual_enabled": True})
+    assert res.status_code == 200, res.text
+
+
+async def import_roster(client, college, text):
+    path = f"/api/institutions/{college.id}/roster/import"
+    preview = (await client.post(path, json={"csv_text": text})).json()
+    done = await client.post(path, json={"csv_text": text, "preview_token": preview["preview_token"]})
+    assert done.status_code == 200, done.text
+    return done.json()["counts"]
+
+
+@pytest.mark.asyncio
+async def test_password_student_proves_login_email_then_joins_from_roster(client, db_session):
+    """A password account starts unverified, so the roster route must send its own code."""
+    admin = await make_user(db_session, "code-admin@example.com", UserRole.ADMIN)
+    student = await make_user(db_session, "junior.code@example.com")
+    student.is_verified = False
+    await db_session.commit()
+    college = await make_college(db_session)
+    await open_routes(client, admin, college)
+    await import_roster(client, college, "full_name,roll_number,email,degree,branch,graduation_year\n"
+                        "Junior,R1,junior.code@example.com,Bachelor of Technology,cse,2028")
+    act_as(student)
+    body = {"institution_id": str(college.id), "roll_number": "r1", "verification_route": "roster", "consent": True}
+    res = await client.post("/api/institutions/me/student", json=body)
+    assert res.status_code == 202, res.text
+    assert res.json()["status"] == "pending_email"
+    res = await client.post("/api/institutions/me/student/verify",
+                            json={"code": EmailService.get_last_dev_otp("junior.code@example.com")})
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "approved"
+    assert (await db_session.get(User, student.id)).is_verified is True
+    from app.models.placement_profile import PlacementProfile
+    profile = (await db_session.execute(select(PlacementProfile).where(PlacementProfile.user_id == student.id))).scalar_one()
+    from app.services.academic_names import standard_branch, standard_degree
+    assert profile.degree == standard_degree("B.Tech")
+    assert profile.branch == standard_branch("Computer Science and Engineering")
+
+
+@pytest.mark.asyncio
+async def test_unknown_roll_is_refused_only_after_the_email_code(client, db_session):
+    admin = await make_user(db_session, "probe-admin@example.com", UserRole.ADMIN)
+    student = await make_user(db_session, "probe@example.com")
+    student.is_verified = False
+    await db_session.commit()
+    college = await make_college(db_session)
+    await open_routes(client, admin, college)
+    act_as(student)
+    body = {"institution_id": str(college.id), "roll_number": "NOPE", "verification_route": "roster", "consent": True}
+    assert (await client.post("/api/institutions/me/student", json=body)).json()["status"] == "pending_email"
+    code = EmailService.get_last_dev_otp("probe@example.com")
+    res = await client.post("/api/institutions/me/student/verify", json={"code": code})
+    assert res.status_code == 409
+    assert (await client.get("/api/institutions/me")).json()["student"]["status"] == "rejected"
+    # The email stays verified, so manual review needs no second code.
+    res = await client.post("/api/institutions/me/student", json={**body, "verification_route": "manual"})
+    assert res.json()["status"] == "pending_approval"
+
+
+@pytest.mark.asyncio
+async def test_reimport_keeps_missing_columns_and_skips_linked_corrections(client, db_session):
+    admin = await make_user(db_session, "again-admin@example.com", UserRole.ADMIN)
+    student = await make_user(db_session, "linked@example.com")
+    college = await make_college(db_session)
+    await open_routes(client, admin, college)
+    head = "full_name,roll_number,email,branch\n"
+    await import_roster(client, college, head + "Linked,L1,linked@example.com,CSE\nOther,O1,other@example.com,ECE")
+    act_as(student)
+    body = {"institution_id": str(college.id), "roll_number": "L1", "verification_route": "roster", "consent": True}
+    assert (await client.post("/api/institutions/me/student", json=body)).json()["status"] == "approved"
+    act_as(admin)
+    counts = await import_roster(client, college, head + "Linked,L1,linked@example.com,MECH\nOther,O1,other@example.com,CIVIL")
+    assert counts["review"] == 1 and counts["changed"] == 1
+    # A file without the branch column leaves the saved branch alone.
+    await import_roster(client, college, "full_name,roll_number,email\nOther Name,O1,other@example.com")
+    rows = {r["roll_number"]: r for r in (await client.get(f"/api/institutions/{college.id}/roster")).json()}
+    assert rows["L1"]["branch"] == "CSE"
+    assert rows["O1"]["branch"] == "CIVIL" and rows["O1"]["full_name"] == "Other Name"
+    found = (await client.get(f"/api/institutions/{college.id}/roster", params={"q": "other@example"})).json()
+    assert [r["roll_number"] for r in found] == ["O1"]
+
+
+@pytest.mark.asyncio
+async def test_roster_edit_marks_changed_linked_academic_field_self_reported(client, db_session):
+    admin = await make_user(db_session, "edit-admin@example.com", UserRole.ADMIN)
+    student = await make_user(db_session, "edited@example.com")
+    college = await make_college(db_session)
+    await open_routes(client, admin, college)
+    await import_roster(client, college, "full_name,roll_number,email,degree,branch,graduation_year\n"
+                        "Edited,E1,edited@example.com,B.Tech,CSE,2027")
+    act_as(student)
+    body = {"institution_id": str(college.id), "roll_number": "E1", "verification_route": "roster", "consent": True}
+    assert (await client.post("/api/institutions/me/student", json=body)).json()["status"] == "approved"
+    from app.models.placement_profile import PlacementProfile
+    profile = (await db_session.execute(select(PlacementProfile).where(PlacementProfile.user_id == student.id))).scalar_one()
+    profile.verification = {"degree": "verified", "branch": "verified", "graduation_year": "verified"}
+    await db_session.commit()
+
+    act_as(admin)
+    record = (await client.get(f"/api/institutions/{college.id}/roster", params={"q": "E1"})).json()[0]
+    res = await client.patch(f"/api/institutions/{college.id}/roster/{record['id']}", json={
+        "full_name": "Edited",
+        "email": "edited@example.com",
+        "roll_number": "E1",
+        "active": True,
+        "degree": "B.Tech",
+        "branch": "ECE",
+        "graduation_year": 2027,
+        "review_reason": "Corrected branch from registrar sheet",
+    })
+    assert res.status_code == 200, res.text
+    await db_session.refresh(profile)
+    assert profile.verification["branch"] == "self_reported"
+    assert profile.verification["degree"] == "verified"
+    assert profile.verification["graduation_year"] == "verified"
