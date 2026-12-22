@@ -908,7 +908,9 @@ async def directory(
         if completion and done != completion:
             continue
         row = _student_row(member, membership, profile)
-        row.update(verification=state, pending_changes=pending, completion=done)
+        stamp = profile.updated_at.isoformat() if profile and profile.updated_at else ""
+        state_token = f"{state}:{done}:{stamp}"
+        row.update(verification=state, pending_changes=pending, completion=done, state_token=state_token)
         rows.append(row)
     return {
         "institution_id": institution_id, "total": len(rows), "students": rows[offset: offset + limit],

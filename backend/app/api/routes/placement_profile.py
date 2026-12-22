@@ -166,3 +166,26 @@ async def verify_student_fields(
 ):
     profile = await placement.verify_fields(db, reviewer, student_id, body.fields)
     return {"verification": profile.verification}
+
+
+class BulkProfileItem(BaseModel):
+    user_id: UUID
+    expected_state: Optional[str] = None
+
+
+class BulkProfileDecision(BaseModel):
+    action: Literal["approve", "return_for_correction", "reject"]
+    attestation: bool = False
+    reason: Optional[str] = Field(None, max_length=500)
+    items: List[BulkProfileItem] = Field(..., min_length=1, max_length=100)
+
+
+@campus_router.post("/students/bulk-decision")
+async def bulk_decide_student_profiles(
+    body: BulkProfileDecision,
+    reviewer: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await placement.bulk_decide_profiles(
+        db, reviewer, body.action, [i.model_dump() for i in body.items], body.attestation, body.reason
+    )

@@ -60,6 +60,9 @@ export const campusService = {
   async verify(id, fields) {
     return (await api.post(`/campus/students/${id}/verify`, { fields })).data;
   },
+  async bulkDecideProfiles(body) {
+    return (await api.post('/campus/students/bulk-decision', body)).data;
+  },
   async academicChanges(status = 'pending') {
     return (await api.get('/campus/academic-changes', { params: { status } })).data;
   },

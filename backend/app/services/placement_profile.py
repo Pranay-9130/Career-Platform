@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, select, update
+from sqlalchemy import desc, func, select, update
 from sqlalchemy.orm import load_only
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -600,3 +600,136 @@ def change_read(row: AcademicChangeRequest) -> dict:
         new_value=_decode(row.new_value), note=row.note, status=row.status, reason=row.reason,
         decided_at=row.decided_at, created_at=row.created_at,
     )
+
+
+def profile_state_token(profile: Optional[PlacementProfile]) -> str:
+    if profile is None:
+        return "none:not_started:"
+    states = profile.verification or {}
+    ver = "verified" if any(v == "verified" for v in states.values()) else "self_reported"
+    done = "finished" if profile.completed_at is not None else ("not_started" if profile.wizard_step <= 1 else "in_progress")
+    stamp = profile.updated_at.isoformat() if profile.updated_at else ""
+    return f"{ver}:{done}:{stamp}"
+
+
+async def bulk_decide_profiles(
+    db: AsyncSession,
+    reviewer: User,
+    action: str,
+    items: list,
+    attestation: bool = False,
+    reason: Optional[str] = None,
+) -> dict:
+    from app.models.institution import MembershipEvent, StudentMembership
+    from app.services.campus_drives import notify_once, rescreen_student
+
+    if action not in ("approve", "return_for_correction", "reject"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown action.")
+    scope = await reviewer_scope(db, reviewer)
+    if action == "approve" and not attestation:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Confirm that academic details were reviewed before approving.")
+    clean_reason = (reason or "").strip() or None
+    if action in ("return_for_correction", "reject") and not clean_reason:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a reason the student will see.")
+    if not items or len(items) > 100:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Select between 1 and 100 students.")
+
+    user_ids = [item["user_id"] for item in items]
+    mem_query = select(StudentMembership).where(
+        StudentMembership.user_id.in_(user_ids),
+        StudentMembership.status == "approved",
+    )
+    if scope is not None:
+        mem_query = mem_query.where(StudentMembership.institution_id.in_(scope))
+    memberships = {m.user_id: m for m in (await db.execute(mem_query)).scalars()}
+
+    profiles = {
+        p.user_id: p
+        for p in (await db.execute(select(PlacementProfile).where(PlacementProfile.user_id.in_(user_ids)))).scalars()
+    }
+    pending_changes = dict(
+        (
+            await db.execute(
+                select(AcademicChangeRequest.user_id, func.count())
+                .where(AcademicChangeRequest.user_id.in_(user_ids), AcademicChangeRequest.status == "pending")
+                .group_by(AcademicChangeRequest.user_id)
+            )
+        ).all()
+    )
+
+    approved, skipped, failed, conflicting = [], [], [], []
+    now = utcnow()
+    for item in items:
+        uid = item["user_id"]
+        membership = memberships.get(uid)
+        if not membership:
+            failed.append({"user_id": str(uid), "reason": "Student is not linked to your college."})
+            continue
+        profile = profiles.get(uid)
+        if not profile:
+            skipped.append({"user_id": str(uid), "reason": "Placement profile has not been started."})
+            continue
+        expected = item.get("expected_state")
+        if expected and expected != profile_state_token(profile):
+            conflicting.append({"user_id": str(uid), "reason": "Profile changed since you loaded the list."})
+            continue
+        if action == "approve":
+            if profile.completed_at is None:
+                skipped.append({"user_id": str(uid), "reason": "Placement profile is incomplete."})
+                continue
+            if pending_changes.get(uid, 0) > 0:
+                conflicting.append({"user_id": str(uid), "reason": "Student has pending academic change requests."})
+                continue
+            verification = dict(profile.verification or {})
+            changed_fields = []
+            for field in VERIFIABLE_FIELDS:
+                if getattr(profile, field) is not None and verification.get(field) != "verified":
+                    verification[field] = "verified"
+                    changed_fields.append(field)
+            if not changed_fields:
+                skipped.append({"user_id": str(uid), "reason": "No unverified fields left to approve."})
+                continue
+            profile.verification = verification
+            await notify_once(
+                db,
+                uid,
+                f"profile_bulk:{uid}:approved:{profile.updated_at.isoformat() if profile.updated_at else now.date().isoformat()}",
+                "Your placement profile is verified",
+                "Your placement officer verified your academic details.",
+                "SUCCESS",
+                "/placement-profile",
+            )
+            await db.flush()
+            await rescreen_student(db, uid)
+        else:
+            profile.completed_at = None
+            profile.wizard_step = 1
+            verification = dict(profile.verification or {})
+            for field in VERIFIABLE_FIELDS:
+                if verification.get(field) == "pending":
+                    verification[field] = "self_reported"
+            profile.verification = verification
+            await notify_once(
+                db,
+                uid,
+                f"profile_bulk:{uid}:{action}:{now.isoformat()}",
+                "Placement profile needs correction" if action == "return_for_correction" else "Placement profile not approved",
+                clean_reason,
+                "WARNING",
+                "/placement-profile",
+            )
+        db.add(
+            MembershipEvent(
+                membership_kind="profile_bulk",
+                membership_id=membership.id,
+                user_id=uid,
+                actor_id=reviewer.id,
+                event=action,
+                reason=clean_reason,
+                details=json.dumps({"institution_id": str(membership.institution_id), "time": now.isoformat()}),
+            )
+        )
+        approved.append({"user_id": str(uid)})
+
+    await db.commit()
+    return {"approved": approved, "skipped": skipped, "failed": failed, "conflicting": conflicting}
