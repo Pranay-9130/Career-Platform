@@ -31,7 +31,8 @@ with sync_playwright() as pw:
     student.get_by_label("Solution").fill("print(sum(map(int,input().split())))")
     student.get_by_role("button", name="Run tests", exact=True).click()
     expect(student.get_by_text("4 of 4 tests passed", exact=True)).to_be_visible(timeout=70000)
-    student.get_by_role("button", name="HR interview", exact=True).click()
+    student.get_by_label("Type", exact=True).select_option("hr")
+    student.get_by_role("button", name="Start interview", exact=True).click()
     voice = student.get_by_text("Optional voice response", exact=True).first
     expect(voice).to_be_visible(timeout=20000)
     student.get_by_role("button", name="Start recording", exact=True).first.click()
