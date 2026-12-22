@@ -3,29 +3,33 @@ import { Link } from 'react-router-dom';
 import api from '@/services/api';
 import Button from '@/components/common/Button';
 import CodingPractice from './CodingPractice';
-import VoiceResponse from './VoiceResponse';
+import InterviewPractice from './InterviewPractice';
 import Alert from '@/components/common/Alert';
+import { INTERVIEW_LABELS, INTERVIEW_LENGTHS, INTERVIEW_TYPES } from '@/utils/interviewPractice';
 
 const base = '/placement-preparation/practice';
 const panel = 'rounded-2xl border border-slate-200 bg-white p-5 space-y-3';
 const input = 'block w-full rounded-lg border border-slate-300 bg-white p-2 mt-1 text-sm';
 const modeLabels = { practice: 'Technical practice', aptitude: 'Aptitude', mock: 'Timed mock assessment', daily: 'Daily challenge' };
-const interviewLabels = { technical: 'Technical interview', hr: 'HR interview', project: 'Project interview', resume: 'Resume interview', managerial: 'Managerial interview', coding: 'Coding prompts', communication: 'Communication practice' };
+const zone = 'rounded-xl border border-slate-200 p-4 space-y-3';
 
 export default function PreparationHub() {
   const [plan, setPlan] = useState(null);
   const [role, setRole] = useState('');
   const [preferences, setPreferences] = useState({weekly_goal: 3, weekly_hours: 5, reminders: false, email_reminders: false});
+  const [domain, setDomain] = useState('');
   const [topic, setTopic] = useState('');
+  const [section, setSection] = useState('');
+  const [questions, setQuestions] = useState(10);
+  const [mix, setMix] = useState([]);
+  const [talk, setTalk] = useState({ interview_type: 'technical', level: 'beginner', minutes: 10 });
   const [difficulty, setDifficulty] = useState('');
   const [minutes, setMinutes] = useState(15);
   const [attempt, setAttempt] = useState(null);
   const [feedback, setFeedback] = useState({});
   const [interview, setInterview] = useState(null);
   const [interviews, setInterviews] = useState([]);
-  const [company, setCompany] = useState([]);
-  const [drives, setDrives] = useState([]);
-  const [consent, setConsent] = useState(false);
+  const [extra, setExtra] = useState(null); // company tracks and drives, loaded when the section is opened
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [remaining, setRemaining] = useState(null);
@@ -38,10 +42,18 @@ export default function PreparationHub() {
   };
   useEffect(() => {
     loadPlan().catch(() => setError('Could not load your preparation plan. Try again.'));
-    api.get(`${base}/drives`).then(({ data }) => setDrives(data)).catch(() => {});
-    api.get(`${base}/companies`).then(({ data }) => setCompany(data)).catch(() => {});
     api.get(`${base}/interviews`).then(({ data }) => setInterviews(data)).catch(() => {});
   }, []);
+
+  const loadExtra = async () => {
+    const [companies, drives] = await Promise.allSettled([api.get(`${base}/companies`), api.get(`${base}/drives`)]);
+    setExtra({
+      companies: companies.status === 'fulfilled' ? companies.value.data : [],
+      // Admin accounts have no campus drives, which is not a loading problem.
+      drives: drives.status === 'fulfilled' ? drives.value.data : [],
+      failed: [companies, drives].some((result) => result.status === 'rejected' && result.reason?.response?.status !== 403),
+    });
+  };
 
   const run = async (operation) => {
     setBusy(true);
@@ -69,8 +81,8 @@ export default function PreparationHub() {
     if (remaining === 0 && attempt && !attempt.finished_at && !busy) submit();
   }, [remaining, attempt?.finished_at]);
 
-  const start = (mode) => run(async () => {
-    const { data } = await api.post(`${base}/attempts`, { mode, domain: mode === 'practice' ? topic || null : null, difficulty: difficulty || null, minutes });
+  const start = (mode, options = {}) => run(async () => {
+    const { data } = await api.post(`${base}/attempts`, { mode, difficulty: difficulty || null, ...options });
     setAttempt(data);
     setFeedback({});
     setInterview(null);
@@ -87,7 +99,9 @@ export default function PreparationHub() {
     if (data.feedback) setFeedback((old) => ({ ...old, [item]: data.feedback }));
   });
 
-  if (!plan) return <section className={panel}>{error ? <><Alert variant="danger">{error}</Alert><Button onClick={() => run(loadPlan)}>Retry</Button></> : <p>Loading your preparation plan…</p>}</section>;
+  if (!plan) return <section className={panel}>{error ? <><Alert variant="danger">{error}</Alert><Button onClick={() => run(loadPlan)}>Retry</Button></> : <p>Loading your preparation plan.</p>}</section>;
+
+  const technicalDomains = plan.domains.filter((name) => name !== 'Aptitude');
 
   return (
     <div className="space-y-5">
@@ -103,9 +117,8 @@ export default function PreparationHub() {
           </label>
           <Button disabled={busy || !role || role === plan.role} onClick={() => run(async () => {
             await api.put(`${base}/role`, { role });
-            setAttempt(null); setInterview(null); setTopic('');
+            setAttempt(null); setInterview(null); setDomain(''); setTopic(''); setMix([]); setExtra(null);
             await loadPlan();
-            setCompany((await api.get(`${base}/companies`)).data);
           })}>Confirm role</Button>
         </div>
         {plan.role && <>
@@ -132,22 +145,56 @@ export default function PreparationHub() {
       {plan.role && <>
         {plan.enabled && <section className={panel}>
           <h2 className="font-semibold text-xl">Practice zones</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="text-sm">Technical domain<select className={input} value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">All role topics</option>
-              {plan.domains.filter((d) => d !== 'Aptitude').map((d) => <option key={d}>{d}</option>)}
-            </select></label>
-            <label className="text-sm">Difficulty<select className={input} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">Mixed</option><option value="beginner">Foundation</option><option>intermediate</option><option>advanced</option></select></label>
-            <label className="text-sm">Mock duration (minutes)<input className={input} type="number" min="1" max="60" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
+          <label className="text-sm block max-w-xs">Difficulty<select className={input} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">Mixed</option><option value="beginner">Foundation</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className={zone}>
+              <h3 className="font-medium">Technical questions</h3>
+              <label className="text-sm block">Subject<select className={input} value={domain} onChange={(e) => { setDomain(e.target.value); setTopic(''); }}><option value="">All subjects for my role</option>
+                {technicalDomains.map((d) => <option key={d}>{d}</option>)}
+              </select></label>
+              {domain && <label className="text-sm block">Topic<select className={input} value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">All topics</option>
+                {(plan.topics?.[domain] || []).map((t) => <option key={t.name} value={t.name}>{t.name} ({t.questions})</option>)}
+              </select></label>}
+              <Button size="sm" disabled={busy} onClick={() => start('practice', { domain: domain || null, topic: topic || null })}>Start technical practice</Button>
+            </div>
+            <div className={zone}>
+              <h3 className="font-medium">Aptitude</h3>
+              <label className="text-sm block">Section<select className={input} value={section} onChange={(e) => setSection(e.target.value)}><option value="">All sections</option>
+                {(plan.topics?.Aptitude || []).map((t) => <option key={t.name} value={t.name}>{t.name} ({t.questions})</option>)}
+              </select></label>
+              <Button size="sm" disabled={busy} onClick={() => start('aptitude', { topic: section || null })}>Start aptitude practice</Button>
+            </div>
+            <div className={zone}>
+              <h3 className="font-medium">Timed mock</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-sm">Minutes<input className={input} type="number" min="1" max="60" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
+                <label className="text-sm">Questions<input className={input} type="number" min="5" max="30" value={questions} onChange={(e) => setQuestions(Number(e.target.value))} /></label>
+              </div>
+              <fieldset className="text-sm space-y-1"><legend>Subjects (none ticked means all)</legend>
+                {plan.domains.map((d) => <label key={d} className="flex gap-2"><input type="checkbox" checked={mix.includes(d)} onChange={(e) => setMix(e.target.checked ? [...mix, d] : mix.filter((name) => name !== d))} />{d}</label>)}
+              </fieldset>
+              <Button size="sm" disabled={busy} onClick={() => start('mock', { minutes, questions, domains: mix })}>Start timed mock</Button>
+            </div>
+            <div className={zone}>
+              <h3 className="font-medium">Interview practice</h3>
+              <label className="text-sm block">Type<select className={input} value={talk.interview_type} onChange={(e) => setTalk({ ...talk, interview_type: e.target.value })}>
+                {INTERVIEW_TYPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select></label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-sm">Level<select className={input} value={talk.level} onChange={(e) => setTalk({ ...talk, level: e.target.value })}>
+                  <option value="beginner">Foundation</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
+                </select></label>
+                <label className="text-sm">Length<select className={input} value={talk.minutes} onChange={(e) => setTalk({ ...talk, minutes: Number(e.target.value) })}>
+                  {INTERVIEW_LENGTHS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select></label>
+              </div>
+              <Button size="sm" disabled={busy} onClick={() => run(async () => {
+                setInterview((await api.post(`${base}/interviews`, talk)).data);
+                setAttempt(null);
+              })}>Start interview</Button>
+            </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.entries(modeLabels).map(([id, label]) => <Button key={id} disabled={busy} variant="outline" onClick={() => start(id)}>{id === 'daily' && plan.daily_completed ? 'Review daily challenge' : label}</Button>)}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(interviewLabels).map(([id, label]) => <Button key={id} variant="outline" size="sm" disabled={busy} onClick={() => run(async () => {
-              const { data } = await api.post(`${base}/interviews`, { interview_type: id });
-              setInterview(data); setAttempt(null); setConsent(false);
-            })}>{label}</Button>)}
-          </div>
+          <Button disabled={busy} variant="outline" onClick={() => start('daily')}>{plan.daily_completed ? 'Review daily challenge' : 'Start daily challenge'}</Button>
         </section>}
         {!plan.enabled && <p className="text-sm text-slate-600">New interactive practice is currently paused. The Study Library and your previous attempts are available.</p>}
         {attempt && <section className={panel} aria-label="Assessment">
@@ -157,6 +204,7 @@ export default function PreparationHub() {
           </div>
           {attempt.result ? <>
             <p className="text-lg font-semibold">{attempt.result.correct} / {attempt.result.total} correct ({attempt.result.accuracy}%)</p>
+            <ul className="text-sm">{Object.entries(attempt.result.topics || {}).map(([name, score]) => <li key={name}>{name}: {score.correct} of {score.total}</li>)}</ul>
             <div className="space-y-3">{attempt.result.details.map((item) => <article className="border-t pt-3 text-sm" key={item.id}>
               <p className="font-medium">{item.question}</p>
               <p className={item.is_correct ? 'text-emerald-700' : 'text-amber-800'}>{item.is_correct ? 'Correct' : 'Review'} · Your answer: {item.answer || 'Skipped'} · Correct: {item.correct_option}</p>
@@ -170,35 +218,17 @@ export default function PreparationHub() {
             {attempt.questions.map((item) => <fieldset key={item.id} className="border-t pt-4 space-y-2">
               <legend className="font-semibold text-sm">{item.question}</legend>
               {[...item.options, { id: 'U', text: 'I don’t know yet' }].map((opt) => <label className="flex gap-2 items-start rounded-lg border p-3 text-sm" key={opt.id}>
-                <input type="radio" name={item.id} checked={attempt.answers[item.id] === opt.id} disabled={busy || (attempt.mode !== 'mock' && !!attempt.answers[item.id]) || remaining === 0} onChange={() => selectAnswer(item.id, opt.id)} />{opt.text}
+                <input type="radio" className="mt-0.5 shrink-0" name={item.id} checked={attempt.answers[item.id] === opt.id} disabled={busy || (attempt.mode !== 'mock' && !!attempt.answers[item.id]) || remaining === 0} onChange={() => selectAnswer(item.id, opt.id)} />{opt.text}
               </label>)}
               {feedback[item.id] && <p className="text-sm text-slate-600">{feedback[item.id].is_correct ? 'Correct.' : `Correct answer: ${feedback[item.id].correct_option}.`} {feedback[item.id].explanation}</p>}
             </fieldset>)}
             <Button disabled={busy} onClick={submit}>Submit assessment</Button>
           </>}
         </section>}
-        {interview && <section className={panel}>
-          <div className="flex items-center justify-between"><h2 className="font-semibold text-lg">{interviewLabels[interview.type]}</h2><Button variant="ghost" onClick={() => { setInterview(null); api.get(`${base}/interviews`).then(({ data }) => setInterviews(data)); }}>Close</Button></div>
-          {interview.prompts.map((prompt, index) => <div key={index} className="block text-sm font-medium border-t pt-3"><label>{prompt.question}
-            <p className="font-normal text-slate-500">{prompt.rubric}</p>
-            <textarea rows={4} maxLength={2000} className={input} disabled={!!interview.finished_at} value={interview.responses[index] || ''} onChange={(e) => setInterview((old) => ({ ...old, responses: { ...old.responses, [index]: e.target.value } }))} onBlur={(e) => {
-              if (!interview.finished_at) run(async () => { await api.post(`${base}/interviews/${interview.id}/response`, { index, response: e.target.value }); });
-            }} />
-          </label>
-          {plan.voice_enabled && !interview.finished_at && <VoiceResponse key={`${interview.id}-${index}`} interviewId={interview.id}
-            transcriptionEnabled={plan.ai_enabled} onTranscript={(transcript) => setInterview((old) => ({ ...old, responses: { ...old.responses, [index]: transcript } }))} />}
-          </div>)}
-          {interview.finished_at ? <div className="space-y-2">
-            <p className="text-sm">{interview.feedback?.note}</p>
-            {interview.feedback?.items?.map((item) => <div key={item.index} className="border-t pt-2 text-sm"><strong>Question {item.index + 1}</strong><p>{item.accuracy}</p><p>{item.clarity}</p><p>{item.depth}</p><p>{item.improvement}</p></div>)}
-          </div> : <>
-            {plan.ai_enabled && <label className="flex gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I agree to send my written responses to the AI provider for optional feedback. Do not include identifying or confidential information.</label>}
-            <Button disabled={busy} onClick={() => run(async () => {
-              for (const [index, response] of Object.entries(interview.responses)) await api.post(`${base}/interviews/${interview.id}/response`, { index: Number(index), response });
-              setInterview((await api.post(`${base}/interviews/${interview.id}/finish`, { ai_consent: consent })).data);
-            })}>Finish and review</Button>
-          </>}
-        </section>}
+        {interview && <InterviewPractice key={interview.id} initial={interview} plan={plan} busy={busy} run={run} onClose={() => {
+          setInterview(null);
+          run(async () => { setInterviews((await api.get(`${base}/interviews`)).data); await loadPlan(); });
+        }} />}
         {plan.enabled && <CodingPractice />}
         <section className={panel}>
           <h2 className="font-semibold text-lg">Practice progress and readiness</h2>
@@ -211,18 +241,24 @@ export default function PreparationHub() {
           {plan.weak_topics?.length > 0 && <p className="text-sm"><strong>Revision priorities:</strong> {plan.weak_topics.join(', ')}</p>}
           <h3 className="font-medium">Recent attempts</h3>
           {plan.history.length === 0 && <p className="text-sm text-slate-500">Complete a practice assessment to see your progress.</p>}
-          <div className="space-y-2">{plan.history.map((item) => <div key={item.id} className="flex flex-wrap justify-between items-center gap-2 border-t pt-2 text-sm"><div>{modeLabels[item.mode]} · {item.role}<p className="text-slate-500">{item.finished_at ? `${item.accuracy}% · ${new Date(item.finished_at).toLocaleDateString()}` : 'In progress'}</p></div><Button variant="outline" size="sm" onClick={() => open(item.id)}>{item.finished_at ? 'Review' : 'Resume'}</Button></div>)}</div>
-          {interviews.length > 0 && <div><h3 className="font-medium">Interview history</h3>{interviews.map((item) => <button className="block text-blue-700 text-sm py-1" key={item.id} onClick={() => { setInterview(item); setAttempt(null); }}>{interviewLabels[item.type]} · {item.finished_at ? 'Review' : 'Resume'}</button>)}</div>}
+          <div className="space-y-2">{plan.history.map((item) => <div key={item.id} className="flex flex-wrap justify-between items-center gap-2 border-t pt-2 text-sm"><div>{modeLabels[item.mode]}{item.topic ? `: ${item.topic}` : ''} · {item.role}<p className="text-slate-500">{item.finished_at ? `${item.accuracy}% · ${new Date(item.finished_at).toLocaleDateString()}` : 'In progress'}</p></div><Button variant="outline" size="sm" onClick={() => open(item.id)}>{item.finished_at ? 'Review' : 'Resume'}</Button></div>)}</div>
+          {interviews.length > 0 && <div><h3 className="font-medium">Interview history</h3>{interviews.map((item) => <button className="block text-blue-700 text-sm py-1" key={item.id} onClick={() => run(async () => { setInterview((await api.get(`${base}/interviews/${item.id}`)).data); setAttempt(null); })}>{INTERVIEW_LABELS[item.type]} · {item.finished_at ? 'Review' : 'Resume'}</button>)}</div>}
         </section>
-        <section className={panel}>
-          <h2 className="font-semibold">Company preparation</h2>
-          {!company.length && <p className="text-sm text-slate-500">No reviewed company tracks for this role yet.</p>}
-          {company.map((track) => <article className="border-t pt-2 text-sm" key={track.company}><strong>{track.company}</strong><p>Unofficial practice · reviewed {track.reviewed_on} · source: {track.source}</p><ul className="list-disc pl-5">{track.checklist.map((item) => <li key={item}>{item}</li>)}</ul></article>)}
-          <h3 className="font-semibold">Eligible campus drives</h3>
-          {!drives.length && <p className="text-sm text-slate-500">No currently eligible campus drives. You can still use general preparation.</p>}
-          {drives.map((drive) => <p className="text-sm" key={drive.id}>{drive.title || drive.role || drive.company_name || 'Campus drive'} — review posted requirements and prepare using your role plan. {drive.checklist?.length > 0 && <span className="block">{drive.checklist.join(" · ")}</span>}</p>)}
-          <Link to="/campus-placements" className="text-sm text-blue-700 underline">View campus placements</Link>
-        </section>
+        <details className={panel} onToggle={(event) => { if (event.target.open && extra === null) loadExtra(); }}>
+          <summary className="font-semibold cursor-pointer">Company preparation and campus drives</summary>
+          {extra === null ? <p className="text-sm text-slate-500">Loading company and drive preparation.</p> : <>
+            {extra.failed && <div className="space-y-2"><Alert variant="danger">Could not load everything here.</Alert><Button size="sm" variant="outline" onClick={loadExtra}>Try again</Button></div>}
+            <h3 className="font-medium">Company tracks</h3>
+            {!extra.companies.length && <p className="text-sm text-slate-500">No reviewed company tracks for this role yet.</p>}
+            {extra.companies.map((track) => <article className="border-t pt-2 text-sm" key={`${track.company}-${track.reviewed_on}`}><strong>{track.company}</strong><p>Unofficial practice, reviewed {track.reviewed_on}. Source: {track.source}</p><ul className="list-disc pl-5">{track.checklist.map((item) => <li key={item}>{item}</li>)}</ul></article>)}
+            <h3 className="font-medium">Your eligible campus drives</h3>
+            {!extra.drives.length && <p className="text-sm text-slate-500">No eligible campus drives right now. You can still use general preparation.</p>}
+            {extra.drives.map((drive) => <article className="border-t pt-2 text-sm" key={drive.id}><strong>{drive.title}, {drive.company_name}</strong>
+              <p className="text-slate-500">{drive.reviewed ? 'Checklist from your placement team' : 'Checklist made from the posted role and skills'}</p>
+              <ul className="list-disc pl-5">{drive.checklist.map((item) => <li key={item}>{item}</li>)}</ul></article>)}
+            <Link to="/campus-placements" className="text-sm text-blue-700 underline">View campus placements</Link>
+          </>}
+        </details>
       </>}
     </div>
   );

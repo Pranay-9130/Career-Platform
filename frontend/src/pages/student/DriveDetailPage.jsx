@@ -69,17 +69,18 @@ function CompareList({ id }) {
 
 function DrivePreparation({ id }) {
   const [checklist, setChecklist] = useState('');
+  const [reviewed, setReviewed] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const path = `/placement-preparation/practice/faculty/drives/${id}`;
-  useEffect(() => { api.get(path).then(({ data }) => setChecklist(data.checklist.join('\n'))).catch(() => setMessage('Could not load preparation checklist.')); }, [id]);
+  useEffect(() => { api.get(path).then(({ data }) => { setChecklist(data.checklist.join('\n')); setReviewed(data.reviewed); }).catch(() => setMessage('Could not load preparation checklist.')); }, [id]);
   return <details className={`${panel} p-5`}>
     <summary className="font-semibold cursor-pointer">Drive preparation checklist</summary>
-    <p className="text-sm text-slate-600 mt-2">Add reviewed preparation activities for eligible students. Enter one activity per line.</p>
+    <p className="text-sm text-slate-600 mt-2">{reviewed ? 'Eligible students see this list.' : 'Eligible students see this list, made from the posted role and skills. Edit and save it to replace it with your own.'} One activity per line.</p>
     <Textarea label="Checklist" rows={4} value={checklist} onChange={(event) => setChecklist(event.target.value)} />
     <Button size="sm" disabled={busy || !checklist.trim()} onClick={async () => {
       setBusy(true);
-      try { await api.put(path, { checklist: checklist.split('\n').map((v) => v.trim()).filter(Boolean) }); setMessage('Checklist saved.'); }
+      try { await api.put(path, { checklist: checklist.split('\n').map((v) => v.trim()).filter(Boolean) }); setReviewed(true); setMessage('Checklist saved.'); }
       catch { setMessage('Could not save checklist.'); }
       finally { setBusy(false); }
     }}>Save checklist</Button>
