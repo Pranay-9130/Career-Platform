@@ -112,6 +112,7 @@ const RegisterCollegePage = lazyWithRetry(studentPageImports.RegisterCollegePage
 const PlacementOverviewPage = lazyWithRetry(studentPageImports.PlacementOverviewPage);
 const PlacementDrivesPage = lazyWithRetry(studentPageImports.PlacementDrivesPage);
 const PlacementStudentsPage = lazyWithRetry(studentPageImports.PlacementStudentsPage);
+const PlacementImportPage = lazyWithRetry(studentPageImports.PlacementImportPage);
 const PlacementChangesPage = lazyWithRetry(studentPageImports.PlacementChangesPage);
 const PlacementCollegePage = lazyWithRetry(studentPageImports.PlacementCollegePage);
 const LegacyPlacementRedirect = lazyWithRetry(studentPageImports.LegacyPlacementRedirect);
@@ -245,6 +246,7 @@ export default function App() {
                   <Route path="drives/:id" element={<DriveDetailPage />} />
                   <Route path="drives/:id/edit" element={<DriveEditorPage />} />
                   <Route path="students" element={<PlacementStudentsPage />} />
+                  <Route path="import" element={<PlacementImportPage />} />
                   <Route path="students/:id" element={<StudentReviewPage />} />
                   <Route path="changes" element={<PlacementChangesPage />} />
                   <Route path="college" element={<PlacementCollegePage />} />

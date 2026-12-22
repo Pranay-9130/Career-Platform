@@ -149,9 +149,10 @@ export const PLACEMENT_SECTIONS = [
     ],
   },
   {
-    title: 'Students',
+    title: 'Student Management',
     items: [
       { name: 'Students', path: '/placement/students', icon: 'users', match: ['/placement/students/:id'] },
+      { name: 'Bulk Student Import', path: '/placement/import', icon: 'upload' },
       { name: 'Detail changes', path: '/placement/changes', icon: 'check', badge: 'changes' },
     ],
   },

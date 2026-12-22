@@ -357,7 +357,14 @@ export default function PlacementProfilePage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Placement profile</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Placement profile</h1>
+          {data.college?.name && (
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+              {data.college.name} · Verified
+            </span>
+          )}
+        </div>
         <p className="mt-1 text-sm text-slate-600">
           Your college uses these details to check which placement drives you can apply for. Save any time and come back later.
         </p>

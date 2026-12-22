@@ -51,6 +51,7 @@ export const studentPageImports = {
   PlacementOverviewPage: () => import('../pages/placement/PlacementOverviewPage'),
   PlacementDrivesPage: () => import('../pages/placement/PlacementDrivesPage'),
   PlacementStudentsPage: () => import('../pages/placement/PlacementStudentsPage'),
+  PlacementImportPage: () => import('../pages/placement/PlacementImportPage'),
   PlacementChangesPage: () => import('../pages/placement/PlacementChangesPage'),
   PlacementCollegePage: () => import('../pages/placement/PlacementCollegePage'),
   LegacyPlacementRedirect: () => import('../pages/placement/LegacyPlacementRedirect'),

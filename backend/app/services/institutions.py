@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Union
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, select, update
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -385,15 +385,39 @@ async def _finish_login_email_route(
     await db.commit()
 
 
+async def _matching_unclaimed_roster(
+    db: AsyncSession, institution_id, roll: str, email: str, user_id
+) -> Optional[StudentRoster]:
+    """Active roster record matching college, roll and verified email, unclaimed or already claimed by this user."""
+    roster = (await db.execute(select(StudentRoster).where(
+        StudentRoster.institution_id == institution_id,
+        StudentRoster.roll_number == roll,
+        StudentRoster.email == normalize_email(email),
+        StudentRoster.active.is_(True),
+    ).with_for_update())).scalar_one_or_none()
+    if not roster or roster.claimed_user_id not in (None, user_id):
+        return None
+    prior = (await db.execute(select(StudentRoster.id).where(StudentRoster.claimed_user_id == user_id))).scalar_one_or_none()
+    if prior and prior != roster.id:
+        return None
+    return roster
+
+
 async def _finish_student_email_check(
     db: AsyncSession, row: StudentMembership, institution: Institution, user: User
 ) -> None:
     _mark_email_verified(row)
     kind = await domain_kind(db, institution, row.institutional_email)
-    if institution.auto_link_enabled and kind == "student":
+    roster = await _matching_unclaimed_roster(db, institution.id, row.roll_number, row.institutional_email, user.id)
+    if (institution.auto_link_enabled and kind == "student") or roster is not None:
         row.status = "approved"
         row.decided_at = utcnow()
-        log_event(db, row, "auto_approved", user)
+        if roster is not None:
+            roster.claimed_user_id = user.id
+        log_event(db, row, "auto_approved", user, reason="roster_match" if roster is not None else "student_domain")
+        await db.flush()
+        if roster is not None:
+            await fill_profile_from_roster(db, user, roster)
     else:
         row.status = "pending_approval"
         log_event(db, row, "email_verified", user)
@@ -914,3 +938,210 @@ async def verify_recovery_email(db: AsyncSession, user: User, code: str) -> Reco
     row.pending_email = None
     await db.commit()
     return row
+
+
+# ------------------------------------------------------------------ TPU faculty student link queue & recheck
+
+def membership_state_token(row: StudentMembership) -> str:
+    stamp = row.updated_at.isoformat() if row.updated_at else ""
+    return f"{row.status}:{row.roll_number}:{row.institutional_email}:{stamp}"
+
+
+async def faculty_student_links(
+    db: AsyncSession,
+    user: User,
+    institution_id=None,
+    status_filter: str = "pending_approval",
+    q: str = "",
+    limit: int = 50,
+    offset: int = 0,
+) -> dict:
+    scope = await approved_faculty_institution_ids(db, user)
+    if not scope:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only approved placement staff can review student links.")
+    if institution_id is not None and institution_id not in scope:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "College not found.")
+    target_ids = [institution_id] if institution_id is not None else scope
+
+    query = (
+        select(StudentMembership, User.full_name, User.email)
+        .join(User, User.id == StudentMembership.user_id)
+        .where(StudentMembership.institution_id.in_(target_ids))
+    )
+    if status_filter:
+        query = query.where(StudentMembership.status == status_filter)
+    needle = (q or "").strip().lower()
+    if needle:
+        query = query.where(
+            StudentMembership.roll_number.contains(needle.upper())
+            | User.full_name.ilike(f"%{needle}%")
+            | StudentMembership.institutional_email.contains(needle)
+        )
+    total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
+    rows = (
+        await db.execute(query.order_by(StudentMembership.created_at.desc()).limit(limit).offset(offset))
+    ).all()
+    college_names = {
+        c.id: c.name
+        for c in (await db.execute(select(Institution).where(Institution.id.in_(target_ids)))).scalars()
+    }
+    items = [
+        {
+            "id": row.id,
+            "user_id": row.user_id,
+            "user_name": full_name,
+            "user_email": user_email,
+            "institution_id": row.institution_id,
+            "institution_name": college_names.get(row.institution_id, ""),
+            "institutional_email": row.institutional_email,
+            "roll_number": row.roll_number,
+            "verification_route": row.verification_route,
+            "email_verified_at": row.email_verified_at,
+            "status": row.status,
+            "reason": row.reason,
+            "created_at": row.created_at,
+            "state_token": membership_state_token(row),
+        }
+        for row, full_name, user_email in rows
+    ]
+    return {"items": items, "total": total}
+
+
+async def faculty_decide_student_link(
+    db: AsyncSession, user: User, membership_id, action: str, reason: Optional[str] = None
+) -> StudentMembership:
+    if action not in ("approve", "reject"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown action.")
+    scope = await approved_faculty_institution_ids(db, user)
+    if not scope:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only approved placement staff can review student links.")
+    row = await db.get(StudentMembership, membership_id)
+    if not row or row.institution_id not in scope:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Request not found.")
+    return await decide(db, row, action, reason, user)
+
+
+async def faculty_bulk_decide_student_links(
+    db: AsyncSession,
+    user: User,
+    action: str,
+    items: list,
+    attestation: bool = False,
+    reason: Optional[str] = None,
+) -> dict:
+    from app.services.campus_drives import notify_once, rescreen_student
+
+    if action not in ("approve", "reject"):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown action.")
+    scope = await approved_faculty_institution_ids(db, user)
+    if not scope:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only approved placement staff can review student links.")
+    if action == "approve" and not attestation:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Confirm that you reviewed the supporting evidence.")
+    clean_reason = (reason or "").strip() or None
+    if action == "reject" and not clean_reason:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a reason the student will see.")
+    if not items or len(items) > 100:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Select between 1 and 100 requests.")
+
+    ids = [item["membership_id"] for item in items]
+    rows = {
+        row.id: row
+        for row in (await db.execute(select(StudentMembership).where(StudentMembership.id.in_(ids)))).scalars()
+    }
+    inst_names = {
+        inst.id: inst.name
+        for inst in (await db.execute(select(Institution).where(Institution.id.in_(scope)))).scalars()
+    }
+    approved, skipped, failed, conflicting = [], [], [], []
+    for item in items:
+        mid = item["membership_id"]
+        row = rows.get(mid)
+        if not row or row.institution_id not in scope:
+            failed.append({"id": str(mid), "reason": "Request not found in your college."})
+            continue
+        if row.status != "pending_approval":
+            skipped.append({"id": str(mid), "reason": f"Already {row.status.replace('_', ' ')}."})
+            continue
+        if item.get("expected_state") and membership_state_token(row) != item["expected_state"]:
+            conflicting.append({"id": str(mid), "reason": "Request changed since you loaded the list."})
+            continue
+        if action == "approve" and row.email_verified_at is None:
+            skipped.append({"id": str(mid), "reason": "Email is not verified yet."})
+            continue
+        if action == "approve":
+            try:
+                await _check_student_claims(db, row)
+            except HTTPException as exc:
+                conflicting.append({"id": str(mid), "reason": str(exc.detail)})
+                continue
+        claimed = await db.execute(
+            update(StudentMembership)
+            .where(StudentMembership.id == row.id, StudentMembership.status == "pending_approval")
+            .values(decided_by=user.id)
+            .execution_options(synchronize_session=False)
+        )
+        if claimed.rowcount != 1:
+            conflicting.append({"id": str(mid), "reason": "Someone else just decided this request."})
+            continue
+        row.status = "approved" if action == "approve" else "rejected"
+        row.reason = clean_reason
+        row.decided_by = user.id
+        row.decided_at = utcnow()
+        log_event(db, row, row.status, user, clean_reason)
+        college = inst_names.get(row.institution_id, "your college")
+        await notify_once(
+            db,
+            row.user_id,
+            f"membership:{row.id}:{row.status}:{row.decided_at.isoformat()}",
+            f"Your college link to {college} is {'approved' if action == 'approve' else 'not approved'}",
+            clean_reason or "You can now use the campus features for your college.",
+            "SUCCESS" if action == "approve" else "WARNING",
+            "/placement-profile" if action == "approve" else "/my-college",
+        )
+        if action == "approve":
+            await db.flush()
+            await rescreen_student(db, row.user_id)
+        approved.append({"id": str(mid)})
+    await db.commit()
+    return {"approved": approved, "skipped": skipped, "failed": failed, "conflicting": conflicting}
+
+
+async def recheck_pending_student_links(db: AsyncSession, institution_id=None) -> dict:
+    """Re-evaluate pending_approval student links: auto-link exact verified matches, leave rest for TPU."""
+    query = select(StudentMembership).where(
+        StudentMembership.status == "pending_approval",
+        StudentMembership.email_verified_at.is_not(None),
+    )
+    if institution_id is not None:
+        query = query.where(StudentMembership.institution_id == institution_id)
+    pending = (await db.execute(query)).scalars().all()
+    approved_count = 0
+    remaining_count = 0
+    for row in pending:
+        institution = await db.get(Institution, row.institution_id)
+        user = await db.get(User, row.user_id)
+        if not institution or institution.status != "approved" or not user or not user.is_active:
+            remaining_count += 1
+            continue
+        kind = await domain_kind(db, institution, row.institutional_email)
+        roster = await _matching_unclaimed_roster(db, institution.id, row.roll_number, row.institutional_email, user.id)
+        if (institution.auto_link_enabled and kind == "student") or roster is not None:
+            try:
+                await _check_student_claims(db, row)
+            except HTTPException:
+                remaining_count += 1
+                continue
+            row.status = "approved"
+            row.decided_at = utcnow()
+            if roster is not None:
+                roster.claimed_user_id = user.id
+            log_event(db, row, "auto_approved", user, reason="recheck_exact_match")
+            await db.flush()
+            if roster is not None:
+                await fill_profile_from_roster(db, user, roster)
+            approved_count += 1
+        else:
+            remaining_count += 1
+    await db.commit()
+    return {"approved": approved_count, "remaining_for_tpu": remaining_count}

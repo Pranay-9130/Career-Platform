@@ -9,6 +9,7 @@ import Select from '@/components/common/Select';
 import Textarea from '@/components/common/Textarea';
 import { useAuth } from '@/context/AuthContext';
 import { institutionService } from '@/services/institutionService';
+import { placementProfileService } from '@/services/placementProfileService';
 import {
   apiError,
   changeSummary,
@@ -393,15 +394,21 @@ export default function MyCollegePage() {
   const { user } = useAuth();
   const [colleges, setColleges] = useState([]);
   const [mine, setMine] = useState({ student: null, faculty: [] });
+  const [profileProgress, setProfileProgress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
 
   const load = useCallback(async () => {
-    const [list, me] = await Promise.all([institutionService.listColleges(), institutionService.getMine()]);
+    const [list, me, profile] = await Promise.all([
+      institutionService.listColleges(),
+      institutionService.getMine(),
+      placementProfileService.getMine().catch(() => null),
+    ]);
     setColleges(Array.isArray(list) ? list : []);
     setMine(me || { student: null, faculty: [] });
+    setProfileProgress(profile?.progress?.percent ?? null);
   }, []);
 
   useEffect(() => {
@@ -497,22 +504,34 @@ export default function MyCollegePage() {
               <div className="flex gap-3 text-sm text-slate-700">
                 <Clock className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
                 <p>
-                  Your email is confirmed. An admin will check your link to <strong>{link.institution_name}</strong>
+                  Your email is confirmed. Your college placement team will check your link to <strong>{link.institution_name}</strong>
                   {' '}(roll number {link.roll_number}). You will get a notification when it is done.
                 </p>
               </div>
             )}
 
             {view === 'approved' && (
-              <dl className="grid gap-3 sm:grid-cols-3 text-sm">
-                <div className="flex gap-2 sm:col-span-3 text-emerald-700">
-                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                  <span>You are linked to {link.institution_name}.</span>
+              <div className="space-y-4">
+                <dl className="grid gap-3 sm:grid-cols-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2 sm:col-span-3 text-emerald-700">
+                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                    <span className="font-medium">College linked successfully: {link.institution_name}</span>
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Verified</span>
+                  </div>
+                  <div><dt className="text-slate-500">College</dt><dd className="font-medium text-slate-900">{link.institution_name}</dd></div>
+                  <div><dt className="text-slate-500">{(link.verification_route || 'institutional') === 'institutional' ? 'College email' : 'Verified email'}</dt><dd className="font-medium text-slate-900 break-all">{link.institutional_email}</dd></div>
+                  <div><dt className="text-slate-500">Roll number</dt><dd className="font-medium text-slate-900">{link.roll_number}</dd></div>
+                </dl>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-4">
+                  <div>
+                    <p className="text-sm font-medium text-slate-900">Placement Profile{profileProgress != null ? ` (${profileProgress}% complete)` : ''}</p>
+                    <p className="text-xs text-slate-600">Complete your placement profile so your college placement team can verify your academic details.</p>
+                  </div>
+                  <Link to="/placement-profile" className="inline-flex items-center justify-center rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary/90">
+                    Complete Placement Profile
+                  </Link>
                 </div>
-                <div><dt className="text-slate-500">College</dt><dd className="font-medium text-slate-900">{link.institution_name}</dd></div>
-                <div><dt className="text-slate-500">{(link.verification_route || 'institutional') === 'institutional' ? 'College email' : 'Verified email'}</dt><dd className="font-medium text-slate-900 break-all">{link.institutional_email}</dd></div>
-                <div><dt className="text-slate-500">Roll number</dt><dd className="font-medium text-slate-900">{link.roll_number}</dd></div>
-              </dl>
+              </div>
             )}
 
             {view === 'approved' && (

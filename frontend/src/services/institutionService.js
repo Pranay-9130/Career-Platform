@@ -119,6 +119,23 @@ export const institutionService = {
     return response.data;
   },
 
+  async facultyStudentLinks(params = {}) {
+    const response = await api.get('/institutions/faculty/student-links', { params });
+    return response.data;
+  },
+
+  async facultyDecideStudentLink(id, action, reason = null) {
+    await waitForApi();
+    const response = await api.post(`/institutions/faculty/student-links/${id}/decision`, { action, reason });
+    return response.data;
+  },
+
+  async facultyBulkDecideStudentLinks(body) {
+    await waitForApi();
+    const response = await api.post('/institutions/faculty/student-links/bulk-decision', body);
+    return response.data;
+  },
+
   async cancelCollegeRequest(id) {
     await waitForApi();
     const response = await api.delete(`/institutions/requests/${id}`);

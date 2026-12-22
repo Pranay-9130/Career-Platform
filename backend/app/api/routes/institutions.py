@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
@@ -591,6 +591,61 @@ def _statuses(value: Optional[str]) -> list:
     return [s for s in (value or "").split(",") if s]
 
 
+@router.get("/faculty/student-links")
+async def faculty_student_links(
+    institution_id: Optional[UUID] = None,
+    status_filter: str = Query("pending_approval", alias="status"),
+    q: str = Query("", max_length=100),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await links.faculty_student_links(db, user, institution_id, status_filter, q, limit, offset)
+
+
+class FacultyBulkMembershipItem(BaseModel):
+    membership_id: UUID
+    expected_state: Optional[str] = None
+
+
+class FacultyBulkMembershipDecision(BaseModel):
+    action: Literal["approve", "reject"]
+    attestation: bool = False
+    reason: Optional[str] = Field(None, max_length=500)
+    items: List[FacultyBulkMembershipItem] = Field(..., min_length=1, max_length=100)
+
+
+@router.post("/faculty/student-links/bulk-decision")
+async def faculty_bulk_decide_student_links(
+    body: FacultyBulkMembershipDecision,
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await links.faculty_bulk_decide_student_links(
+        db, user, body.action, [i.model_dump() for i in body.items], body.attestation, body.reason
+    )
+
+
+@router.post("/faculty/student-links/{membership_id}/decision", response_model=StudentLinkRead)
+async def faculty_decide_student_link(
+    membership_id: UUID,
+    body: DecisionInput,
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    row = await links.faculty_decide_student_link(db, user, membership_id, body.action, body.reason)
+    return StudentLinkRead(**_student_read(row, await _names(db, [row.institution_id])))
+
+
+@admin_router.post("/students/recheck-pending")
+async def admin_recheck_pending_students(
+    institution_id: Optional[UUID] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    return await links.recheck_pending_student_links(db, institution_id)
+
+
 @admin_router.get("/students", response_model=AdminLinkPage)
 async def admin_student_links(
     status_filter: Optional[str] = Query(None, alias="status"), institution_id: Optional[UUID] = None,
@@ -727,6 +782,9 @@ class RosterImport(BaseModel):
     csv_text: Optional[str] = Field(None, min_length=1, max_length=500000)
     preview_token: Optional[str] = None
     xlsx_base64: Optional[str] = Field(None, min_length=1, max_length=1000000)
+    cohort_degree: Optional[str] = Field(None, max_length=120)
+    cohort_branch: Optional[str] = Field(None, max_length=120)
+    cohort_graduation_year: Optional[int] = Field(None, ge=1900, le=2200)
 
 
 def _parse_roster(text):
@@ -779,14 +837,92 @@ async def roster_template(institution_id: UUID, user: User = Depends(get_current
     return PlainTextResponse(",".join(ROSTER_COLUMNS) + "\n", headers={"Content-Disposition": "attachment; filename=student-roster.csv"})
 
 
-@router.get("/{institution_id}/roster")
-async def roster_list(institution_id: UUID, q: str = Query("", max_length=100), offset: int = Query(0, ge=0), user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
-    await _roster_college(db, user, institution_id)
+def _roster_filter_query(
+    institution_id: UUID,
+    q: str = "",
+    degree: str = "",
+    branch: str = "",
+    section: str = "",
+    graduation_year: Optional[int] = None,
+    claim_status: str = "",
+):
     query = select(StudentRoster).where(StudentRoster.institution_id == institution_id)
     if q:
-        query = query.where(StudentRoster.roll_number.contains(q.upper()) | StudentRoster.full_name.ilike(f"%{q}%") | StudentRoster.email.contains(q.strip().lower()))
-    rows = (await db.execute(query.order_by(StudentRoster.roll_number).offset(offset).limit(100))).scalars()
+        query = query.where(
+            StudentRoster.roll_number.contains(q.upper())
+            | StudentRoster.full_name.ilike(f"%{q}%")
+            | StudentRoster.email.contains(q.strip().lower())
+        )
+    if degree.strip():
+        query = query.where(StudentRoster.degree.ilike(degree.strip()))
+    if branch.strip():
+        query = query.where(StudentRoster.branch.ilike(branch.strip()))
+    if section.strip():
+        query = query.where(StudentRoster.section.ilike(section.strip()))
+    if graduation_year is not None:
+        query = query.where(StudentRoster.graduation_year == graduation_year)
+    if claim_status == "claimed":
+        query = query.where(StudentRoster.claimed_user_id.is_not(None))
+    elif claim_status == "unclaimed":
+        query = query.where(StudentRoster.claimed_user_id.is_(None), StudentRoster.active.is_(True))
+    elif claim_status == "inactive":
+        query = query.where(StudentRoster.active.is_(False))
+    return query
+
+
+@router.get("/{institution_id}/roster")
+async def roster_list(
+    institution_id: UUID,
+    response: Response,
+    q: str = Query("", max_length=100),
+    degree: str = Query("", max_length=120),
+    branch: str = Query("", max_length=120),
+    section: str = Query("", max_length=40),
+    graduation_year: Optional[int] = Query(None, ge=1900, le=2200),
+    claim_status: str = Query("", max_length=20),
+    limit: int = Query(100, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await _roster_college(db, user, institution_id)
+    query = _roster_filter_query(institution_id, q, degree, branch, section, graduation_year, claim_status)
+    total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
+    response.headers["X-Total-Count"] = str(total)
+    rows = (await db.execute(query.order_by(StudentRoster.roll_number).offset(offset).limit(limit))).scalars()
     return [_roster_read(row) for row in rows]
+
+
+@router.get("/{institution_id}/roster/export", response_class=PlainTextResponse)
+async def roster_export(
+    institution_id: UUID,
+    q: str = Query("", max_length=100),
+    degree: str = Query("", max_length=120),
+    branch: str = Query("", max_length=120),
+    section: str = Query("", max_length=40),
+    graduation_year: Optional[int] = Query(None, ge=1900, le=2200),
+    claim_status: str = Query("", max_length=20),
+    user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.campus_drives import export_cell
+
+    await _roster_college(db, user, institution_id)
+    query = _roster_filter_query(institution_id, q, degree, branch, section, graduation_year, claim_status)
+    rows = (await db.execute(query.order_by(StudentRoster.roll_number).limit(5000))).scalars()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([*ROSTER_COLUMNS, "active", "claimed"])
+    for row in rows:
+        writer.writerow([
+            *(export_cell(col, getattr(row, col)) for col in ROSTER_COLUMNS),
+            "yes" if row.active else "no",
+            "yes" if row.claimed_user_id else "no",
+        ])
+    return PlainTextResponse(
+        buf.getvalue(),
+        headers={"Content-Disposition": "attachment; filename=student-roster-export.csv"},
+    )
 
 
 @router.post("/{institution_id}/roster/import")
@@ -795,6 +931,15 @@ async def roster_import(institution_id: UUID, body: RosterImport, user: User = D
     await _roster_college(db, user, institution_id, lock=True)
     text = spreadsheet_csv(body.csv_text, body.xlsx_base64, 1000, 7)
     rows, errors = _parse_roster(text)
+    cohort = {
+        "degree": (body.cohort_degree or "").strip() or None,
+        "branch": (body.cohort_branch or "").strip() or None,
+        "graduation_year": body.cohort_graduation_year,
+    }
+    for _, data in rows:
+        for key, val in cohort.items():
+            if val is not None and not data.get(key):
+                data[key] = val
     rolls = [row["roll_number"] for _, row in rows]
     current = {row.roll_number: row for row in (await db.execute(select(StudentRoster).where(
         StudentRoster.institution_id == institution_id, StudentRoster.roll_number.in_(rolls)))).scalars()}
@@ -812,7 +957,7 @@ async def roster_import(institution_id: UUID, body: RosterImport, user: User = D
         else:
             kind = "new" if not old else "changed" if differs else "unchanged"
         changes.append({"row": index, "roll_number": data["roll_number"], "kind": kind})
-    fingerprint = hashlib.sha256(json.dumps([str(institution_id), str(user.id), text,
+    fingerprint = hashlib.sha256(json.dumps([str(institution_id), str(user.id), text, cohort,
         [(r, _roster_read(current[r])) for r in sorted(current)], changes, errors], sort_keys=True).encode()).hexdigest()
     if body.preview_token is None:
         return {"preview_token": fingerprint, "changes": changes, "errors": errors}
@@ -861,6 +1006,9 @@ async def roster_import(institution_id: UUID, body: RosterImport, user: User = D
         matched += 1
     counts = {kind: sum(c["kind"] == kind for c in changes) for kind in ("new", "changed", "unchanged", "review")}
     counts["linked"] = matched
+    counts["errors"] = len(errors)
+    if any(cohort.values()):
+        counts["cohort"] = {k: v for k, v in cohort.items() if v is not None}
     db.add(RosterAudit(institution_id=institution_id, actor_id=user.id, action="import", details=json.dumps(counts)))
     await db.commit()
     return {"counts": counts}
@@ -930,5 +1078,22 @@ async def roster_edit(institution_id: UUID, record_id: UUID, body: RosterEdit, u
 @router.get("/{institution_id}/roster/history")
 async def roster_history(institution_id: UUID, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     await _roster_college(db, user, institution_id)
-    rows = (await db.execute(select(RosterAudit).where(RosterAudit.institution_id == institution_id).order_by(RosterAudit.created_at.desc()).limit(50))).scalars()
-    return [{"action": row.action, "created_at": row.created_at, "details": json.loads(row.details)} for row in rows]
+    rows = (
+        await db.execute(
+            select(RosterAudit, User.full_name, User.email)
+            .outerjoin(User, User.id == RosterAudit.actor_id)
+            .where(RosterAudit.institution_id == institution_id)
+            .order_by(RosterAudit.created_at.desc())
+            .limit(50)
+        )
+    ).all()
+    return [
+        {
+            "action": row.action,
+            "created_at": row.created_at,
+            "actor_name": full_name,
+            "actor_email": email,
+            "details": json.loads(row.details),
+        }
+        for row, full_name, email in rows
+    ]

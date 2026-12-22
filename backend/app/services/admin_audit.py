@@ -22,6 +22,7 @@ ACTION_LABELS = {
     "POST /api/admin/placement-preparation/question-bank/{item_id}/archive": "Archived preparation question",
     "POST /api/admin/placement-preparation/question-bank/companies": "Published company preparation track",
     "PUT /api/admin/placement-preparation/question-bank/companies/{track_id}": "Edited company preparation track",
+    "POST /api/admin/institutions/students/recheck-pending": "Re-checked pending student links",
     "POST /api/admin/projects/{identifier}/moderate": "Moderated a project",
     "POST /api/admin/project-reports/{report_id}/resolve": "Closed a project report",
     "PATCH /api/admin/users/{user_id}": "Changed a user account",
