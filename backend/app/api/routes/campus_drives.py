@@ -1,5 +1,5 @@
 """Campus drives: placement staff routes and the student view (AspirePath 2.0, P3)."""
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -30,6 +30,62 @@ class DriveInput(BaseModel):
     description: Optional[str] = Field(None, max_length=5000)
     deadline: Optional[str] = None
     criteria: Optional[dict] = None
+    company_logo_url: Optional[str] = Field(None, max_length=500)
+    company_website: Optional[str] = Field(None, max_length=500)
+    recruiter_contact: Optional[str] = Field(None, max_length=300)
+    employment_type: Optional[str] = Field(None, max_length=40)
+    drive_type: Optional[str] = Field(None, max_length=40)
+    work_mode: Optional[str] = Field(None, max_length=40)
+    vacancies: Optional[int] = Field(None, ge=1, le=10000)
+    service_agreement: Optional[str] = Field(None, max_length=300)
+    responsibilities: Optional[str] = Field(None, max_length=5000)
+    mandatory_skills: Optional[List[str]] = None
+    preferred_skills: Optional[List[str]] = None
+    notice_pdf_url: Optional[str] = Field(None, max_length=500)
+    registration_open_at: Optional[str] = None
+    withdrawal_deadline: Optional[str] = None
+    registration_cap: Optional[int] = Field(None, ge=1, le=50000)
+    rounds: Optional[List[dict]] = None
+    registration_method: Optional[Literal["aspirepath", "external", "both"]] = "aspirepath"
+    external_registration_url: Optional[str] = Field(None, max_length=500)
+    custom_questions: Optional[List[dict]] = None
+    required_documents: Optional[List[str]] = None
+    consent_text: Optional[str] = Field(None, max_length=1000)
+
+
+class DrivePatchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    institution_id: Optional[UUID] = None
+    title: Optional[str] = Field(None, max_length=200)
+    company_name: Optional[str] = Field(None, max_length=200)
+    job_type: Optional[str] = None
+    location: Optional[str] = Field(None, max_length=150)
+    compensation: Optional[str] = Field(None, max_length=100)
+    description: Optional[str] = Field(None, max_length=5000)
+    deadline: Optional[str] = None
+    criteria: Optional[dict] = None
+    company_logo_url: Optional[str] = Field(None, max_length=500)
+    company_website: Optional[str] = Field(None, max_length=500)
+    recruiter_contact: Optional[str] = Field(None, max_length=300)
+    employment_type: Optional[str] = Field(None, max_length=40)
+    drive_type: Optional[str] = Field(None, max_length=40)
+    work_mode: Optional[str] = Field(None, max_length=40)
+    vacancies: Optional[int] = Field(None, ge=1, le=10000)
+    service_agreement: Optional[str] = Field(None, max_length=300)
+    responsibilities: Optional[str] = Field(None, max_length=5000)
+    mandatory_skills: Optional[List[str]] = None
+    preferred_skills: Optional[List[str]] = None
+    notice_pdf_url: Optional[str] = Field(None, max_length=500)
+    registration_open_at: Optional[str] = None
+    withdrawal_deadline: Optional[str] = None
+    registration_cap: Optional[int] = Field(None, ge=1, le=50000)
+    rounds: Optional[List[dict]] = None
+    registration_method: Optional[Literal["aspirepath", "external", "both"]] = None
+    external_registration_url: Optional[str] = Field(None, max_length=500)
+    custom_questions: Optional[List[dict]] = None
+    required_documents: Optional[List[str]] = None
+    consent_text: Optional[str] = Field(None, max_length=1000)
 
 
 class PreviewInput(BaseModel):
@@ -104,7 +160,7 @@ async def get_drive(drive_id: UUID, db: AsyncSession = Depends(get_db), user: Us
 
 @router.put("/drives/{drive_id}")
 async def update_drive(
-    drive_id: UUID, payload: DriveInput, db: AsyncSession = Depends(get_db),
+    drive_id: UUID, payload: DrivePatchInput, db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_active_user),
 ):
     data = payload.model_dump(exclude_unset=True)
@@ -181,16 +237,67 @@ async def college_details(db: AsyncSession = Depends(get_db), user: User = Depen
     return await drives.college_details(db, user)
 
 
+class ActionReasonInput(BaseModel):
+    reason: Optional[str] = Field(None, max_length=500)
+
+
+class OverrideInput(BaseModel):
+    user_id: UUID
+    result: Literal["eligible", "ineligible", "needs_review"]
+    reason: str = Field(..., max_length=500)
+
+
+class RoundResultInput(BaseModel):
+    user_id: UUID
+    round_name: str = Field(..., min_length=1, max_length=120)
+    attendance: Literal["present", "absent"]
+    status: Literal["pass", "fail", "absent", "pending"]
+    notes: Optional[str] = Field(None, max_length=500)
+
+
+class RoundImportInput(BaseModel):
+    csv_text: str = Field(..., min_length=1, max_length=500000)
+    preview_token: Optional[str] = None
+
+
+@router.post("/drives/{drive_id}/override")
+async def override_eligibility(
+    drive_id: UUID, body: OverrideInput, db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    return await drives.override_eligibility(db, user, drive_id, body.user_id, body.result, body.reason)
+
+
+@router.put("/drives/{drive_id}/round-result")
+async def set_round_result(
+    drive_id: UUID, body: RoundResultInput, db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    return await drives.set_round_result(
+        db, user, drive_id, body.user_id, body.round_name, body.attendance, body.status, body.notes
+    )
+
+
+@router.post("/drives/{drive_id}/round-results/import")
+async def import_round_results(
+    drive_id: UUID, body: RoundImportInput, db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+):
+    return await drives.import_round_results(db, user, drive_id, body.csv_text, body.preview_token)
+
+
 # Last among the drive routes so /shortlist is not read as an action.
 @router.post("/drives/{drive_id}/{action}")
 async def change_status(
-    drive_id: UUID, action: Literal["publish", "close", "cancel", "screen"], db: AsyncSession = Depends(get_db),
+    drive_id: UUID, action: Literal["publish", "close", "cancel", "screen"],
+    body: Optional[ActionReasonInput] = None,
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_active_user),
 ):
     if action == "screen":
         await drives.rescreen(db, user, drive_id)
         return await drives.get_drive(db, user, drive_id)
-    drive = await drives.change_status(db, user, drive_id, action)
+    drive = await drives.change_status(db, user, drive_id, action, body.reason if body else None)
     return await drives.drive_read(db, drive)
 
 

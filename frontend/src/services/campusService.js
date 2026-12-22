@@ -29,8 +29,17 @@ export const campusService = {
   async college() {
     return (await api.get('/campus/college')).data;
   },
-  async action(id, action) {
-    return (await api.post(`/campus/drives/${id}/${action}`)).data;
+  async action(id, action, body = undefined) {
+    return (await api.post(`/campus/drives/${id}/${action}`, body)).data;
+  },
+  async overrideEligibility(id, body) {
+    return (await api.post(`/campus/drives/${id}/override`, body)).data;
+  },
+  async setRoundResult(id, body) {
+    return (await api.put(`/campus/drives/${id}/round-result`, body)).data;
+  },
+  async importRoundResults(id, body) {
+    return (await api.post(`/campus/drives/${id}/round-results/import`, body)).data;
   },
   async driveStudents(id, list, search) {
     return (await api.get(`/campus/drives/${id}/students`, { params: { list, search: search || undefined } })).data;

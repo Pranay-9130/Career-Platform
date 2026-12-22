@@ -113,16 +113,70 @@ export function criteriaPayload(form) {
 }
 
 export function drivePayload(details, criteria) {
-  return {
-    title: details.title.trim(),
-    company_name: details.company_name.trim(),
+  const payload = {
+    title: (details.title || '').trim(),
+    company_name: (details.company_name || '').trim(),
     job_type: details.job_type,
-    location: details.location.trim() || null,
-    compensation: details.compensation.trim() || null,
-    description: details.description.trim() || null,
+    location: (details.location || '').trim() || null,
+    compensation: (details.compensation || '').trim() || null,
+    description: (details.description || '').trim() || null,
     deadline: details.deadline ? new Date(details.deadline).toISOString() : null,
     criteria: criteriaPayload(criteria),
   };
+  if (details.company_logo_url !== undefined) payload.company_logo_url = details.company_logo_url?.trim() || null;
+  if (details.company_website !== undefined) payload.company_website = details.company_website?.trim() || null;
+  if (details.recruiter_contact !== undefined) payload.recruiter_contact = details.recruiter_contact?.trim() || null;
+  if (details.employment_type !== undefined) payload.employment_type = details.employment_type || null;
+  if (details.drive_type !== undefined) payload.drive_type = details.drive_type || null;
+  if (details.work_mode !== undefined) payload.work_mode = details.work_mode || null;
+  if (details.vacancies !== undefined) payload.vacancies = details.vacancies ? Number(details.vacancies) : null;
+  if (details.service_agreement !== undefined) payload.service_agreement = details.service_agreement?.trim() || null;
+  if (details.responsibilities !== undefined) payload.responsibilities = details.responsibilities?.trim() || null;
+  if (details.mandatory_skills !== undefined) payload.mandatory_skills = splitList(details.mandatory_skills);
+  if (details.preferred_skills !== undefined) payload.preferred_skills = splitList(details.preferred_skills);
+  if (details.notice_pdf_url !== undefined) payload.notice_pdf_url = details.notice_pdf_url?.trim() || null;
+  if (details.registration_open_at !== undefined) payload.registration_open_at = details.registration_open_at ? new Date(details.registration_open_at).toISOString() : null;
+  if (details.withdrawal_deadline !== undefined) payload.withdrawal_deadline = details.withdrawal_deadline ? new Date(details.withdrawal_deadline).toISOString() : null;
+  if (details.registration_cap !== undefined) payload.registration_cap = details.registration_cap ? Number(details.registration_cap) : null;
+  if (details.rounds !== undefined) payload.rounds = Array.isArray(details.rounds) ? details.rounds.filter((r) => r?.name?.trim()) : null;
+  if (details.registration_method !== undefined) payload.registration_method = details.registration_method || 'aspirepath';
+  if (details.external_registration_url !== undefined) payload.external_registration_url = details.external_registration_url?.trim() || null;
+  if (details.required_documents !== undefined) payload.required_documents = splitList(details.required_documents);
+  if (details.consent_text !== undefined) payload.consent_text = details.consent_text?.trim() || null;
+  return payload;
+}
+
+export const DRIVE_WIZARD_STEPS = [
+  { step: 1, label: 'Company & role' },
+  { step: 2, label: 'Eligibility' },
+  { step: 3, label: 'Schedule & rounds' },
+  { step: 4, label: 'Registration' },
+  { step: 5, label: 'Shortlist preview' },
+  { step: 6, label: 'Review & publish' },
+];
+
+export function validateDrivePublish(details) {
+  const errors = [];
+  if (!(details.title || '').trim()) errors.push('Role title is required.');
+  if (!(details.company_name || '').trim()) errors.push('Company name is required.');
+  const openAt = details.registration_open_at ? new Date(details.registration_open_at) : null;
+  const closeAt = details.deadline ? new Date(details.deadline) : null;
+  const withdrawAt = details.withdrawal_deadline ? new Date(details.withdrawal_deadline) : null;
+  if (openAt && closeAt && openAt > closeAt) errors.push('Registration open date must be before registration deadline.');
+  if (withdrawAt && closeAt && withdrawAt > closeAt) errors.push('Withdrawal deadline must be on or before registration deadline.');
+  for (const [key, label] of [
+    ['company_logo_url', 'Company logo URL'],
+    ['company_website', 'Company website'],
+    ['notice_pdf_url', 'Notice PDF URL'],
+    ['external_registration_url', 'External registration URL'],
+  ]) {
+    const val = (details[key] || '').trim();
+    if (val && !/^https?:\/\//i.test(val)) errors.push(`${label} must start with http:// or https://.`);
+  }
+  if (['external', 'both'].includes(details.registration_method) && !(details.external_registration_url || '').trim()) {
+    errors.push('External registration URL is required for external registration.');
+  }
+  return errors;
 }
 
 /** ISO date to the value a datetime-local input wants, in local time. */

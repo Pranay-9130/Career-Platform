@@ -94,22 +94,27 @@ def evaluate(criteria: Mapping[str, Any], profile: Optional[Mapping[str, Any]]) 
     not started one, which is needs_review when the drive sets any rule.
     """
     rules = {k: criteria.get(k) for k in CRITERIA_FIELDS}
+    enabled = criteria.get("enabled_criteria")
+    active_keys = set(enabled) if enabled is not None else None
+    def is_on(key: str) -> bool:
+        return active_keys is None or key in active_keys
     if profile is None:
         profile = {}
     check = _Check(profile)
 
-    if rules["batches"]:
+    if is_on("batches") and rules["batches"]:
         check.one_of("graduation_year", "Batch", rules["batches"])
-    if rules["degrees"]:
+    if is_on("degrees") and rules["degrees"]:
         check.one_of("degree", "Degree", rules["degrees"], degree_key)
-    if rules["branches"]:
+    if is_on("branches") and rules["branches"]:
         check.one_of("branch", "Branch", rules["branches"], branch_key)
-    if rules["min_cgpa"] is not None:
+    if is_on("min_cgpa") and rules["min_cgpa"] is not None:
         check.minimum("cgpa", "cgpa_scale", "CGPA", rules["min_cgpa"], rules["cgpa_scale"] or "10")
-    if rules["min_tenth"] is not None:
+    if is_on("min_tenth") and rules["min_tenth"] is not None:
         check.minimum("tenth_score", "tenth_scale", "10th", rules["min_tenth"], rules["tenth_scale"])
 
-    twelfth, diploma = rules["min_twelfth"], rules["min_diploma"]
+    twelfth = rules["min_twelfth"] if is_on("min_twelfth") else None
+    diploma = rules["min_diploma"] if is_on("min_diploma") else None
     if twelfth is not None or diploma is not None:
         route = profile.get("twelfth_route")
         if not route:
@@ -127,11 +132,11 @@ def evaluate(criteria: Mapping[str, Any], profile: Optional[Mapping[str, Any]]) 
         else:
             check.review.append("No 12th or diploma marks; the college must check this rule")
 
-    if rules["max_active_backlogs"] is not None:
+    if is_on("max_active_backlogs") and rules["max_active_backlogs"] is not None:
         check.maximum("active_backlogs", "Active backlogs", rules["max_active_backlogs"], "active backlog")
-    if rules["max_historical_backlogs"] is not None:
+    if is_on("max_historical_backlogs") and rules["max_historical_backlogs"] is not None:
         check.maximum("historical_backlogs", "Backlogs ever", rules["max_historical_backlogs"], "backlog ever")
-    if rules["max_gap_months"] is not None:
+    if is_on("max_gap_months") and rules["max_gap_months"] is not None:
         check.maximum("education_gap_months", "Education gap", rules["max_gap_months"], "month gap")
 
     if check.failures:

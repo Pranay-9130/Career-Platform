@@ -177,7 +177,7 @@ export default function DriveDetailPage() {
             </div>
             <p className="mt-1 text-sm text-slate-600">
               {drive.company_name} · {drive.job_type}{drive.location && <> · {drive.location}</>}
-              {drive.deadline && <> · Interest closes {formatDate(drive.deadline)}</>}
+              {drive.deadline && <> · Registration deadline {formatDate(drive.deadline)}</>}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -198,6 +198,13 @@ export default function DriveDetailPage() {
                 <Button variant="outline" isLoading={busy === 'close'}
                   onClick={() => window.confirm('Close this drive? Students can no longer show interest.') && run('close', () => campusService.action(id, 'close'), 'Drive closed.')}>
                   Close drive
+                </Button>
+                <Button variant="outline" isLoading={busy === 'cancel'}
+                  onClick={() => {
+                    const reason = window.prompt('Reason for cancelling this drive (required):');
+                    if (reason && reason.trim()) run('cancel', () => campusService.action(id, 'cancel', { reason: reason.trim() }), 'Drive cancelled.');
+                  }}>
+                  Cancel drive
                 </Button>
               </>
             )}
@@ -302,7 +309,19 @@ export default function DriveDetailPage() {
                   <td className="px-4 py-3">{cgpaText(s)}</td>
                   <td className="px-4 py-3">
                     {view ? <Badge variant={view.variant} size="sm">{view.label}</Badge> : <span className="text-slate-500">Not screened</span>}
+                    {s.override_result && <p className="mt-1 text-xs text-blue-700">Override: {s.override_reason} (was {s.original_result})</p>}
                     {s.reasons.length > 0 && <ul className="mt-1 space-y-0.5 text-xs text-slate-600">{s.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+                    {['published', 'closed'].includes(drive.status) && (
+                      <button type="button" className="mt-1 block text-xs text-blue-700 hover:underline"
+                        onClick={() => {
+                          const next = window.prompt('Override eligibility (eligible, ineligible, or needs_review):', s.result || 'eligible');
+                          if (!next || !['eligible', 'ineligible', 'needs_review'].includes(next.trim())) return;
+                          const reason = window.prompt('Reason for manual override (required):');
+                          if (reason && reason.trim()) run(`override-${s.user_id}`, () => campusService.overrideEligibility(id, { user_id: s.user_id, result: next.trim(), reason: reason.trim() }), 'Manual override saved.');
+                        }}>
+                        Override
+                      </button>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     {s.application ? APPLICATION_LABELS[s.application] : <span className="text-slate-400">None</span>}

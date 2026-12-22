@@ -55,11 +55,13 @@ export default function PlacementOverviewPage() {
         )}
       </section>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <Stat label="Linked students" value={overview.students} to="/placement/students" />
         <Stat label="Finished placement profile" value={overview.profiles_finished} to="/placement/students?completion=finished" />
         <Stat label="Open drives" value={overview.drives.published} to="/placement/drives?status=published" />
         <Stat label="Closed drives" value={overview.drives.closed} to="/placement/drives?status=closed" />
+        <Stat label="Active registrations" value={overview.active_registrations ?? 0} to="/placement/drives" />
+        <Stat label="Final selections" value={overview.final_selections ?? 0} to="/placement/drives" />
       </div>
 
       <section className={`${panel} p-5`} aria-labelledby="soon-heading">

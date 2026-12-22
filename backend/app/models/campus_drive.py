@@ -34,6 +34,28 @@ class CampusDrive(BaseUUIDModel):
     published_at = Column(DateTime(timezone=True), nullable=True)
     closed_at = Column(DateTime(timezone=True), nullable=True)
     last_screened_at = Column(DateTime(timezone=True), nullable=True)
+    company_logo_url = Column(String(500), nullable=True)
+    company_website = Column(String(500), nullable=True)
+    recruiter_contact = Column(String(300), nullable=True)  # TPU-only; never sent to students
+    employment_type = Column(String(40), nullable=True)
+    drive_type = Column(String(40), nullable=True)
+    work_mode = Column(String(40), nullable=True)
+    vacancies = Column(Integer, nullable=True)
+    service_agreement = Column(String(300), nullable=True)
+    responsibilities = Column(Text, nullable=True)
+    mandatory_skills = Column(JSON, nullable=True)
+    preferred_skills = Column(JSON, nullable=True)
+    notice_pdf_url = Column(String(500), nullable=True)
+    registration_open_at = Column(DateTime(timezone=True), nullable=True)
+    withdrawal_deadline = Column(DateTime(timezone=True), nullable=True)
+    registration_cap = Column(Integer, nullable=True)
+    rounds = Column(JSON, nullable=True)
+    registration_method = Column(String(30), nullable=False, default="aspirepath", server_default="aspirepath")
+    external_registration_url = Column(String(500), nullable=True)
+    custom_questions = Column(JSON, nullable=True)
+    required_documents = Column(JSON, nullable=True)
+    consent_text = Column(Text, nullable=True)
+    cancel_reason = Column(Text, nullable=True)
 
 
 class EligibilityCriteria(BaseUUIDModel):
@@ -59,6 +81,11 @@ class EligibilityCriteria(BaseUUIDModel):
     max_active_backlogs = Column(Integer, nullable=True)
     max_historical_backlogs = Column(Integer, nullable=True)
     max_gap_months = Column(Integer, nullable=True)
+    mandatory_skills = Column(JSON, nullable=True)
+    preferred_skills = Column(JSON, nullable=True)
+    placed_student_policy = Column(String(40), nullable=True)
+    additional_rules = Column(Text, nullable=True)
+    enabled_criteria = Column(JSON, nullable=True)
 
 
 class EligibilityResult(BaseUUIDModel):
@@ -73,6 +100,10 @@ class EligibilityResult(BaseUUIDModel):
     result = Column(String(20), nullable=False, index=True)
     reasons = Column(JSON, nullable=False, default=list)
     evaluated_at = Column(DateTime(timezone=True), nullable=False)
+    override_result = Column(String(20), nullable=True)
+    override_reason = Column(Text, nullable=True)
+    override_by = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    override_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class PlacementApplication(BaseUUIDModel):
@@ -92,6 +123,9 @@ class PlacementApplication(BaseUUIDModel):
     # Set when a rerun changes the student's result after they showed interest.
     needs_review = Column(Boolean, nullable=False, default=False)
     review_note = Column(Text, nullable=True)
+    custom_answers = Column(JSON, nullable=True)
+    round_results = Column(JSON, nullable=True)
+    external_submitted_at = Column(DateTime(timezone=True), nullable=True)
 
 
 class CampusNotice(BaseUUIDModel):
