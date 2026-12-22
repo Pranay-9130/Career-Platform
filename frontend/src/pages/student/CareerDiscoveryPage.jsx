@@ -296,7 +296,7 @@ export default function CareerDiscoveryPage() {
 
   const downloadReport = () => {
     const roles = discoveryState.recommendations?.recommended_roles || [];
-    const lines = ['AspirePath Career Discovery', 'Indicative guidance – scores are provisional.',
+    const lines = ['AspirePath Career Discovery', 'Indicative guidance. Scores are provisional.',
       ...roles.flatMap((role) => [role.role_name, `Suitability: ${role.suitability ?? 'Not assessed'}`,
         `Readiness: ${role.readiness ?? 'Not enough evidence'}`, `Strengths: ${role.matched_skills?.join(', ')}`,
         `Next skills: ${role.missing_skills?.join(', ')}`, ''])];
@@ -494,7 +494,7 @@ export default function CareerDiscoveryPage() {
                 catch { setError('Unable to load history.'); }
               }}>View assessment history</Button>
             </div>
-            {history.length > 0 && <ul className="text-sm space-y-1">{history.map((item, index) => <li key={index}>{new Date(item.date).toLocaleDateString()} – {item.kind === 'assessment' ? 'Past assessment' : 'Past career roadmap'} {item.result && `(${item.result.score}/${item.result.total} technical questions)`}</li>)}</ul>}
+            {history.length > 0 && <ul className="text-sm space-y-1">{history.map((item, index) => <li key={index}>{new Date(item.date).toLocaleDateString()}: {item.kind === 'assessment' ? 'Past assessment' : 'Past career roadmap'} {item.result && `(${item.result.score}/${item.result.total} technical questions)`}</li>)}</ul>}
             <p className="text-sm text-slate-500">{discoveryState.recommendations.selected_role ? `Confirmed role: ${discoveryState.recommendations.selected_role}` : 'Confirm a target role to connect your Skill Intelligence and preparation plan.'}</p>
           </section>
         )}
@@ -802,7 +802,7 @@ export default function CareerDiscoveryPage() {
   }
 
   // =========================================================================
-  // VIEW 2: INDICATIVE SKILL ASSESSMENT (5–7 Questions)
+  // VIEW 2: INDICATIVE SKILL ASSESSMENT 
   // =========================================================================
   if (viewMode === 'assessment' && assessmentQuestions.length > 0) {
     const totalQ = assessmentQuestions.length;

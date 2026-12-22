@@ -11,7 +11,7 @@ from app.core.database import get_db
 from app.api.dependencies.auth import get_current_active_user
 from app.models.user import User
 from app.models.profile import Profile
-from app.services.career_discovery_service import CareerDiscoveryService, QUESTION_BANK, build_assessment, score_roles, sync_confirmed_role, CAREER_CHALLENGES, PRIMARY_DOMAIN
+from app.services.career_discovery_service import CareerDiscoveryService, QUESTION_BANK, build_assessment, score_roles, sync_confirmed_role, shuffled, CAREER_CHALLENGES, PRIMARY_DOMAIN
 from app.models.career_discovery import CareerAssessmentArchive
 from app.models.skill_intelligence import StudentTargetRole
 from app.services.career_roles import keep_career_roles_fresh
@@ -158,6 +158,7 @@ async def save_assessment_answer(
         if answer != item["correct_option"] or correct >= 2:
             next_item = next((q for q in QUESTION_BANK if q["domain"] == domain and q["difficulty"] == difficulty and q["id"] not in keys), None)
             if next_item:
+                next_item = shuffled(next_item)
                 keys[next_item["id"]] = next_item
                 questions.append(_public_item(next_item))
                 discovery.assessment_questions = questions
@@ -191,7 +192,7 @@ async def generate_assessment(
         else:
             legacy = CareerDiscoveryService.generate_assessment_questions(discovery.technical_interests or [], discovery.skill_level or "beginner")
             ids = {q["id"] for q in legacy}
-            items = [q for q in QUESTION_BANK if q["id"] in ids]
+            items = [shuffled(q) for q in QUESTION_BANK if q["id"] in ids]
         questions = [_public_item(item) for item in items]
         discovery.assessment_questions = questions
         discovery.assessment_keys = {item["id"]: item for item in items}
@@ -401,14 +402,14 @@ async def get_career_discovery_summary(
     if not recommended_roles and primary_role.get("role_name"):
         recommended_roles = [primary_role.get("role_name")]
 
-    strengths = primary_role.get("matched_skills") or discovery.self_reported_skills or ["Core Engineering"]
+    strengths = primary_role.get("matched_skills") or discovery.self_reported_skills or []
     missing_skills = primary_role.get("missing_skills") or []
 
     return {
         "show_card": True,
         "is_completed": True,
-        "primary_role": primary_role.get("role_name", "Software Engineer"),
-        "match_percentage": primary_role.get("match_percentage", 85),
+        "primary_role": primary_role.get("role_name"),
+        "match_percentage": primary_role.get("match_percentage"),
         "strengths": strengths[:4],
         "missing_skills": missing_skills[:4],
         "skill_gaps": missing_skills[:4],

@@ -379,7 +379,7 @@ export default function DashboardPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <p className="text-sm text-slate-600">
-                  Your career path: <strong className="text-slate-900">{discoverySummary.primary_role}</strong>
+                  Your career path: <strong className="text-slate-900">{discoverySummary.primary_role || 'Not chosen yet'}</strong>
                   {discoverySummary.match_percentage != null ? ` (${discoverySummary.match_percentage}% match)` : ''}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">

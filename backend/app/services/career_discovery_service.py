@@ -1,5 +1,6 @@
 from typing import List, Dict, Any
 import random
+import re
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import load_only
@@ -8,6 +9,7 @@ from app.models.career_discovery import StudentCareerDiscovery
 from app.models.project import Project
 from app.models.job import Job
 from app.models.placement_preparation import PreparationMaterial, PreparationRole
+from app.services.practice_bank import practice_items
 from app.services.skill_intelligence import listed_roles
 
 
@@ -415,6 +417,8 @@ QUESTION_BANK.extend([
     _item("apt-05", "Aptitude", "Verbal ability", "Which sentence uses correct subject-verb agreement?", ["The reports is ready.", "The report are ready.", "The reports are ready.", "The reports be ready."], "C", "The plural subject reports takes the plural verb are."),
 ])
 
+QUESTION_BANK.extend(practice_items())
+
 CAREER_CHALLENGES = {
     "Frontend Development": _item("try-fe", "Frontend Development", "Accessible registration form",
         "A registration form uses unlabeled fields and a clickable div. What improvement should you implement first?",
@@ -482,11 +486,23 @@ ROLE_DOMAINS = {
 }
 
 
+def shuffled(item, rng=None):
+    """A copy with its options in a random order and the answer key moved with them.
+
+    Used when a question is copied into a student's session, so the letter never hints at the answer."""
+    options = list(item["options"])
+    (rng or random).shuffle(options)
+    correct = next(i for i, option in enumerate(options) if option["id"] == item["correct_option"])
+    return {**item, "options": [{**option, "id": "ABCD"[i]} for i, option in enumerate(options)],
+            "correct_option": "ABCD"[correct]}
+
+
 def interest_domains(interest):
-    value = str(interest).lower()
+    # Whole words only: "HTML" must not count as "ml", or "JavaScript" as "java".
+    value = " " + re.sub(r"[^a-z0-9]+", " ", str(interest).lower()).strip() + " "
     aliases = [
-        (("full stack", "full-stack"), {"Frontend Development", "Backend Development", "Web Development"}),
-        (("frontend", "front end"), {"Frontend Development"}),
+        (("full stack", "fullstack"), {"Frontend Development", "Backend Development", "Web Development"}),
+        (("frontend", "front end", "javascript", "html", "css", "ui", "ux"), {"Frontend Development"}),
         (("backend", "back end"), {"Backend Development"}),
         (("web",), {"Web Development", "Frontend Development"}),
         (("python",), {"Python Development"}),
@@ -494,12 +510,12 @@ def interest_domains(interest):
         (("data analyst", "data analysis", "analytics"), {"Data Analysis"}),
         (("data science", "machine learning", "artificial intelligence", "ai", "ml"), {"Data Science & AI"}),
         (("cloud", "devops"), {"Cloud & DevOps"}),
-        (("security",), {"Cybersecurity"}),
-        (("mobile", "android", "ios"), {"Mobile Development"}),
+        (("security", "cybersecurity"), {"Cybersecurity"}),
+        (("mobile", "android", "ios", "flutter"), {"Mobile Development"}),
         (("testing", "qa"), {"Software Testing"}),
         (("software",), {"Software Engineering"}),
     ]
-    return next((domains for keys, domains in aliases if any(key in value for key in keys)), set())
+    return next((domains for keys, domains in aliases if any(f" {key} " in value for key in keys)), set())
 
 
 def role_domains(role_name):
@@ -605,7 +621,7 @@ def build_assessment(interests, seed, previous=()):
         else:
             if not any(pools.values()):
                 break
-    return selected
+    return [shuffled(q, rng) for q in selected]
 
 
 class CareerDiscoveryService:
