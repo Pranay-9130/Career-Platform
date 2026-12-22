@@ -1382,6 +1382,36 @@ CURATED_ROLES = {
     },
 }
 
+def _foundation_skill(name, category, objective, exercise):
+    return {
+        "name": name, "category": category, "is_essential": True,
+        "why_it_matters": objective, "prerequisites": [], "estimated_duration": "1-2 weeks",
+        "learning_stage": 1, "learning_objectives": [objective], "practice_exercise": exercise, "resources": [],
+    }
+
+
+CURATED_ROLES.update({
+    "Software Tester": {
+        "domain": "Software Testing",
+        "description": "Designs tests, reproduces defects and verifies that software meets requirements.",
+        "skills": [
+            _foundation_skill("Test Design", "Tools & Testing", "Design boundary and equivalence tests.", "Write tests for a registration form."),
+            _foundation_skill("Bug Reporting", "Tools & Testing", "Document reproducible defects and expected behavior.", "Create a defect report with steps and evidence."),
+            _foundation_skill("Test Automation", "Tools & Testing", "Automate repeatable regression checks.", "Automate a basic login validation flow."),
+        ],
+    },
+    "Mobile Developer": {
+        "domain": "Mobile Development",
+        "description": "Builds accessible mobile applications with safe permissions, navigation and persistent state.",
+        "skills": [
+            _foundation_skill("Mobile UI", "Frontend & UI", "Design layouts that respond to device sizes.", "Build a responsive mobile form."),
+            _foundation_skill("Application Lifecycle", "Architecture & APIs", "Preserve state through lifecycle changes.", "Create a screen that survives rotation and restart."),
+            _foundation_skill("RESTful APIs", "Architecture & APIs", "Handle API loading, offline and errors.", "Build a mobile list with retry and loading states."),
+        ],
+    },
+})
+
+
 # Roles an admin hid (see app/services/career_roles.py). They stay in CURATED_ROLES so students who already
 # target one keep their roadmap, but they are left out of the role list and of suggestions.
 HIDDEN_ROLES: set[str] = set()

@@ -29,6 +29,7 @@ from app.models.institution import (
     MembershipRequest,
     RecoveryEmail,
     StudentMembership,
+    StudentRoster,
 )
 from app.models.notification import Notification
 from app.models.user import User
@@ -135,6 +136,7 @@ async def _check_login_email(db: AsyncSession, user: User, email: str) -> None:
 async def _check_claim(db: AsyncSession, user_id, institution_id, email: str, roll: str) -> None:
     """A college email or roll number held by another account's link, or asked for in another
     account's change request that is waiting for an admin, cannot be claimed."""
+    await db.execute(select(Institution.id).where(Institution.id == institution_id).with_for_update())
     linked = (
         await db.execute(
             select(StudentMembership.institutional_email).where(
@@ -261,18 +263,41 @@ async def get_student_membership(db: AsyncSession, user: User) -> Optional[Stude
 
 
 async def start_student_link(
-    db: AsyncSession, user: User, institution_id, college_email: str, roll_number: str, consent: bool
+    db: AsyncSession, user: User, institution_id, college_email: str, roll_number: str, consent: bool, route: str = "institutional"
 ) -> StudentMembership:
     if not consent:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Please agree to share your details with your college.")
     institution = await approved_institution(db, institution_id)
-    email = normalize_email(college_email)
+    # Serialize new membership and roster decisions within a college, and per account.
+    await db.execute(select(Institution.id).where(Institution.id == institution.id).with_for_update())
+    await db.refresh(institution)
+    await db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    if route not in ("institutional", "roster", "manual"):
+        raise HTTPException(422, "Invalid verification method.")
+    if not getattr(institution, {"institutional": "institutional_otp_enabled", "roster": "roster_enabled", "manual": "manual_enabled"}[route]):
+        raise HTTPException(403, "This verification method is disabled.")
+    email = normalize_email(college_email) if route == "institutional" else normalize_email(user.email)
     roll = (roll_number or "").strip().upper()
     if not roll:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Enter your roll number.")
-    if await domain_kind(db, institution, email) not in STUDENT_DOMAIN_KINDS:
-        raise await wrong_domain_error(db, institution, STUDENT_DOMAIN_KINDS, "student")
-    await _check_login_email(db, user, email)
+    roster = None
+    if route == "institutional":
+        if await domain_kind(db, institution, email) not in STUDENT_DOMAIN_KINDS:
+            raise await wrong_domain_error(db, institution, STUDENT_DOMAIN_KINDS, "student")
+        await _check_login_email(db, user, email)
+    else:
+        if not user.is_verified:
+            raise HTTPException(403, "Verify your account email before linking.")
+        if route == "roster":
+            roster = (await db.execute(select(StudentRoster).where(
+                StudentRoster.institution_id == institution.id,
+                StudentRoster.roll_number == roll,
+                StudentRoster.email == email,
+                StudentRoster.active.is_(True),
+            ).with_for_update())).scalar_one_or_none()
+            prior_claim = (await db.execute(select(StudentRoster.id).where(StudentRoster.claimed_user_id == user.id))).scalar_one_or_none()
+            if not roster or roster.claimed_user_id not in (None, user.id) or (prior_claim and prior_claim != roster.id):
+                raise HTTPException(409, "We could not verify your details. Try manual review if available.")
 
     row = await get_student_membership(db, user)
     if row and row.status == "approved":
@@ -285,6 +310,7 @@ async def start_student_link(
     elif row.status != "pending_email" or row.institutional_email != email:
         row.otp_sent_at = None  # a new request or a new address gets a code right away
     row.institution_id = institution.id
+    row.verification_route = route
     row.institutional_email = email
     row.roll_number = roll
     row.consent_at = utcnow()
@@ -293,7 +319,31 @@ async def start_student_link(
     row.email_verified_at = None
     row.decided_at = None
     row.decided_by = None
-    await _check_student_claims(db, row)
+    try:
+        await _check_student_claims(db, row)
+    except HTTPException:
+        if route != "institutional":
+            raise HTTPException(409, "We could not verify your details. Contact your placement team.")
+        raise
+    if route != "institutional":
+        _mark_email_verified(row)
+        row.status = "approved" if roster else "pending_approval"
+        if roster:
+            roster.claimed_user_id = user.id
+            row.decided_at = utcnow()
+        await db.flush()
+        log_event(db, row, "auto_approved" if roster else "email_verified", user, reason=route)
+        if roster:
+            from app.services.placement_profile import get_or_create
+            profile = await get_or_create(db, user)
+            for field in ("degree", "branch", "graduation_year"):
+                if not getattr(profile, field) and getattr(roster, field):
+                    setattr(profile, field, getattr(roster, field))
+            await db.flush()
+            from app.services.campus_drives import rescreen_student
+            await rescreen_student(db, user.id)
+        await db.commit()
+        return row
     if _is_own_verified_login(user, email):
         # The sign-up already proved this inbox, so no second code is needed.
         await db.flush()
@@ -570,6 +620,8 @@ async def start_change_request(
     if not link or link.status != "approved":
         raise HTTPException(status.HTTP_409_CONFLICT, "You can ask for a change once your college link is approved.")
     institution = await approved_institution(db, institution_id)
+    if not institution.institutional_otp_enabled:
+        raise HTTPException(403, "Institutional email verification is disabled; contact your placement team for changes.")
     email = normalize_email(college_email)
     roll = (roll_number or "").strip().upper()
     if not roll:
@@ -672,6 +724,7 @@ async def decide_change(
     if action == "approve":
         # Moving to another college ends access to the old one in the same commit.
         link.institution_id = institution.id
+        link.verification_route = "institutional"
         link.institutional_email = request.institutional_email
         link.roll_number = request.new_roll_number
         link.consent_at = request.consent_at

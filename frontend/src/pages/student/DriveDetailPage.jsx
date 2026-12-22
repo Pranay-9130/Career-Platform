@@ -6,6 +6,7 @@ import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
 import LinkButton from '@/components/common/LinkButton';
 import Textarea from '@/components/common/Textarea';
+import api from '@/services/api';
 import { campusService } from '@/services/campusService';
 import { apiError } from '@/utils/institutions';
 import {
@@ -64,6 +65,26 @@ function CompareList({ id }) {
       )}
     </details>
   );
+}
+
+function DrivePreparation({ id }) {
+  const [checklist, setChecklist] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const path = `/placement-preparation/practice/faculty/drives/${id}`;
+  useEffect(() => { api.get(path).then(({ data }) => setChecklist(data.checklist.join('\n'))).catch(() => setMessage('Could not load preparation checklist.')); }, [id]);
+  return <details className={`${panel} p-5`}>
+    <summary className="font-semibold cursor-pointer">Drive preparation checklist</summary>
+    <p className="text-sm text-slate-600 mt-2">Add reviewed preparation activities for eligible students. Enter one activity per line.</p>
+    <Textarea label="Checklist" rows={4} value={checklist} onChange={(event) => setChecklist(event.target.value)} />
+    <Button size="sm" disabled={busy || !checklist.trim()} onClick={async () => {
+      setBusy(true);
+      try { await api.put(path, { checklist: checklist.split('\n').map((v) => v.trim()).filter(Boolean) }); setMessage('Checklist saved.'); }
+      catch { setMessage('Could not save checklist.'); }
+      finally { setBusy(false); }
+    }}>Save checklist</Button>
+    {message && <p role="status" className="text-sm mt-2">{message}</p>}
+  </details>;
 }
 
 export default function DriveDetailPage() {
@@ -204,6 +225,7 @@ export default function DriveDetailPage() {
         )}
       </section>
 
+      <DrivePreparation id={id} />
       {drive.status !== 'draft' && <CompareList id={id} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

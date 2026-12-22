@@ -1,11 +1,13 @@
 from typing import List, Dict, Any
+import random
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import load_only
 
 from app.models.career_discovery import StudentCareerDiscovery
 from app.models.project import Project
 from app.models.job import Job
-from app.models.placement_preparation import PreparationMaterial
+from app.models.placement_preparation import PreparationMaterial, PreparationRole
 from app.services.skill_intelligence import listed_roles
 
 
@@ -386,6 +388,226 @@ QUESTION_BANK: List[Dict[str, Any]] = [
 ]
 
 
+
+def _item(item_id, domain, concept, prompt, options, correct, explanation, difficulty="beginner"):
+    return {"id": item_id, "domain": domain, "difficulty": difficulty, "concept": concept,
+            "question": prompt, "options": [{"id": key, "text": text} for key, text in zip("ABCD", options)],
+            "correct_option": correct, "explanation": explanation}
+
+
+QUESTION_BANK.extend([
+    _item("fe-01", "Frontend Development", "Accessibility", "Which element is appropriate for a control that submits a form?", ["div", "button", "span", "p"], "B", "A button provides native keyboard and assistive technology behavior."),
+    _item("fe-02", "Frontend Development", "Responsive CSS", "Which CSS feature switches styles based on viewport width?", ["Media queries", "Cookies", "SQL joins", "HTTP status"], "A", "Media queries allow styles to adapt to device characteristics."),
+    _item("be-01", "Backend Development", "HTTP", "Which HTTP response indicates a successful creation?", ["404", "401", "201", "500"], "C", "201 Created indicates the request created a resource."),
+    _item("be-02", "Backend Development", "Databases", "Which SQL constraint prevents duplicate identifiers?", ["ORDER BY", "UNIQUE", "LIMIT", "GROUP BY"], "B", "A unique constraint enforces distinct values."),
+    _item("be-03", "Backend Development", "API authorization", "Where should access to a private API resource be enforced?", ["Only in CSS", "In the API on every request", "In URL labels", "In local storage"], "B", "The server must authorize each request.", "intermediate"),
+    _item("da-01", "Data Analysis", "SQL", "Which SQL clause groups rows for aggregate calculations?", ["GROUP BY", "WHERE", "LIMIT", "SELECT DISTINCT"], "A", "GROUP BY forms groups for aggregate functions."),
+    _item("da-02", "Data Analysis", "Statistics", "Which statistic is less affected by a single extreme outlier?", ["Mean", "Median", "Range", "Maximum"], "B", "The median uses the middle ordered observation."),
+    _item("da-03", "Data Analysis", "Visualization", "Which chart best displays a time trend?", ["Pie", "Scatter with no time variable", "Line", "Word cloud"], "C", "A line chart shows changes in ordered time values."),
+    _item("qa-01", "Software Testing", "Boundary testing", "A valid age is from 18 through 65. Which set tests the lower boundary?", ["20, 21, 22", "17, 18, 19", "64, 65, 66", "30, 40, 50"], "B", "Boundary tests include values just below, at, and above the allowed edge."),
+    _item("qa-02", "Software Testing", "Regression testing", "What does a regression test check?", ["Current changes did not break prior behavior", "Server names", "Only typography", "Team attendance"], "A", "Regression tests protect existing functionality."),
+    _item("mob-01", "Mobile Development", "Lifecycle", "Where should durable application data be stored?", ["Only in a render variable", "In persistent storage", "Only in a button", "In a notification title"], "B", "Persistent storage survives application restarts."),
+    _item("mob-02", "Mobile Development", "Permissions", "When should an app request a sensitive permission?", ["On every launch", "When the feature needs it", "Always in background", "Never explain"], "B", "Request permission at the relevant moment and explain its purpose."),
+    _item("apt-01", "Aptitude", "Percentages", "What is 15% of 240?", ["24", "36", "48", "60"], "B", "240 × 0.15 equals 36."),
+    _item("apt-02", "Aptitude", "Ratios", "Divide 60 in the ratio 2:3. What is the smaller part?", ["12", "24", "30", "36"], "B", "There are five parts, so two parts equal 24."),
+    _item("apt-03", "Aptitude", "Logical reasoning", "What comes next in 3, 6, 12, 24?", ["27", "36", "48", "60"], "C", "Each term is double the preceding term."),
+    _item("apt-04", "Aptitude", "Data interpretation", "Sales increased from 80 to 100. What was the percentage increase?", ["10%", "20%", "25%", "50%"], "C", "The increase is 20 / 80 × 100 = 25%."),
+    _item("apt-05", "Aptitude", "Verbal ability", "Which sentence uses correct subject-verb agreement?", ["The reports is ready.", "The report are ready.", "The reports are ready.", "The reports be ready."], "C", "The plural subject reports takes the plural verb are."),
+])
+
+CAREER_CHALLENGES = {
+    "Frontend Development": _item("try-fe", "Frontend Development", "Accessible registration form",
+        "A registration form uses unlabeled fields and a clickable div. What improvement should you implement first?",
+        ["Add animation", "Add labels and a native submit button", "Remove keyboard access", "Use smaller text"], "B",
+        "Labels and native controls improve usability and accessibility."),
+    "Backend Development": _item("try-be", "Backend Development", "Student API",
+        "A student record API accepts a record ID from every signed-in user. Which change protects private records?",
+        ["Add a logo", "Use a longer URL", "Check record ownership on the server", "Hide the link in the UI"], "C",
+        "Object-level authorization must be enforced on the API."),
+    "Data Analysis": _item("try-da", "Data Analysis", "Interpret a dataset",
+        "Monthly orders are 100, 120, and 150. Which statement is justified?",
+        ["Orders grew each month in this sample", "Orders will double next month", "Profit increased by 50%", "All customers are satisfied"], "A",
+        "Observed order counts support the trend; profit and future results require more evidence."),
+    "Data Science & AI": _item("try-ml", "Data Science & AI", "Model choice",
+        "You need to predict whether a message is spam. What should you start with?",
+        ["A clustering model only", "A supervised classifier evaluated on held-out labeled messages", "A random guess", "A regression model predicting price"], "B",
+        "Spam detection is a classification task; held-out data assesses generalization."),
+    "Software Testing": _item("try-qa", "Software Testing", "Login defect",
+        "A valid password works with the mouse but the Enter key does nothing. What is the best first report?",
+        ["Delete the form", "Report reproducible keyboard steps, expected submit, and observed failure", "Call the entire app broken", "Ignore because clicking works"], "B",
+        "A clear reproducible defect enables targeted fixing and regression testing."),
+    "Cybersecurity": _item("try-sec", "Cybersecurity", "Phishing",
+        "An unexpected email asks you to enter your password on a lookalike website. What should you do?",
+        ["Enter a test password", "Forward the link to friends", "Verify through the official site and report the message", "Disable all updates"], "C",
+        "Verify the sender using trusted channels and avoid the supplied link."),
+    "Cloud & DevOps": _item("try-cloud", "Cloud & DevOps", "Deployment",
+        "Which sequence reduces deployment risk?",
+        ["Deploy, then test", "Test, stage, deploy, monitor and roll back if necessary", "Skip staging", "Delete previous release"], "B",
+        "Tests, staging, monitoring and a rollback path reduce deployment risk."),
+    "Mobile Development": _item("try-mobile", "Mobile Development", "Offline experience",
+        "A mobile app loses its network connection during a request. What should the UI do?",
+        ["Freeze indefinitely", "Show an error with a retry and preserve user input", "Erase the form", "Close the app"], "B",
+        "An accessible recovery state protects user progress."),
+    "Python Development": _item("try-py", "Python Development", "Automation",
+        "Your CSV automation encounters a row with a missing email. What is the most useful behavior?",
+        ["Ignore all records", "Stop without explanation", "Validate the row and report its error while processing valid rows", "Guess an email"], "C",
+        "Explicit validation and row-level error reporting support safe automation."),
+    "Java Development": _item("try-java", "Java Development", "Exception handling",
+        "A service reads a file that might not exist. What is a maintainable approach?",
+        ["Handle the expected exception and return a helpful error", "Swallow every exception", "Return a random file", "Crash silently"], "A",
+        "Handle expected failures explicitly and provide meaningful feedback."),
+    "Software Engineering": _item("try-swe", "Software Engineering", "Regression",
+        "A feature changes a calculation previously used in production. What should you do before shipping?",
+        ["Delete old tests", "Add focused tests for the changed behavior and run existing tests", "Rename the calculation", "Only test the new UI"], "B",
+        "Regression tests preserve existing functionality while testing the new requirement."),
+}
+
+
+ROLE_DOMAINS = {
+    "frontend developer": {"Frontend Development", "Web Development"},
+    "backend developer": {"Backend Development", "Python Development", "Java Development"},
+    "full stack developer": {"Frontend Development", "Backend Development", "Web Development"},
+    "python developer": {"Python Development", "Backend Development"},
+    "java developer": {"Java Development", "Backend Development"},
+    "data analyst": {"Data Analysis"},
+    "data scientist": {"Data Science & AI", "Data Analysis"},
+    "machine learning engineer": {"Data Science & AI", "Python Development"},
+    "ai engineer": {"Data Science & AI", "Python Development"},
+    "cybersecurity analyst": {"Cybersecurity"},
+    "devops engineer": {"Cloud & DevOps"},
+    "cloud engineer": {"Cloud & DevOps"},
+    "software engineer": {"Software Engineering", "Backend Development"},
+    "software tester": {"Software Testing"},
+    "mobile developer": {"Mobile Development"},
+}
+
+
+def interest_domains(interest):
+    value = str(interest).lower()
+    aliases = [
+        (("full stack", "full-stack"), {"Frontend Development", "Backend Development", "Web Development"}),
+        (("frontend", "front end"), {"Frontend Development"}),
+        (("backend", "back end"), {"Backend Development"}),
+        (("web",), {"Web Development", "Frontend Development"}),
+        (("python",), {"Python Development"}),
+        (("java",), {"Java Development"}),
+        (("data analyst", "data analysis", "analytics"), {"Data Analysis"}),
+        (("data science", "machine learning", "artificial intelligence", "ai", "ml"), {"Data Science & AI"}),
+        (("cloud", "devops"), {"Cloud & DevOps"}),
+        (("security",), {"Cybersecurity"}),
+        (("mobile", "android", "ios"), {"Mobile Development"}),
+        (("testing", "qa"), {"Software Testing"}),
+        (("software",), {"Software Engineering"}),
+    ]
+    return next((domains for keys, domains in aliases if any(key in value for key in keys)), set())
+
+
+def role_domains(role_name):
+    return ROLE_DOMAINS.get(role_name.lower(), interest_domains(role_name))
+
+
+PRIMARY_DOMAIN = {
+    "frontend developer": "Frontend Development", "backend developer": "Backend Development",
+    "full stack developer": "Web Development", "python developer": "Python Development",
+    "java developer": "Java Development", "data analyst": "Data Analysis",
+    "data scientist": "Data Science & AI", "machine learning engineer": "Data Science & AI",
+    "ai engineer": "Data Science & AI", "cybersecurity analyst": "Cybersecurity",
+    "devops engineer": "Cloud & DevOps", "cloud engineer": "Cloud & DevOps",
+    "software engineer": "Software Engineering", "software tester": "Software Testing",
+    "mobile developer": "Mobile Development",
+}
+
+
+def domain_relevance(role_name, domains, interests):
+    if not interests:
+        return 0
+    primary = PRIMARY_DOMAIN.get(role_name.lower())
+    if primary in interests:
+        return 1
+    return 0.5 * len(domains & interests) / len(interests)
+
+
+def role_core_skills(role_data):
+    return [skill["name"] for skill in role_data.get("skills", []) if skill.get("is_essential", True)]
+
+
+def score_roles(discovery_data):
+    interests = discovery_data.get("technical_interests") or []
+    skills = {str(skill).strip().lower() for skill in discovery_data.get("self_reported_skills") or []}
+    stats = (discovery_data.get("assessment_result") or {}).get("domain_breakdown", {})
+    preferences = discovery_data.get("career_goals") or {}
+    preference_domains = interest_domains(preferences.get("preferred_activity", ""))
+    challenges = discovery_data.get("challenge_results") or {}
+    result = []
+    for role_name, data in listed_roles():
+        domains = role_domains(role_name)
+        ranked = [((3 - index) / 3) * domain_relevance(role_name, domains, interest_domains(interest))
+                  for index, interest in enumerate(interests[:3])]
+        interest = max(ranked, default=0)
+        preference = domain_relevance(role_name, domains, preference_domains)
+        challenge = challenges.get(role_name)
+        interest_available = any(interest_domains(i) for i in interests)
+        suit_parts = [(45, interest)] if interest_available else []
+        if preference_domains:
+            suit_parts.append((35, preference))
+        if challenge and challenge.get("enjoyed") is not None:
+            suit_parts.append((20, 1 if challenge["enjoyed"] else 0))
+        suitability = round(100 * sum(w * v for w, v in suit_parts) / sum(w for w, _ in suit_parts)) if suit_parts else None
+        core = role_core_skills(data)
+        matched = [skill for skill in core if skill.lower() in skills]
+        missing = [skill for skill in core if skill.lower() not in skills]
+        evidence = [(stats[d]["correct"], stats[d]["total"]) for d in domains if d in stats and stats[d]["total"]]
+        total = sum(n for _, n in evidence)
+        readiness_parts = [(50, sum(c for c, _ in evidence) / total)] if total >= 2 else []
+        if skills and core:
+            readiness_parts.append((30, len(matched) / len(core)))
+        if challenge:
+            readiness_parts.append((20, int(challenge.get("correct", False))))
+        readiness = round(100 * sum(w * v for w, v in readiness_parts) / sum(w for w, _ in readiness_parts)) if total >= 2 else None
+        result.append({"role_name": role_name, "match_percentage": suitability, "suitability": suitability,
+                       "readiness": readiness, "evidence_count": total, "coverage": len(evidence),
+                       "confidence": "provisional" if total < 4 or len(evidence) < len(domains) else "indicative",
+                       "description": data.get("description"), "core_skills": core, "matched_skills": matched,
+                       "missing_skills": missing, "career_track": data.get("domain", "Engineering"),
+                       "reason": "Ranked interests, activity preferences and challenge enjoyment; readiness uses relevant technical responses, declared skills and practical evidence."})
+    result.sort(key=lambda item: (-(item["suitability"] or 0), item["role_name"]))
+    return result
+
+
+def build_assessment(interests, seed, previous=()):
+    rng = random.Random(seed)
+    domains = []
+    for interest in interests[:3]:
+        for domain in sorted(interest_domains(interest)):
+            if domain not in domains:
+                domains.append(domain)
+    primary = list(domains)
+    all_domains = sorted({q["domain"] for q in QUESTION_BANK if q["domain"] != "Aptitude"})
+    domains += [domain for domain in all_domains if domain not in domains]
+    pools = {}
+    for domain in domains:
+        pool = [q for q in QUESTION_BANK if q["domain"] == domain]
+        rng.shuffle(pool)
+        pool.sort(key=lambda q: (q["id"] in previous, q["difficulty"] != "beginner"))
+        pools[domain] = pool
+    selected = []
+    # Allocate comparable primary-domain foundations before broad contrasting items.
+    for _ in range(2):
+        for domain in primary:
+            if pools[domain] and len(selected) < 12:
+                selected.append(pools[domain].pop(0))
+    while len(selected) < 15:
+        for domain in domains:
+            if pools[domain]:
+                selected.append(pools[domain].pop(0))
+                if len(selected) == 15:
+                    break
+        else:
+            if not any(pools.values()):
+                break
+    return selected
+
+
 class CareerDiscoveryService:
     """
     Intelligent Career Discovery & Guidance Engine:
@@ -525,9 +747,9 @@ class CareerDiscoveryService:
     @staticmethod
     def evaluate_assessment(
         questions: List[Dict[str, Any]],
-        answers: Dict[str, str]
+        answers: Dict[str, str], keys: Dict[str, Any] = None
     ) -> Dict[str, Any]:
-        question_lookup = {q["id"]: q for q in QUESTION_BANK}
+        question_lookup = keys if keys is not None else {q["id"]: q for q in QUESTION_BANK}
 
         total = len(questions)
         correct_count = 0
@@ -546,7 +768,8 @@ class CareerDiscoveryService:
 
             if domain not in domain_stats:
                 domain_stats[domain] = {"total": 0, "correct": 0}
-            domain_stats[domain]["total"] += 1
+            if user_answer and user_answer != "U":
+                domain_stats[domain]["total"] += 1
 
             if bank_q:
                 correct_choice = bank_q["correct_option"]
@@ -604,43 +827,9 @@ class CareerDiscoveryService:
         accuracy = assessment_result.get("accuracy_percentage", 60)
 
         # Match against the listed career roles
-        scored_roles = []
-        for role_name, role_data in listed_roles():
-            role_skills = [s.lower() for s in role_data.get("core_skills", [])]
-            role_desc = role_data.get("description", "").lower()
-            role_lower = role_name.lower()
-
-            interest_score = 0
-            for interest in interests:
-                if any(word in role_lower or word in role_desc for word in interest.split()):
-                    interest_score += 20
-            interest_score = min(interest_score, 40)
-
-            overlap = set(self_skills).intersection(set(role_skills))
-            skill_score = min(len(overlap) * 12, 40)
-
-            perf_score = int((accuracy / 100) * 20)
-            total_match = min(interest_score + skill_score + perf_score, 98)
-
-            if total_match < 45 and any(word in role_lower for word in ["software", "developer", "engineer"]):
-                total_match = 52
-
-            missing_skills = [s for s in role_data.get("core_skills", []) if s.lower() not in self_skills]
-            matched_skills_list = [s for s in role_data.get("core_skills", []) if s.lower() in self_skills]
-
-            scored_roles.append({
-                "role_name": role_name,
-                "match_percentage": total_match,
-                "description": role_data.get("description"),
-                "core_skills": role_data.get("core_skills", []),
-                "matched_skills": matched_skills_list,
-                "missing_skills": missing_skills,
-                "career_track": role_data.get("category", "Engineering"),
-            })
-
-        scored_roles.sort(key=lambda x: x["match_percentage"], reverse=True)
+        scored_roles = score_roles(discovery_data)
         top_roles = scored_roles[:3]
-        primary_role = top_roles[0] if top_roles else None
+        primary_role = next((role for role in scored_roles if role["role_name"] == discovery_data.get("selected_role")), None) or (top_roles[0] if top_roles and top_roles[0]["suitability"] else None)
 
         # Fetch relevant published projects from DB
         recommended_projects = []
@@ -652,6 +841,8 @@ class CareerDiscoveryService:
                 p_tech = [t.strip().lower() for t in proj.tech_stack.split(",") if t.strip()] if proj.tech_stack else []
                 overlaps_gap = any(t in [s.lower() for s in primary_role["missing_skills"]] for t in p_tech) if primary_role else False
 
+                if primary_role and not overlaps_gap and not any(t in [s.lower() for s in primary_role["core_skills"]] for t in p_tech):
+                    continue
                 recommended_projects.append({
                     "id": str(proj.id) if proj.id else None,
                     "title": proj.title,
@@ -667,7 +858,15 @@ class CareerDiscoveryService:
         # Fetch placement preparation resources from DB
         recommended_prep = []
         try:
-            prep_materials = (await db.scalars(select(PreparationMaterial).limit(4))).all()
+            prep_query = select(PreparationMaterial).options(load_only(PreparationMaterial.id, PreparationMaterial.title,
+                PreparationMaterial.file_name, PreparationMaterial.topic_id)).join(PreparationRole).where(
+                PreparationMaterial.is_published.is_(True), PreparationMaterial.archived_at.is_(None), PreparationRole.is_active.is_(True))
+            if primary_role:
+                chosen = primary_role["role_name"]
+                keywords = [chosen.split()[0], "Web" if "Frontend" in chosen or "Full Stack" in chosen else chosen.split()[0]]
+                from sqlalchemy import or_
+                prep_query = prep_query.where(or_(*(PreparationRole.name.ilike(f"%{word}%") for word in keywords)))
+            prep_materials = (await db.scalars(prep_query.limit(4))).all()
             for mat in prep_materials:
                 recommended_prep.append({
                     "id": str(mat.id) if mat.id else None,
@@ -687,9 +886,9 @@ class CareerDiscoveryService:
             for job in active_jobs:
                 job_skills = [s.strip().lower() for s in job.skills_required.split(",") if s.strip()] if job.skills_required else []
                 matching_skills = [s for s in job_skills if s in self_skills]
-                match_pct = 50
-                if matching_skills:
-                    match_pct += min(len(matching_skills) * 15, 45)
+                match_pct = round(100 * len(matching_skills) / len(job_skills)) if job_skills else 0
+                if not matching_skills:
+                    continue
 
                 matched_jobs.append({
                     "id": str(job.id) if job.id else None,
@@ -714,7 +913,7 @@ class CareerDiscoveryService:
             {
                 "stage_id": 1,
                 "title": "Core Skill Acquisition",
-                "description": f"Master the foundational skills for {primary_role['role_name'] if primary_role else 'your role'}. Focus on high-priority missing competencies.",
+                "description": f"Master the foundational skills for {primary_role['role_name'] if primary_role else 'your role'}. Focus on {', '.join(primary_role['missing_skills'][:3]) if primary_role and primary_role['missing_skills'] else 'your next learning priorities'}.",
                 "action_label": "Explore Skill Matrix",
                 "target_route": "/skill-intelligence",
                 "status": "in_progress",
@@ -723,7 +922,7 @@ class CareerDiscoveryService:
             {
                 "stage_id": 2,
                 "title": "Practical Showcase Projects",
-                "description": "Build and publish production-grade projects that demonstrate runnable code, clean architecture, and API design.",
+                "description": f"Build a small project for {primary_role['role_name'] if primary_role else 'your chosen role'} using {', '.join(primary_role['missing_skills'][:3]) if primary_role and primary_role['missing_skills'] else 'your next learning priorities'}. Document and test your work.",
                 "action_label": "Browse Showcase Blueprints",
                 "target_route": "/projects",
                 "status": "pending",
@@ -740,7 +939,7 @@ class CareerDiscoveryService:
             },
             {
                 "stage_id": 4,
-                "title": "ATS-Approved Resume Selection",
+                "title": "ATS-Friendly Resume Selection",
                 "description": "Choose an ATS-tested resume layout that properly highlights verified projects, technical stack, and education.",
                 "action_label": "Select Resume Template",
                 "target_route": "/templates",
@@ -778,6 +977,8 @@ class CareerDiscoveryService:
 
         return {
             "primary_role": primary_role,
+            "available_roles": scored_roles,
+            "scoring_version": "2.0",
             "recommended_roles": top_roles,
             "recommended_projects": recommended_projects[:4],
             "recommended_preparation": recommended_prep[:3],
@@ -794,98 +995,15 @@ class CareerDiscoveryService:
         assessment_result = discovery_data.get("assessment_result") or {}
         accuracy = assessment_result.get("accuracy_percentage", 60)
 
-        scored_roles = []
-        for role_name, role_data in listed_roles():
-            role_skills = [s.lower() for s in role_data.get("core_skills", [])]
-            role_desc = role_data.get("description", "").lower()
-            role_lower = role_name.lower()
-
-            interest_score = 0
-            for interest in interests:
-                if any(word in role_lower or word in role_desc for word in interest.split()):
-                    interest_score += 20
-            interest_score = min(interest_score, 40)
-
-            overlap = set(self_skills).intersection(set(role_skills))
-            skill_score = min(len(overlap) * 12, 40)
-            perf_score = int((accuracy / 100) * 20)
-            total_match = min(interest_score + skill_score + perf_score, 98)
-
-            if total_match < 45 and any(word in role_lower for word in ["software", "developer", "engineer"]):
-                total_match = 52
-
-            missing_skills = [s for s in role_data.get("core_skills", []) if s.lower() not in self_skills]
-            matched_skills_list = [s for s in role_data.get("core_skills", []) if s.lower() in self_skills]
-
-            scored_roles.append({
-                "role_name": role_name,
-                "match_percentage": total_match,
-                "description": role_data.get("description"),
-                "core_skills": role_data.get("core_skills", []),
-                "matched_skills": matched_skills_list,
-                "missing_skills": missing_skills,
-                "career_track": role_data.get("category", "Engineering"),
-            })
-
-        scored_roles.sort(key=lambda x: x["match_percentage"], reverse=True)
+        scored_roles = score_roles(discovery_data)
         top_roles = scored_roles[:3]
-        primary_role = top_roles[0] if top_roles else None
+        primary_role = next((role for role in scored_roles if role["role_name"] == discovery_data.get("selected_role")), None) or (top_roles[0] if top_roles and top_roles[0]["suitability"] else None)
 
-        role_label = primary_role["role_name"] if primary_role else "Software Engineer"
+        role_label = primary_role["role_name"] if primary_role else "Career exploration"
 
-        fallback_projects = [
-            {
-                "id": "proj-curated-1",
-                "title": f"Production-Grade {role_label} Showcase Project",
-                "slug": "production-showcase-application",
-                "domain": "Engineering",
-                "tech_stack": ", ".join(primary_role.get("core_skills", ["Python", "FastAPI"])[:4]) if primary_role else "Python, React, PostgreSQL",
-                "difficulty": "Intermediate",
-                "why_recommended": "Builds high-priority skills demonstrated in your gap analysis.",
-            },
-            {
-                "id": "proj-curated-2",
-                "title": "Real-Time Distributed Event Processing System",
-                "slug": "distributed-event-processor",
-                "domain": "Software Engineering",
-                "tech_stack": "FastAPI, WebSockets, Redis, Docker",
-                "difficulty": "Advanced",
-                "why_recommended": "Demonstrates architectural design and throughput optimization.",
-            },
-        ]
-
-        fallback_prep = [
-            {
-                "id": "prep-curated-1",
-                "title": "Data Structures & Algorithmic Complexity Masterclass",
-                "file_name": "dsa-interview-guide.pdf",
-                "topic_id": "topic-dsa",
-                "link": "/placement-preparation",
-            },
-            {
-                "id": "prep-curated-2",
-                "title": "OOP Architecture, Clean Code & System Design",
-                "file_name": "oop-system-design-guide.pdf",
-                "topic_id": "topic-oop",
-                "link": "/placement-preparation",
-            },
-        ]
-
-        fallback_jobs = [
-            {
-                "id": "job-curated-1",
-                "title": f"Junior / Associate {role_label}",
-                "company_name": "AspirePath Tech Partners",
-                "location": "Bengaluru / Hybrid",
-                "job_type": "Full-time",
-                "work_mode": "Hybrid",
-                "domain": "Engineering",
-                "match_score": primary_role.get("match_percentage", 85) if primary_role else 85,
-                "matching_skills": primary_role.get("matched_skills", ["Problem Solving"]) if primary_role else ["Python"],
-                "apply_url": "/jobs",
-                "is_active": True,
-            }
-        ]
+        fallback_projects = []
+        fallback_prep = []
+        fallback_jobs = []
 
         roadmap = [
             {
@@ -917,7 +1035,7 @@ class CareerDiscoveryService:
             },
             {
                 "stage_id": 4,
-                "title": "ATS-Approved Resume Selection",
+                "title": "ATS-Friendly Resume Selection",
                 "description": "Select an ATS-tested resume layout to properly format your verified showcase projects and competencies.",
                 "action_label": "Select Resume Template",
                 "target_route": "/templates",
@@ -955,9 +1073,38 @@ class CareerDiscoveryService:
 
         return {
             "primary_role": primary_role,
+            "available_roles": scored_roles,
+            "scoring_version": "2.0",
             "recommended_roles": top_roles,
             "recommended_projects": fallback_projects,
             "recommended_preparation": fallback_prep,
             "matched_jobs": fallback_jobs,
             "roadmap": roadmap,
         }
+
+
+async def sync_confirmed_role(db, user_id, role_name):
+    """Use Skill Intelligence's target as the shared selection, preserving completed shared stages."""
+    from app.models.career_discovery import CareerAssessmentArchive
+    discovery = (await db.scalars(select(StudentCareerDiscovery).where(StudentCareerDiscovery.user_id == user_id))).first()
+    if not discovery or discovery.status != "completed" or role_name not in dict(listed_roles()):
+        return discovery
+    previous = (discovery.recommendations or {}).get("selected_role")
+    if previous == role_name:
+        return discovery
+    if discovery.recommendations:
+        db.add(CareerAssessmentArchive(user_id=user_id, kind="roadmap", snapshot=discovery.to_dict()))
+    data = {**discovery.to_dict(), "selected_role": role_name}
+    recommendations = await CareerDiscoveryService.generate_recommendations(data, db)
+    recommendations["selected_role"] = role_name
+    shared = {stage["stage_id"]: stage["status"] for stage in discovery.roadmap_progress or [] if stage["stage_id"] in (4, 7)}
+    history = (await db.execute(select(CareerAssessmentArchive).where(CareerAssessmentArchive.user_id == user_id,
+        CareerAssessmentArchive.kind == "roadmap").order_by(CareerAssessmentArchive.created_at.desc()).limit(20))).scalars()
+    prior = next((row.snapshot for row in history if row.snapshot.get("recommendations", {}).get("selected_role") == role_name), None)
+    statuses = {stage["stage_id"]: stage["status"] for stage in prior.get("roadmap_progress", [])} if prior else {}
+    statuses.update(shared)
+    for stage in recommendations["roadmap"]:
+        stage["status"] = statuses.get(stage["stage_id"], stage["status"])
+    discovery.recommendations = recommendations
+    discovery.roadmap_progress = recommendations["roadmap"]
+    return discovery

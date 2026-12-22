@@ -14,10 +14,11 @@ export const careerDiscoveryService = {
   },
 
   // Save a single question's answer incrementally
-  saveAnswer: async (questionId, answerOption) => {
+  saveAnswer: async (questionId, answerOption, sessionId) => {
     const res = await api.post('/career-discovery/save-answer', {
       question_id: questionId,
       answer_option: answerOption,
+      session_id: sessionId,
     });
     return res.data;
   },
@@ -29,8 +30,8 @@ export const careerDiscoveryService = {
   },
 
   // Submit assessment answers and compute recommendations + roadmap
-  submitAssessment: async (answers) => {
-    const res = await api.post('/career-discovery/submit-assessment', { answers });
+  submitAssessment: async (answers, sessionId) => {
+    const res = await api.post('/career-discovery/submit-assessment', { answers, session_id: sessionId });
     return res.data;
   },
 
@@ -45,6 +46,11 @@ export const careerDiscoveryService = {
     const res = await api.post('/career-discovery/update-roadmap', { stage_id: stageId, status });
     return res.data;
   },
+
+  selectRole: async (roleName) => (await api.post('/career-discovery/select-role', { role_name: roleName })).data,
+  history: async () => (await api.get('/career-discovery/history')).data,
+  getChallenge: async (role) => (await api.get('/career-discovery/challenge', { params: { role } })).data,
+  answerChallenge: async (role, answer, enjoyed) => (await api.post('/career-discovery/challenge', { role, answer, enjoyed })).data,
 
   // Reset discovery to retake
   resetDiscovery: async () => {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import PreparationHub from '@/components/placement/PreparationHub';
 import NextStepCard from '@/components/layout/NextStepCard';
 import { Link } from 'react-router-dom';
 import {
@@ -149,8 +150,10 @@ export default function PlacementPrepLandingPage() {
         </div>
       </div>
 
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-8"><PreparationHub /></div>
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        <h2 className="text-xl font-semibold mb-4">Study Library</h2>
         {error && (
           <Alert variant="danger" className="mb-6">
             {error}

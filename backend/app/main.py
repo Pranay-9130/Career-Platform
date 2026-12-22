@@ -14,6 +14,16 @@ logger = logging.getLogger(__name__)
 # Columns added to existing tables after first deploy. Production builds its
 # schema with create_all, which skips new columns on tables that already exist.
 POSTGRES_COLUMN_UPGRADES = (
+    "ALTER TABLE student_career_discoveries ADD COLUMN IF NOT EXISTS assessment_session VARCHAR(36)",
+    "ALTER TABLE student_career_discoveries ADD COLUMN IF NOT EXISTS assessment_version VARCHAR(20)",
+    "ALTER TABLE student_career_discoveries ADD COLUMN IF NOT EXISTS assessment_keys JSON",
+    "ALTER TABLE student_career_discoveries ADD COLUMN IF NOT EXISTS challenge_results JSON",
+    "ALTER TABLE institutions ADD COLUMN IF NOT EXISTS institutional_otp_enabled BOOLEAN NOT NULL DEFAULT true",
+    "ALTER TABLE institutions ADD COLUMN IF NOT EXISTS roster_enabled BOOLEAN NOT NULL DEFAULT false",
+    "ALTER TABLE institutions ADD COLUMN IF NOT EXISTS manual_enabled BOOLEAN NOT NULL DEFAULT false",
+    "ALTER TABLE student_memberships ADD COLUMN IF NOT EXISTS verification_route VARCHAR(20) NOT NULL DEFAULT 'institutional'",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uq_claiming_membership_roll ON student_memberships (institution_id, roll_number) WHERE status IN ('pending_approval', 'approved')",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uq_claiming_membership_email ON student_memberships (institutional_email) WHERE status IN ('pending_approval', 'approved')",
     "ALTER TABLE preparation_materials ADD COLUMN IF NOT EXISTS file_content BYTEA",
     "ALTER TABLE preparation_materials ADD COLUMN IF NOT EXISTS difficulty VARCHAR(20)",
     "ALTER TABLE preparation_materials ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ",

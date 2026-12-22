@@ -845,6 +845,7 @@ async def college_details(db: AsyncSession, user: User) -> list[dict]:
         out.append({
             "id": college.id, "name": college.name, "grading_scale": college.grading_scale,
             "cgpa_rule": college.cgpa_rule, "auto_link_enabled": college.auto_link_enabled,
+            "roster_enabled": college.roster_enabled,
             "domains": [{"domain": d.domain, "kind": d.kind} for d in domains],
             "team": [
                 {"name": name, "designation": row.designation, "email": row.institutional_email,

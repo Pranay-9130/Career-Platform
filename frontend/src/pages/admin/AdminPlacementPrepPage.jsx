@@ -1,3 +1,4 @@
+import PreparationBankAdmin from '@/components/placement/PreparationBankAdmin';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   BookOpen,
@@ -651,6 +652,7 @@ export default function AdminPlacementPrepPage() {
         </div>
       </div>
 
+      <PreparationBankAdmin />
       {successMsg && (
         <Alert variant="success" className="animate-in fade-in">
           {successMsg}

@@ -104,3 +104,7 @@ api_router.include_router(campus_drives_router)
 
 __all__ = ["api_router"]
 
+
+from app.api.routes.preparation_practice import router as preparation_practice_router, admin_router as preparation_bank_router
+api_router.include_router(preparation_practice_router)
+api_router.include_router(preparation_bank_router)

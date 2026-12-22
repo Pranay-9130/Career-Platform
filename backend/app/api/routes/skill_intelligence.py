@@ -138,6 +138,8 @@ async def set_target_role_preference(
         )
         db.add(pref)
 
+    from app.services.career_discovery_service import sync_confirmed_role
+    await sync_confirmed_role(db, current_user.id, pref.target_role)
     await db.commit()
     await db.refresh(pref)
     return TargetRolePreferenceResponse.model_validate(pref)

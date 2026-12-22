@@ -58,6 +58,10 @@ export function CodeForm({ email, onVerify, onResend, onEdit, busy }) {
 
 function StudentLinkForm({ colleges, link, initial, onSubmit, busy, busyKey = 'link', submitLabel, onCancel }) {
   const [form, setForm] = useState(() => initial || emptyLinkForm(link));
+  const [route, setRoute] = useState('institutional');
+  const college = colleges.find((item) => item.id === form.institution_id);
+  const methods = [ ['institutional', college?.institutional_otp_enabled ?? true, 'Institutional email'], ['roster', college?.roster_enabled, 'Authorized student roster'], ['manual', college?.manual_enabled, 'Manual review'] ].filter(([, enabled]) => enabled);
+  const selectedRoute = busyKey === 'change' ? 'institutional' : methods.some(([id]) => id === route) ? route : methods[0]?.[0];
   const [errors, setErrors] = useState({});
   const set = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -71,8 +75,9 @@ function StudentLinkForm({ colleges, link, initial, onSubmit, busy, busyKey = 'l
       onSubmit={(event) => {
         event.preventDefault();
         const found = validateLinkForm(form);
+        if (selectedRoute !== 'institutional') delete found.college_email;
         setErrors(found);
-        if (Object.keys(found).length === 0) onSubmit(form);
+        if (Object.keys(found).length === 0 && selectedRoute) onSubmit(busyKey === 'change' ? form : { ...form, verification_route: selectedRoute });
       }}
     >
       <Select label="College" name="institution_id" value={form.institution_id} onChange={set('institution_id')}
@@ -82,10 +87,16 @@ function StudentLinkForm({ colleges, link, initial, onSubmit, busy, busyKey = 'l
           <option key={college.id} value={college.id}>{college.name}</option>
         ))}
       </Select>
+      {busyKey !== 'change' && college && (
+        <Select label="Verification method" value={selectedRoute || ''} onChange={(event) => setRoute(event.target.value)}>
+          {methods.map(([id, , label]) => <option key={id} value={id}>{label}</option>)}
+        </Select>
+      )}
+      {selectedRoute !== 'institutional' && <p className="text-sm text-slate-600">We will use your verified AspirePath account email. {selectedRoute === 'roster' ? 'Enter the roll number recorded by your college.' : 'An administrator will review your request.'}</p>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="College email" name="college_email" type="email" autoComplete="email"
+        {selectedRoute === 'institutional' && <Input label="College email" name="college_email" type="email" autoComplete="email"
           placeholder="you@college.edu.in" value={form.college_email} onChange={set('college_email')}
-          error={errors.college_email} helperText="The email your college gave you." />
+          error={errors.college_email} helperText="The email your college gave you." />}
         <Input label="Roll number" name="roll_number" value={form.roll_number} onChange={set('roll_number')}
           error={errors.roll_number} />
       </div>
@@ -98,7 +109,7 @@ function StudentLinkForm({ colleges, link, initial, onSubmit, busy, busyKey = 'l
       </label>
       {errors.consent && <p className="text-xs text-red-600">{errors.consent}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" isLoading={busy === busyKey}>{submitLabel || 'Continue'}</Button>
+        <Button type="submit" isLoading={busy === busyKey}>{selectedRoute === 'institutional' ? (submitLabel || 'Continue') : 'Submit verification'}</Button>
         {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>}
       </div>
     </form>

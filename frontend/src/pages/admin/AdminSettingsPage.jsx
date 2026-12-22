@@ -102,6 +102,17 @@ export default function AdminSettingsPage() {
       {loading ? <p className="text-sm text-slate-500">Loading settings...</p> : null}
 
       <fieldset className={box} disabled={loading}>
+        <legend className="text-sm font-semibold text-slate-800 px-1">Product upgrade rollout</legend>
+        {[
+          ['adaptive_career_discovery', 'Adaptive Career Discovery assessment'],
+          ['interactive_preparation', 'Interactive Placement Preparation'],
+          ['ai_interview_feedback', 'Optional AI interview feedback'],
+        ].map(([key, title]) => <label key={key} className="flex items-center gap-3 text-sm text-slate-700">
+          <input type="checkbox" checked={Boolean(form[key])} onChange={(event) => setForm((prev) => ({ ...prev, [key]: event.target.checked }))} />{title}
+        </label>)}
+        <p className="text-xs text-slate-500">Enable pilot features after staging verification. Existing assessments and the Study Library remain available.</p>
+      </fieldset>
+      <fieldset className={box} disabled={loading}>
         <legend className="text-sm font-semibold text-slate-800 px-1">College survival kit tools</legend>
         {SURVIVAL_TOOL_IDS.map((id) => (
           <label key={id} className="flex items-center gap-3 text-sm text-slate-700">

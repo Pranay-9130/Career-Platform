@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.project_categories import PROJECT_CATEGORIES
+from app.core.config import settings as runtime_settings
 from app.models.platform_settings import PlatformSettings
 
 SETTINGS_KEY = "general"
@@ -42,7 +43,14 @@ def _default_format_details() -> Dict[str, FormatDetail]:
     return {f: FormatDetail(name=n, description=d) for f, (n, d) in DEFAULT_FORMAT_DETAILS.items()}
 
 
+def _pilot_default():
+    return runtime_settings.ENVIRONMENT.strip().lower() not in {"production", "prod", "release"}
+
+
 class GeneralSettings(BaseModel):
+    adaptive_career_discovery: bool = Field(default_factory=_pilot_default)
+    interactive_preparation: bool = Field(default_factory=_pilot_default)
+    ai_interview_feedback: bool = False
     survival_tools: Dict[str, bool] = Field(default_factory=lambda: {t: True for t in SURVIVAL_TOOLS})
     resume_formats: List[str] = Field(default_factory=lambda: list(RESUME_FORMATS))
     resume_format_details: Dict[str, FormatDetail] = Field(default_factory=_default_format_details)

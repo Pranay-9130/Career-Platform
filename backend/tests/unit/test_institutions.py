@@ -362,3 +362,72 @@ async def test_wrong_domain_error_names_the_accepted_domains(client, db_session)
     res = await client.post("/api/institutions/me/student", json=link_body(bare, email="ravi@aurora.edu.in"))
     assert res.status_code == 400
     assert "no student email domain" in res.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_roster_preview_exact_claim_and_policy(client, db_session):
+    admin = await make_user(db_session, "roster-admin@example.com", UserRole.ADMIN)
+    student = await make_user(db_session, "junior@example.com")
+    outsider = await make_user(db_session, "outsider@example.com")
+    college = await make_college(db_session)
+    act_as(admin)
+    response = await client.patch(f"/api/admin/institutions/{college.id}", json={"roster_enabled": True, "manual_enabled": True})
+    assert response.status_code == 200, response.text
+    path = f"/api/institutions/{college.id}/roster/import"
+    text = "full_name,roll_number,email,degree,branch,section,graduation_year\nJunior,roll001,junior@example.com,B.Tech,CSE,A,2028"
+    preview = await client.post(path, json={"csv_text": text})
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["changes"][0]["kind"] == "new"
+    confirmed = await client.post(path, json={"csv_text": text, "preview_token": preview.json()["preview_token"]})
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["counts"]["new"] == 1
+    act_as(outsider)
+    assert (await client.get(f"/api/institutions/{college.id}/roster")).status_code == 403
+    body = {"institution_id": str(college.id), "roll_number": "roll001", "verification_route": "roster", "consent": True}
+    assert (await client.post("/api/institutions/me/student", json=body)).status_code == 409
+    act_as(student)
+    response = await client.post("/api/institutions/me/student", json=body)
+    assert response.status_code == 202, response.text
+    assert response.json()["status"] == "approved"
+    assert response.json()["verification_route"] == "roster"
+    from app.models.placement_profile import PlacementProfile
+    profile = (await db_session.execute(select(PlacementProfile).where(PlacementProfile.user_id == student.id))).scalar_one()
+    assert profile.branch == "CSE" and profile.graduation_year == 2028 and not profile.verification
+    student.is_verified = False
+    await db_session.commit()
+    act_as(admin)
+    assert (await client.patch(f"/api/admin/institutions/{college.id}", json={"roster_enabled": False})).status_code == 200
+    act_as(student)
+    assert (await client.get("/api/institutions/me")).json()["student"]["status"] == "approved"
+
+
+@pytest.mark.asyncio
+async def test_manual_route_and_import_duplicates(client, db_session):
+    admin = await make_user(db_session, "manual-admin@example.com", UserRole.ADMIN)
+    student = await make_user(db_session, "manual-student@example.com")
+    college = await make_college(db_session)
+    act_as(admin)
+    assert (await client.patch(f"/api/admin/institutions/{college.id}", json={"institutional_otp_enabled": False, "manual_enabled": True, "roster_enabled": True})).status_code == 200
+    body = {"institution_id": str(college.id), "roll_number": "NEWROLL", "consent": True, "verification_route": "manual"}
+    act_as(student)
+    student.is_verified = False
+    await db_session.commit()
+    assert (await client.post("/api/institutions/me/student", json=body)).status_code == 403
+    student.is_verified = True
+    await db_session.commit()
+    response = await client.post("/api/institutions/me/student", json=body)
+    assert response.status_code == 202, response.text
+    assert response.json()["status"] == "pending_approval"
+    act_as(admin)
+    path = f"/api/institutions/{college.id}/roster/import"
+    text = "full_name,roll_number,email\nStudent,NEWROLL,manual-student@example.com\nDuplicate,NEWROLL,other@example.com"
+    preview = (await client.post(path, json={"csv_text": text})).json()
+    assert len(preview["errors"]) == 1
+    assert (await client.post(path, json={"csv_text": text, "preview_token": preview["preview_token"]})).status_code == 409
+    text = text.splitlines()[0] + "\n" + text.splitlines()[1]
+    preview = (await client.post(path, json={"csv_text": text})).json()
+    done = await client.post(path, json={"csv_text": text, "preview_token": preview["preview_token"]})
+    assert done.status_code == 200, done.text
+    assert done.json()["counts"]["linked"] == 1
+    act_as(student)
+    assert (await client.get("/api/institutions/me")).json()["student"]["status"] == "approved"

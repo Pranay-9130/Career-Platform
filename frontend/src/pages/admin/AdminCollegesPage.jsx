@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import RosterManager from '@/components/placement/RosterManager';
 import Alert from '@/components/common/Alert';
 import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
@@ -86,6 +87,9 @@ function collegeForm(college) {
     name: college?.name || '',
     status: college?.status || 'draft',
     auto_link_enabled: Boolean(college?.auto_link_enabled),
+    institutional_otp_enabled: college?.institutional_otp_enabled ?? true,
+    roster_enabled: Boolean(college?.roster_enabled),
+    manual_enabled: Boolean(college?.manual_enabled),
     grading_scale: college?.grading_scale || '',
     cgpa_rule: college?.cgpa_rule || '',
   };
@@ -135,6 +139,18 @@ function CollegeEditor({ college, onSaved, onCancel }) {
       </div>
       <Textarea label="CGPA rule (optional)" value={form.cgpa_rule} onChange={set('cgpa_rule')} rows={2}
         maxLength={2000} placeholder="For example: percentage = (CGPA - 0.75) x 10" />
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold">Membership verification methods</legend>
+        {[
+          ['institutional_otp_enabled', 'Institutional email'],
+          ['roster_enabled', 'Authorized student roster'],
+          ['manual_enabled', 'Manual review using verified account email'],
+        ].map(([key, label]) => (
+          <label key={key} className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form[key]} onChange={set(key)} />{label}
+          </label>
+        ))}
+      </fieldset>
       <label className="flex items-start gap-2 text-sm text-brand-text">
         <input type="checkbox" className="mt-1" checked={form.auto_link_enabled} onChange={set('auto_link_enabled')} />
         <span>
@@ -296,6 +312,7 @@ function CollegesTab({ confirm }) {
                   onCancel={() => setEditing(null)} />
               )}
               <DomainList college={college} onChanged={replace} confirm={confirm} />
+              {college.status === 'approved' && college.roster_enabled && <details><summary className="cursor-pointer text-sm font-medium">Manage student roster</summary><RosterManager collegeId={college.id} /></details>}
             </div>
           );
         })

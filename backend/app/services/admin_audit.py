@@ -16,6 +16,11 @@ logger = logging.getLogger(__name__)
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 ACTION_LABELS = {
+    "POST /api/admin/placement-preparation/question-bank/{item_id}/restore/{version}": "Restored question version",
+    "POST /api/admin/placement-preparation/question-bank/reports/{report_id}/resolve": "Resolved preparation question report",
+    "POST /api/admin/placement-preparation/question-bank/import": "Reviewed preparation question import",
+    "POST /api/admin/placement-preparation/question-bank/{item_id}/archive": "Archived preparation question",
+    "POST /api/admin/placement-preparation/question-bank/companies": "Published company preparation track",
     "POST /api/admin/projects/{identifier}/moderate": "Moderated a project",
     "POST /api/admin/project-reports/{report_id}/resolve": "Closed a project report",
     "PATCH /api/admin/users/{user_id}": "Changed a user account",

@@ -28,7 +28,11 @@ import { careerDiscoveryService } from '@/services/careerDiscoveryService';
 import { Button, Badge, Card } from '@/components/common';
 
 const AVAILABLE_INTERESTS = [
-  { id: 'web-dev', name: 'Web Development', desc: 'Modern responsive SPAs & PWAs' },
+  { id: 'web-dev', name: 'Web Development', desc: 'Build websites that people can use daily' },
+  { id: 'frontend', name: 'Frontend Development', desc: 'Design accessible interfaces and user interactions' },
+  { id: 'backend', name: 'Backend Development', desc: 'Build APIs and protect data' },
+  { id: 'data-analysis', name: 'Data Analysis', desc: 'Find trends in data and explain findings' },
+  { id: 'unsure', name: 'Not sure yet', desc: 'Explore a variety of fields' },
   { id: 'python-dev', name: 'Python Development', desc: 'APIs, scripting & backend systems' },
   { id: 'java-dev', name: 'Java Development', desc: 'Enterprise backends & distributed apps' },
   { id: 'fullstack-dev', name: 'Full Stack Development', desc: 'End-to-end frontend & backend architectures' },
@@ -65,8 +69,8 @@ export default function CareerDiscoveryPage() {
     college_name: '',
     degree: '',
     branch: '',
-    current_year: '3rd Year',
-    graduation_year: 2026,
+    current_year: '',
+    graduation_year: '',
   });
 
   const [interests, setInterests] = useState([]);
@@ -87,11 +91,18 @@ export default function CareerDiscoveryPage() {
 
   // Assessment questions & answers
   const [assessmentQuestions, setAssessmentQuestions] = useState([]);
+  const [sessionId, setSessionId] = useState(null);
+  const [savingAnswer, setSavingAnswer] = useState(false);
+  const [exploreRole, setExploreRole] = useState('');
+  const [challenge, setChallenge] = useState(null);
+  const [challengeAnswer, setChallengeAnswer] = useState('');
+  const [enjoyed, setEnjoyed] = useState('');
+  const [history, setHistory] = useState([]);
   const [assessmentAnswers, setAssessmentAnswers] = useState({});
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
 
   // Active tab in results view
-  const [resultsTab, setResultsTab] = useState('roadmap'); // 'roadmap' | 'roles' | 'projects' | 'jobs'
+  const [resultsTab, setResultsTab] = useState('overview'); // 'roadmap' | 'roles' | 'projects' | 'jobs'
 
   // Load initial discovery state
   useEffect(() => {
@@ -109,12 +120,11 @@ export default function CareerDiscoveryPage() {
         setViewMode('results');
       } else if (data.status === 'assessment_ready' && data.assessment_questions?.length > 0) {
         setAssessmentQuestions(data.assessment_questions);
+        setSessionId(data.assessment_session);
         const savedAnswers = data.assessment_answers || {};
         setAssessmentAnswers(savedAnswers);
         const firstUnanswered = data.assessment_questions.findIndex((q) => !savedAnswers[q.id]);
-        if (firstUnanswered !== -1) {
-          setCurrentQuestionIdx(firstUnanswered);
-        }
+        setCurrentQuestionIdx(firstUnanswered === -1 ? data.assessment_questions.length - 1 : firstUnanswered);
         setViewMode('assessment');
       } else {
         setViewMode('questionnaire');
@@ -137,9 +147,9 @@ export default function CareerDiscoveryPage() {
   };
 
   const handleInterestToggle = (name) => {
-    setInterests((prev) =>
-      prev.includes(name) ? prev.filter((i) => i !== name) : [...prev, name]
-    );
+    setInterests((prev) => name === 'Not sure yet'
+      ? (prev.includes(name) ? [] : [name])
+      : prev.includes(name) ? prev.filter((i) => i !== name) : [...prev.filter((item) => item !== 'Not sure yet'), name]);
   };
 
   const handleSkillAdd = (skillName) => {
@@ -194,6 +204,7 @@ export default function CareerDiscoveryPage() {
       // Generate customized questions
       const res = await careerDiscoveryService.generateAssessment();
       setAssessmentQuestions(res.questions);
+      setSessionId(res.session_id);
       setAssessmentAnswers({});
       setCurrentQuestionIdx(0);
       setViewMode('assessment');
@@ -212,14 +223,16 @@ export default function CareerDiscoveryPage() {
     }));
     setError(null);
     try {
-      await careerDiscoveryService.saveAnswer(qId, optionId);
+      setSavingAnswer(true);
+      const saved = await careerDiscoveryService.saveAnswer(qId, optionId, sessionId);
+      if (saved.questions) setAssessmentQuestions(saved.questions);
     } catch (saveErr) {
-      console.warn('Auto-saving answer in background:', saveErr);
-    }
+      setError('Your answer has not been saved yet. Select it again to retry.');
+    } finally { setSavingAnswer(false); }
   };
 
   const handleSubmitAssessment = async () => {
-    const totalQ = assessmentQuestions.length || 5;
+    const totalQ = assessmentQuestions.length;
     const answeredCount = Object.keys(assessmentAnswers).length;
     if (answeredCount < totalQ) {
       setError(`Please answer all ${totalQ} questions before submitting (currently answered: ${answeredCount}/${totalQ}).`);
@@ -229,9 +242,10 @@ export default function CareerDiscoveryPage() {
     try {
       setSubmitting(true);
       setError(null);
-      const res = await careerDiscoveryService.submitAssessment(assessmentAnswers);
+      const res = await careerDiscoveryService.submitAssessment(assessmentAnswers, sessionId);
       setDiscoveryState(res);
       setViewMode('results');
+      setResultsTab('overview');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('Failed to submit assessment:', err);
@@ -247,6 +261,49 @@ export default function CareerDiscoveryPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const startChallenge = async (role) => {
+    setError(null);
+    try {
+      const question = await careerDiscoveryService.getChallenge(role);
+      setChallenge({ role, question });
+      setChallengeAnswer('');
+      setEnjoyed('');
+    } catch (err) { setError(err.response?.data?.detail || 'Challenge unavailable.'); }
+  };
+
+  const finishChallenge = async () => {
+    setSubmitting(true);
+    try {
+      const data = await careerDiscoveryService.answerChallenge(challenge.role, challengeAnswer, enjoyed === '' ? null : enjoyed === 'yes');
+      setDiscoveryState(data.discovery);
+      setChallenge({ ...challenge, result: data.challenge });
+    } catch (err) { setError(err.response?.data?.detail || 'Could not save challenge.'); }
+    finally { setSubmitting(false); }
+  };
+
+  const confirmRole = async (name) => {
+    if (!name) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      setDiscoveryState(await careerDiscoveryService.selectRole(name));
+      setResultsTab('roadmap');
+    } catch (err) { setError(err.response?.data?.detail || 'Could not select your career. Try again.'); }
+    finally { setSubmitting(false); }
+  };
+
+  const downloadReport = () => {
+    const roles = discoveryState.recommendations?.recommended_roles || [];
+    const lines = ['AspirePath Career Discovery', 'Indicative guidance – scores are provisional.',
+      ...roles.flatMap((role) => [role.role_name, `Suitability: ${role.suitability ?? 'Not assessed'}`,
+        `Readiness: ${role.readiness ?? 'Not enough evidence'}`, `Strengths: ${role.matched_skills?.join(', ')}`,
+        `Next skills: ${role.missing_skills?.join(', ')}`, ''])];
+    const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'aspirepath-career-report.txt'; link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleRoadmapToggle = async (stageId, currentStatus) => {
@@ -321,17 +378,17 @@ export default function CareerDiscoveryPage() {
             <div className="space-y-3">
               <p className="text-sm font-medium text-brand-primary">Your career path</p>
               <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-slate-900">
-                {primary_role?.role_name || 'Software Engineer'}
+                {primary_role?.role_name || 'Explore your career options'}
               </h1>
               <p className="text-slate-600 text-sm max-w-2xl leading-relaxed">
-                {primary_role?.description || 'Your skills and interests match this path well.'}
+                {primary_role?.description || 'Choose a career based on your interests and available evidence.'}
               </p>
 
               <dl className="flex flex-wrap items-center gap-2.5 pt-1 text-sm">
                 <div className="px-3 py-1.5 rounded-xl bg-brand-bg border border-slate-200 flex items-center gap-2">
                   <TrendingUp className="w-4 h-4 text-brand-primary" aria-hidden="true" />
                   <dt className="text-slate-600">Match</dt>
-                  <dd className="font-semibold text-slate-900">{primary_role?.match_percentage || 85}%</dd>
+                  <dd className="font-semibold text-slate-900">{primary_role?.suitability != null ? `${primary_role.suitability}%` : primary_role?.match_percentage != null ? `${primary_role.match_percentage}% (legacy)` : 'Not enough evidence'}</dd>
                 </div>
                 <div className="px-3 py-1.5 rounded-xl bg-brand-bg border border-slate-200 flex items-center gap-2">
                   <BrainCircuit className="w-4 h-4 text-brand-primary" aria-hidden="true" />
@@ -364,6 +421,7 @@ export default function CareerDiscoveryPage() {
 
         {/* Navigation Tabs */}
         <div className="border-b border-slate-200 flex items-center gap-2 overflow-x-auto pb-1 text-xs sm:text-sm font-semibold">
+          <button type="button" className={`px-4 py-2.5 whitespace-nowrap rounded-xl ${resultsTab === 'overview' ? 'bg-blue-50 text-blue-700' : 'text-slate-600'}`} onClick={() => setResultsTab('overview')}>Career Overview</button>
           <button
             type="button"
             onClick={() => setResultsTab('roadmap')}
@@ -418,6 +476,28 @@ export default function CareerDiscoveryPage() {
         </div>
 
         {/* TAB 1: 7-STAGE ACTIONABLE ROADMAP */}
+        {resultsTab === 'overview' && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+            <h2 className="text-xl font-semibold">Your career overview</h2>
+            <p className="text-sm text-slate-600">Suitability reflects your ranked interests and activity preferences. Readiness reflects observed answers and declared skills. Results are indicative and may be provisional.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg bg-slate-50 p-4"><p className="text-sm">Suitability</p><p className="text-xl font-semibold">{primary_role?.suitability == null ? 'Insufficient evidence' : `${primary_role.suitability}%`}</p></div>
+              <div className="rounded-lg bg-slate-50 p-4"><p className="text-sm">Readiness</p><p className="text-xl font-semibold">{primary_role?.readiness == null ? 'Insufficient evidence' : `${primary_role.readiness}%`}</p><p className="text-xs">{primary_role?.evidence_count || 0} relevant responses · {primary_role?.confidence || 'provisional'}</p></div>
+            </div>
+            <p className="text-sm"><strong>Strengths</strong> {primary_role?.matched_skills?.join(', ') || 'Explore and practise to build your evidence.'}</p>
+            <p className="text-sm"><strong>Skills to build</strong> {primary_role?.missing_skills?.join(', ') || 'Choose a career to see its skills.'}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setResultsTab('roles')}>Compare and choose a career</Button>
+              <Button variant="outline" onClick={downloadReport}>Download report</Button>
+              <Button variant="outline" onClick={async () => {
+                try { setHistory(await careerDiscoveryService.history()); }
+                catch { setError('Unable to load history.'); }
+              }}>View assessment history</Button>
+            </div>
+            {history.length > 0 && <ul className="text-sm space-y-1">{history.map((item, index) => <li key={index}>{new Date(item.date).toLocaleDateString()} – {item.kind === 'assessment' ? 'Past assessment' : 'Past career roadmap'} {item.result && `(${item.result.score}/${item.result.total} technical questions)`}</li>)}</ul>}
+            <p className="text-sm text-slate-500">{discoveryState.recommendations.selected_role ? `Confirmed role: ${discoveryState.recommendations.selected_role}` : 'Confirm a target role to connect your Skill Intelligence and preparation plan.'}</p>
+          </section>
+        )}
         {resultsTab === 'roadmap' && (
           <div className="space-y-4">
             <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 flex items-start gap-3">
@@ -496,7 +576,24 @@ export default function CareerDiscoveryPage() {
 
         {/* TAB 2: MATCHED CAREER PATHS */}
         {resultsTab === 'roles' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2 items-end">
+              <label className="text-sm">Explore any career<select className="block rounded-lg border p-2" value={exploreRole} onChange={(e) => setExploreRole(e.target.value)}>
+                <option value="">Choose a career</option>{(discoveryState.recommendations.available_roles || recommended_roles || []).map((role) => <option key={role.role_name}>{role.role_name}</option>)}
+              </select></label>
+              <Button disabled={submitting || !exploreRole} onClick={() => confirmRole(exploreRole)}>Confirm target career</Button>
+            </div>
+            {challenge && <section className="rounded-xl border bg-white p-4 space-y-3">
+              <h3 className="font-semibold">Try {challenge.role}</h3>
+              <p className="text-sm">{challenge.question.question}</p>
+              {challenge.result ? <p className="text-sm">{challenge.result.correct ? 'Correct. ' : 'Review: '}{challenge.result.explanation}</p> : <>
+                {challenge.question.options.map((option) => <label key={option.id} className="flex gap-2 text-sm"><input type="radio" name="career-challenge" checked={challengeAnswer === option.id} onChange={() => setChallengeAnswer(option.id)} />{option.text}</label>)}
+                <label className="block text-sm">Did you enjoy this activity?<select className="block border rounded p-2" value={enjoyed} onChange={(e) => setEnjoyed(e.target.value)}><option value="">Prefer not to answer</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+                <Button disabled={!challengeAnswer || submitting} onClick={finishChallenge}>Save challenge</Button>
+              </>}
+              <Button variant="ghost" onClick={() => setChallenge(null)}>Close</Button>
+            </section>}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {recommended_roles?.map((role, idx) => (
               <div
                 key={role.role_name}
@@ -507,10 +604,10 @@ export default function CareerDiscoveryPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">
-                      {idx === 0 ? 'Top Match' : `Option ${idx + 1}`}
+                      {role.suitability != null && role.suitability === recommended_roles[0]?.suitability ? 'Highest suitability' : 'Explore career'}
                     </span>
                     <span className="text-xs font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">
-                      {role.match_percentage}% Fit
+                      {role.suitability == null ? 'No suitability score' : `${role.suitability}% suitability`}
                     </span>
                   </div>
 
@@ -521,6 +618,7 @@ export default function CareerDiscoveryPage() {
                     </p>
                   </div>
 
+                  <p className="text-xs text-slate-600">Readiness: {role.readiness == null ? 'Not enough evidence' : `${role.readiness}%`} · {role.confidence || 'provisional'}</p>
                   {/* Skills Ready */}
                   <div className="space-y-1.5 pt-2 border-t border-slate-100">
                     <p className="text-[10px] font-bold uppercase text-slate-500">Ready Skills ({role.matched_skills?.length || 0})</p>
@@ -550,13 +648,11 @@ export default function CareerDiscoveryPage() {
                   </div>
                 </div>
 
-                <Link to="/skill-intelligence" className="pt-2">
-                  <Button variant="outline" size="sm" fullWidth className="text-xs font-semibold text-brand-primary">
-                    Open Skill Matrix
-                  </Button>
-                </Link>
+                <Button variant="outline" onClick={() => startChallenge(role.role_name)} size="sm">Try this career</Button>
+                <Button disabled={submitting} onClick={() => confirmRole(role.role_name)} variant="outline" size="sm">Confirm this career</Button>
               </div>
             ))}
+            </div>
           </div>
         )}
 
@@ -738,7 +834,7 @@ export default function CareerDiscoveryPage() {
         <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-800">
           <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <p>
-            This 5-question indicative assessment identifies your conceptual readiness and domain gaps. It is used strictly for personalized guidance and is not an official test.
+            This indicative assessment identifies your conceptual readiness and domain gaps. It is used strictly for personalized guidance and is not an official test.
           </p>
         </div>
 
@@ -768,12 +864,13 @@ export default function CareerDiscoveryPage() {
 
           {/* Options List */}
           <div className="space-y-2.5">
-            {currentQ.options?.map((opt) => {
+            {[...(currentQ.options || []), { id: 'U', text: "I don’t know yet" }].map((opt) => {
               const isSelected = assessmentAnswers[currentQ.id] === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
+                  disabled={savingAnswer}
                   onClick={() => handleSelectAnswer(currentQ.id, opt.id)}
                   className={`w-full text-left p-4 rounded-2xl border text-xs sm:text-sm font-medium transition-all flex items-center justify-between group ${
                     isSelected
@@ -851,7 +948,7 @@ export default function CareerDiscoveryPage() {
           Find your career path
         </h1>
         <p className="text-slate-600 text-sm max-w-xl mx-auto">
-          Takes 3 to 5 minutes. Answer a few questions about your interests, skills and goals, and get a 7-stage roadmap made for you.
+          Save and resume at any time. Answer a few questions about your interests, skills and goals, and get a 7-stage roadmap made for you.
         </p>
       </div>
 
@@ -930,6 +1027,7 @@ export default function CareerDiscoveryPage() {
                   onChange={(e) => setEducation({ ...education, current_year: e.target.value })}
                   className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 bg-white"
                 >
+                  <option value="">Choose if known</option>
                   <option value="1st Year">1st Year</option>
                   <option value="2nd Year">2nd Year</option>
                   <option value="3rd Year">3rd Year</option>
@@ -943,8 +1041,8 @@ export default function CareerDiscoveryPage() {
                 <input
                   id="discovery-graduation-year"
                   type="number"
-                  value={education.graduation_year}
-                  onChange={(e) => setEducation({ ...education, graduation_year: parseInt(e.target.value, 10) || 2026 })}
+                  value={education.graduation_year ?? ''}
+                  onChange={(e) => setEducation({ ...education, graduation_year: e.target.value ? Number(e.target.value) : null })}
                   className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
                 />
               </div>
@@ -960,6 +1058,7 @@ export default function CareerDiscoveryPage() {
               <p className="text-xs text-slate-500">Select one or more domains you are passionate about or want to explore.</p>
             </div>
 
+            <p className="text-xs text-slate-500">Select your three primary interests in priority order. Additional selections are secondary.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {AVAILABLE_INTERESTS.map((item) => {
                 const isSelected = interests.includes(item.name);
@@ -975,7 +1074,7 @@ export default function CareerDiscoveryPage() {
                     }`}
                   >
                     <div>
-                      <p className="font-bold text-sm text-slate-900">{item.name}</p>
+                      <p className="font-bold text-sm text-slate-900">{item.name}{isSelected && item.name !== 'Not sure yet' && interests.indexOf(item.name) < 3 ? ` (#${interests.indexOf(item.name) + 1})` : ''}</p>
                       <p className="text-[11px] text-slate-500 mt-0.5">{item.desc}</p>
                     </div>
                     {isSelected ? (
@@ -1096,6 +1195,11 @@ export default function CareerDiscoveryPage() {
 
             <div className="space-y-3">
               <div>
+                <label className="block text-xs font-semibold text-slate-700">Which activity would you choose first?
+                  <select className="block w-full mt-1 rounded-lg border p-2" value={careerGoals.preferred_activity || ''} onChange={(e) => setCareerGoals({ ...careerGoals, preferred_activity: e.target.value })}>
+                    <option value="">Not sure yet</option><option value="Frontend Development">Design accessible screens</option><option value="Backend Development">Build an API</option><option value="Data Analysis">Analyze a dataset</option><option value="Data Science & AI">Evaluate a predictive model</option><option value="Cloud & DevOps">Deploy and monitor an app</option><option value="Software Testing">Find and reproduce a defect</option><option value="Cybersecurity">Investigate suspicious activity</option><option value="Mobile Development">Build a mobile experience</option>
+                  </select>
+                </label>
                 <label htmlFor="discovery-current-focus" className="text-xs font-bold text-slate-700">What is your primary current focus?</label>
                 <select
                   id="discovery-current-focus"

@@ -1,10 +1,15 @@
 """College linking: students and faculty prove a college email, then an admin approves (AspirePath 2.0, P1)."""
 import json
+import csv
+import io
+import hashlib
+import re
 from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +27,8 @@ from app.models.institution import (
     MembershipEvent,
     MembershipRequest,
     StudentMembership,
+    StudentRoster,
+    RosterAudit,
 )
 from app.models.user import User, UserRole
 from app.services import institutions as links
@@ -41,6 +48,9 @@ class InstitutionOption(BaseModel):
     id: UUID
     name: str
     slug: str
+    institutional_otp_enabled: bool = True
+    roster_enabled: bool = False
+    manual_enabled: bool = False
 
 
 class StudentLinkRead(BaseModel):
@@ -49,6 +59,7 @@ class StudentLinkRead(BaseModel):
     institution_name: str
     institutional_email: str
     roll_number: str
+    verification_route: str = "institutional"
     status: str
     reason: Optional[str] = None
     email_verified_at: Optional[datetime] = None
@@ -132,7 +143,8 @@ class StudentLinkInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     institution_id: UUID
-    college_email: str = Field(..., min_length=5, max_length=255)
+    college_email: str = Field("", max_length=255)
+    verification_route: Literal["institutional", "roster", "manual"] = "institutional"
     roll_number: str = Field(..., min_length=1, max_length=40)
     consent: bool
 
@@ -164,6 +176,9 @@ class InstitutionRead(BaseModel):
     slug: str
     status: str
     auto_link_enabled: bool
+    institutional_otp_enabled: bool = True
+    roster_enabled: bool = False
+    manual_enabled: bool = False
     grading_scale: Optional[str] = None
     cgpa_rule: Optional[str] = None
     domains: List[DomainRead] = []
@@ -181,6 +196,9 @@ class InstitutionInput(BaseModel):
     slug: Optional[str] = Field(None, max_length=120)
     status: Literal[INSTITUTION_STATUSES] = "draft"
     auto_link_enabled: bool = False
+    institutional_otp_enabled: bool = True
+    roster_enabled: bool = False
+    manual_enabled: bool = False
     grading_scale: Optional[str] = Field(None, max_length=20)
     cgpa_rule: Optional[str] = Field(None, max_length=2000)
 
@@ -191,6 +209,9 @@ class InstitutionUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=2, max_length=200)
     status: Optional[Literal[INSTITUTION_STATUSES]] = None
     auto_link_enabled: Optional[bool] = None
+    institutional_otp_enabled: Optional[bool] = None
+    roster_enabled: Optional[bool] = None
+    manual_enabled: Optional[bool] = None
     grading_scale: Optional[str] = Field(None, max_length=20)
     cgpa_rule: Optional[str] = Field(None, max_length=2000)
 
@@ -240,6 +261,7 @@ def _student_read(row: StudentMembership, names: dict) -> dict:
     return dict(
         id=row.id, institution_id=row.institution_id, institution_name=names.get(row.institution_id, ""),
         institutional_email=row.institutional_email, roll_number=row.roll_number, status=row.status,
+        verification_route=row.verification_route,
         reason=row.reason, email_verified_at=row.email_verified_at, decided_at=row.decided_at,
         created_at=row.created_at,
     )
@@ -295,7 +317,7 @@ async def list_colleges(db: AsyncSession = Depends(get_db)):
     rows = await db.execute(
         select(Institution).where(Institution.status == "approved").order_by(Institution.name)
     )
-    return [InstitutionOption(id=i.id, name=i.name, slug=i.slug) for i in rows.scalars()]
+    return [InstitutionOption(id=i.id, name=i.name, slug=i.slug, institutional_otp_enabled=i.institutional_otp_enabled, roster_enabled=i.roster_enabled, manual_enabled=i.manual_enabled) for i in rows.scalars()]
 
 
 @router.get("/me", response_model=MyLinks)
@@ -317,7 +339,7 @@ async def my_links(user: User = Depends(get_current_active_user), db: AsyncSessi
         faculty=[FacultyLinkRead(**_faculty_read(f, names)) for f in faculty],
         change_request=ChangeRequestRead(**_change_read(change, names)) if change else None,
         suggested_college=(
-            InstitutionOption(id=suggestion.id, name=suggestion.name, slug=suggestion.slug) if suggestion else None
+            InstitutionOption(id=suggestion.id, name=suggestion.name, slug=suggestion.slug, institutional_otp_enabled=suggestion.institutional_otp_enabled, roster_enabled=suggestion.roster_enabled, manual_enabled=suggestion.manual_enabled) if suggestion else None
         ),
         recovery=await _recovery_out(db, user),
     )
@@ -329,7 +351,9 @@ async def link_college(
 ):
     _not_admin(user)
     _limit_codes(user)
-    row = await links.start_student_link(db, user, body.institution_id, body.college_email, body.roll_number, body.consent)
+    if body.verification_route == "institutional" and len(body.college_email.strip()) < 5:
+        raise HTTPException(422, "Enter your college email.")
+    row = await links.start_student_link(db, user, body.institution_id, body.college_email, body.roll_number, body.consent, body.verification_route)
     return StudentLinkRead(**_student_read(row, await _names(db, [row.institution_id])))
 
 
@@ -453,7 +477,8 @@ async def _institution_read(db: AsyncSession, institution: Institution) -> Insti
 
     return InstitutionRead(
         id=institution.id, name=institution.name, slug=institution.slug, status=institution.status,
-        auto_link_enabled=institution.auto_link_enabled, grading_scale=institution.grading_scale,
+        auto_link_enabled=institution.auto_link_enabled, institutional_otp_enabled=institution.institutional_otp_enabled,
+        roster_enabled=institution.roster_enabled, manual_enabled=institution.manual_enabled, grading_scale=institution.grading_scale,
         cgpa_rule=institution.cgpa_rule, created_at=institution.created_at,
         domains=[DomainRead(id=d.id, domain=d.domain, kind=d.kind) for d in domains],
         approved_students=await count(StudentMembership, ("approved",)),
@@ -481,7 +506,10 @@ async def admin_add_college(body: InstitutionInput, db: AsyncSession = Depends(g
     slug = links.slugify(body.slug or body.name)
     if (await db.execute(select(Institution.id).where(Institution.slug == slug))).first():
         raise HTTPException(status.HTTP_409_CONFLICT, "A college with this short name already exists.")
+    if not (body.institutional_otp_enabled or body.roster_enabled or body.manual_enabled):
+        raise HTTPException(422, "Enable at least one verification method.")
     institution = Institution(
+        institutional_otp_enabled=body.institutional_otp_enabled, roster_enabled=body.roster_enabled, manual_enabled=body.manual_enabled,
         name=body.name.strip(), slug=slug, status=body.status, auto_link_enabled=body.auto_link_enabled,
         grading_scale=(body.grading_scale or "").strip() or None, cgpa_rule=(body.cgpa_rule or "").strip() or None,
     )
@@ -493,6 +521,8 @@ async def admin_add_college(body: InstitutionInput, db: AsyncSession = Depends(g
 @admin_router.patch("/{institution_id}", response_model=InstitutionRead)
 async def admin_edit_college(institution_id: UUID, body: InstitutionUpdate, db: AsyncSession = Depends(get_db)):
     institution = await _get_institution(db, institution_id)
+    await db.execute(select(Institution.id).where(Institution.id == institution_id).with_for_update())
+    await db.refresh(institution)
     data = body.model_dump(exclude_unset=True)
     for field in ("grading_scale", "cgpa_rule"):
         if field in data:
@@ -501,9 +531,11 @@ async def admin_edit_college(institution_id: UUID, body: InstitutionUpdate, db: 
         if data["name"] is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Name is required.")
         data["name"] = data["name"].strip()
-    for field in ("status", "auto_link_enabled"):
+    for field in ("status", "auto_link_enabled", "institutional_otp_enabled", "roster_enabled", "manual_enabled"):
         if field in data and data[field] is None:
             data.pop(field)
+    if not any(data.get(field, getattr(institution, field)) for field in ("institutional_otp_enabled", "roster_enabled", "manual_enabled")):
+        raise HTTPException(422, "Enable at least one verification method.")
     for field, value in data.items():
         setattr(institution, field, value)
     await db.commit()
@@ -673,3 +705,229 @@ async def admin_faculty_history(membership_id: UUID, db: AsyncSession = Depends(
     if not await db.get(FacultyMembership, membership_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Request not found.")
     return await _history(db, "faculty", membership_id)
+
+
+# Roster access derives from an approved placement faculty membership.
+async def _roster_college(db, user, institution_id, lock=False):
+    if user.role != UserRole.ADMIN and institution_id not in await links.approved_faculty_institution_ids(db, user):
+        raise HTTPException(403, "College roster access is restricted.")
+    query = select(Institution).where(Institution.id == institution_id, Institution.status == "approved")
+    college = (await db.execute(query.with_for_update() if lock else query)).scalar_one_or_none()
+    if not college or not college.roster_enabled:
+        raise HTTPException(403, "Roster verification is unavailable.")
+    return college
+
+
+ROSTER_COLUMNS = ("full_name", "roll_number", "email", "degree", "branch", "section", "graduation_year")
+ROSTER_REQUIRED = set(ROSTER_COLUMNS[:3])
+
+
+class RosterImport(BaseModel):
+    csv_text: str = Field(..., min_length=1, max_length=500000)
+    preview_token: Optional[str] = None
+
+
+def _parse_roster(text):
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff"), newline=""))
+    if not reader.fieldnames or not ROSTER_REQUIRED.issubset(reader.fieldnames) or not set(reader.fieldnames).issubset(ROSTER_COLUMNS) or len(set(reader.fieldnames)) != len(reader.fieldnames):
+        raise HTTPException(422, "Use the template column headings.")
+    rows, errors, seen, emails = [], [], set(), set()
+    for index, raw in enumerate(reader, 2):
+        if index > 1001:
+            raise HTTPException(422, "Import at most 1,000 rows.")
+        if None in raw or any(v is None for v in raw.values()):
+            errors.append({"row": index, "message": "Incorrect number of columns."})
+            continue
+        row = {key: (raw.get(key) or "").strip() for key in ROSTER_COLUMNS}
+        row["roll_number"] = row["roll_number"].upper()
+        row["email"] = links.normalize_email(row["email"])
+        lengths = (150, 40, 255, 120, 120, 40, 4)
+        if any(len(row[key]) > limit or row[key].startswith(("=", "+", "-", "@")) for key, limit in zip(ROSTER_COLUMNS, lengths)):
+            errors.append({"row": index, "message": "Invalid length or spreadsheet formula."})
+            continue
+        if any(not row[key] for key in ROSTER_REQUIRED) or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", row["email"]):
+            errors.append({"row": index, "message": "Name, roll and valid email are required."})
+            continue
+        if row["roll_number"] in seen:
+            errors.append({"row": index, "message": "Duplicate roll number."})
+            continue
+        if row["email"] in emails:
+            errors.append({"row": index, "message": "Duplicate authorized email."})
+            continue
+        emails.add(row["email"])
+        seen.add(row["roll_number"])
+        year = row["graduation_year"]
+        if year and (not year.isdecimal() or not 1900 <= int(year) <= 2200):
+            errors.append({"row": index, "message": "Invalid graduation year."})
+            continue
+        row["graduation_year"] = int(year) if year else None
+        rows.append((index, row))
+    return rows, errors
+
+
+def _roster_read(row):
+    return {"id": str(row.id), **{key: getattr(row, key) for key in ROSTER_COLUMNS},
+            "active": row.active, "claimed": row.claimed_user_id is not None}
+
+
+@router.get("/{institution_id}/roster/template", response_class=PlainTextResponse)
+async def roster_template(institution_id: UUID, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    await _roster_college(db, user, institution_id)
+    return PlainTextResponse(",".join(ROSTER_COLUMNS) + "\n", headers={"Content-Disposition": "attachment; filename=student-roster.csv"})
+
+
+@router.get("/{institution_id}/roster")
+async def roster_list(institution_id: UUID, q: str = Query("", max_length=100), offset: int = Query(0, ge=0), user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    await _roster_college(db, user, institution_id)
+    query = select(StudentRoster).where(StudentRoster.institution_id == institution_id)
+    if q:
+        query = query.where(StudentRoster.roll_number.contains(q.upper()) | StudentRoster.full_name.ilike(f"%{q}%"))
+    rows = (await db.execute(query.order_by(StudentRoster.roll_number).offset(offset).limit(100))).scalars()
+    return [_roster_read(row) for row in rows]
+
+
+@router.post("/{institution_id}/roster/import")
+async def roster_import(institution_id: UUID, body: RosterImport, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    _limit_codes(user)
+    await _roster_college(db, user, institution_id, lock=True)
+    rows, errors = _parse_roster(body.csv_text)
+    rolls = [row["roll_number"] for _, row in rows]
+    current = {row.roll_number: row for row in (await db.execute(select(StudentRoster).where(
+        StudentRoster.institution_id == institution_id, StudentRoster.roll_number.in_(rolls)))).scalars()}
+    existing_emails = {row.email: row.roll_number for row in (await db.execute(select(StudentRoster).where(
+        StudentRoster.institution_id == institution_id, StudentRoster.email.in_([data["email"] for _, data in rows])))).scalars()}
+    changes = []
+    for index, data in rows:
+        if data["email"] in existing_emails and existing_emails[data["email"]] != data["roll_number"]:
+            errors.append({"row": index, "message": "Email is already assigned to another record. Review the roll number."})
+            continue
+        old = current.get(data["roll_number"])
+        if old and old.claimed_user_id and any(getattr(old, k) != data[k] for k in ROSTER_COLUMNS):
+            errors.append({"row": index, "message": "Linked records require individual review."})
+            continue
+        kind = "new" if not old else "changed" if any(getattr(old, k) != data[k] for k in ROSTER_COLUMNS) else "unchanged"
+        changes.append({"row": index, "roll_number": data["roll_number"], "kind": kind})
+    fingerprint = hashlib.sha256(json.dumps([str(institution_id), str(user.id), body.csv_text,
+        [(r, _roster_read(current[r])) for r in sorted(current)], changes, errors], sort_keys=True).encode()).hexdigest()
+    if body.preview_token is None:
+        return {"preview_token": fingerprint, "changes": changes, "errors": errors}
+    if body.preview_token != fingerprint or errors:
+        raise HTTPException(409, "Preview again and correct all errors before importing.")
+    for _, data in rows:
+        old = current.get(data["roll_number"])
+        if old:
+            for key, value in data.items():
+                setattr(old, key, value)
+        else:
+            db.add(StudentRoster(institution_id=institution_id, **data))
+    await db.flush()
+    # A previously registered account may be matched only when it supplied a roll and
+    # consented to a pending personal-email link. Email alone never creates membership.
+    matched = 0
+    pending = (await db.execute(select(StudentMembership, User, StudentRoster)
+        .join(User, User.id == StudentMembership.user_id)
+        .join(StudentRoster, (StudentRoster.institution_id == StudentMembership.institution_id) &
+              (StudentRoster.roll_number == StudentMembership.roll_number) &
+              (StudentRoster.email == User.email))
+        .where(StudentMembership.institution_id == institution_id, StudentMembership.status == "pending_approval",
+            StudentMembership.verification_route == "manual", User.is_verified.is_(True), User.is_active.is_(True),
+            StudentRoster.active.is_(True), StudentRoster.claimed_user_id.is_(None),
+            StudentRoster.roll_number.in_(rolls)))).all()
+    for membership, student, record in pending:
+        if links.normalize_email(student.email) != membership.institutional_email:
+            continue
+        prior = (await db.execute(select(StudentRoster.id).where(StudentRoster.claimed_user_id == student.id))).first()
+        if prior:
+            continue
+        try:
+            await links._check_student_claims(db, membership)
+        except HTTPException:
+            continue
+        membership.verification_route = "roster"
+        membership.status = "approved"
+        membership.decided_at = links.utcnow()
+        record.claimed_user_id = student.id
+        links.log_event(db, membership, "auto_approved", user, reason="Authorized roster import")
+        await db.flush()
+        from app.services.placement_profile import get_or_create
+        profile = await get_or_create(db, student)
+        for field in ("degree", "branch", "graduation_year"):
+            if not getattr(profile, field) and getattr(record, field):
+                setattr(profile, field, getattr(record, field))
+        await db.flush()
+        from app.services.campus_drives import rescreen_student
+        await rescreen_student(db, student.id)
+        matched += 1
+    counts = {kind: sum(c["kind"] == kind for c in changes) for kind in ("new", "changed", "unchanged")}
+    counts["linked"] = matched
+    db.add(RosterAudit(institution_id=institution_id, actor_id=user.id, action="import", details=json.dumps(counts)))
+    await db.commit()
+    return {"counts": counts}
+
+
+class RosterEdit(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=150)
+    email: str = Field(..., min_length=5, max_length=255)
+    roll_number: str = Field(..., min_length=1, max_length=40)
+    active: bool
+    degree: Optional[str] = Field(None, max_length=120)
+    branch: Optional[str] = Field(None, max_length=120)
+    section: Optional[str] = Field(None, max_length=40)
+    graduation_year: Optional[int] = Field(None, ge=1900, le=2200)
+    review_reason: Optional[str] = Field(None, max_length=500)
+
+
+@router.patch("/{institution_id}/roster/{record_id}")
+async def roster_edit(institution_id: UUID, record_id: UUID, body: RosterEdit, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    await _roster_college(db, user, institution_id, lock=True)
+    row = (await db.execute(select(StudentRoster).where(StudentRoster.id == record_id, StudentRoster.institution_id == institution_id))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(404, "Student record not found.")
+    data = body.model_dump(exclude={"review_reason"})
+    data.update(email=links.normalize_email(body.email), roll_number=body.roll_number.strip().upper(), full_name=body.full_name.strip())
+    if not data["roll_number"] or not data["full_name"] or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", data["email"]):
+        raise HTTPException(422, "Invalid student details.")
+    reviewed_fields = [key for key in ("email", "roll_number", "active", "degree", "branch", "graduation_year") if data[key] != getattr(row, key)]
+    if row.claimed_user_id and reviewed_fields:
+        if user.role != UserRole.ADMIN or not (body.review_reason or "").strip():
+            raise HTTPException(409, "A linked identity or academic correction requires a platform admin and review reason.")
+        membership = (await db.execute(select(StudentMembership).where(StudentMembership.user_id == row.claimed_user_id,
+            StudentMembership.institution_id == institution_id).with_for_update())).scalar_one_or_none()
+        if membership and membership.verification_route == "roster" and membership.status == "approved" and any(key in reviewed_fields for key in ("email", "roll_number", "active")):
+            membership.status = "revoked"
+            membership.reason = "Roster record changed; verify your college membership again."
+            membership.decided_at = links.utcnow()
+            membership.decided_by = user.id
+            links.log_event(db, membership, "revoked", user, reason=membership.reason)
+            await links._cancel_open_changes(db, row.claimed_user_id, membership.reason)
+        from app.models.placement_profile import PlacementProfile
+        profile = (await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == row.claimed_user_id))).scalar_one_or_none()
+        if profile:
+            verification = dict(profile.verification or {})
+            for field in ("degree", "branch", "graduation_year"):
+                if field in reviewed_fields:
+                    verification[field] = "pending"
+            profile.verification = verification
+        from app.services.campus_drives import rescreen_student
+        await db.flush()
+        await rescreen_student(db, row.claimed_user_id)
+    conflict = (await db.execute(select(StudentRoster.id).where(StudentRoster.institution_id == institution_id,
+        StudentRoster.id != row.id, StudentRoster.email == data["email"]))).first()
+    if conflict:
+        raise HTTPException(409, "Email is already assigned to another record.")
+    for key, value in data.items():
+        setattr(row, key, value)
+    db.add(RosterAudit(institution_id=institution_id, actor_id=user.id, action="edit", details=json.dumps({"record_id": str(record_id), "reviewed_fields": reviewed_fields})))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(409, "Roll number already exists.")
+    return _roster_read(row)
+
+
+@router.get("/{institution_id}/roster/history")
+async def roster_history(institution_id: UUID, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
+    await _roster_college(db, user, institution_id)
+    rows = (await db.execute(select(RosterAudit).where(RosterAudit.institution_id == institution_id).order_by(RosterAudit.created_at.desc()).limit(50))).scalars()
+    return [{"action": row.action, "created_at": row.created_at, "details": json.loads(row.details)} for row in rows]

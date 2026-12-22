@@ -2,7 +2,7 @@
 
 Faculty rights come only from an approved FacultyMembership, never from a role or an email domain.
 """
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid, text
 
 from app.models.base import BaseUUIDModel
 
@@ -22,6 +22,9 @@ class Institution(BaseUUIDModel):
     status = Column(String(20), nullable=False, default="draft", index=True)
     # Off by default: every link needs an admin until the college confirms its domains.
     auto_link_enabled = Column(Boolean, nullable=False, default=False)
+    institutional_otp_enabled = Column(Boolean, nullable=False, default=True, server_default="true")
+    roster_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
+    manual_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
     grading_scale = Column(String(20), nullable=True)
     cgpa_rule = Column(Text, nullable=True)
 
@@ -54,6 +57,14 @@ class StudentMembership(_EmailCheck, BaseUUIDModel):
     """One per student. Linking again replaces a pending, rejected or revoked link."""
 
     __tablename__ = "student_memberships"
+    __table_args__ = (
+        Index("uq_claiming_membership_roll", "institution_id", "roll_number", unique=True,
+              postgresql_where=text("status IN ('pending_approval', 'approved')"),
+              sqlite_where=text("status IN ('pending_approval', 'approved')")),
+        Index("uq_claiming_membership_email", "institutional_email", unique=True,
+              postgresql_where=text("status IN ('pending_approval', 'approved')"),
+              sqlite_where=text("status IN ('pending_approval', 'approved')")),
+    )
 
     user_id = Column(
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
@@ -61,6 +72,7 @@ class StudentMembership(_EmailCheck, BaseUUIDModel):
     institution_id = Column(
         Uuid(as_uuid=True), ForeignKey("institutions.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    verification_route = Column(String(20), nullable=False, default="institutional", server_default="institutional")
     roll_number = Column(String(40), nullable=False, index=True)
     consent_at = Column(DateTime(timezone=True), nullable=False)
     decided_by = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -164,3 +176,27 @@ class CollegeRequest(_EmailCheck, BaseUUIDModel):
     note = Column(Text, nullable=True)
     institution_id = Column(Uuid(as_uuid=True), ForeignKey("institutions.id", ondelete="SET NULL"), nullable=True)
     decided_by = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+class StudentRoster(BaseUUIDModel):
+    __tablename__ = "student_roster"
+    __table_args__ = (UniqueConstraint("institution_id", "roll_number", name="uq_roster_college_roll"),)
+
+    institution_id = Column(Uuid(as_uuid=True), ForeignKey("institutions.id", ondelete="CASCADE"), nullable=False, index=True)
+    roll_number = Column(String(40), nullable=False)
+    full_name = Column(String(150), nullable=False)
+    email = Column(String(255), nullable=False)
+    degree = Column(String(120))
+    branch = Column(String(120))
+    section = Column(String(40))
+    graduation_year = Column(Integer)
+    active = Column(Boolean, nullable=False, default=True, server_default="true")
+    claimed_user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), unique=True)
+
+
+class RosterAudit(BaseUUIDModel):
+    __tablename__ = "roster_audits"
+
+    institution_id = Column(Uuid(as_uuid=True), ForeignKey("institutions.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    action = Column(String(40), nullable=False)
+    details = Column(Text, nullable=False)

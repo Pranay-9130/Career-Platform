@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import api from '@/services/api';
+import RosterManager from '@/components/placement/RosterManager';
 import { Copy } from 'lucide-react';
 import Alert from '@/components/common/Alert';
 import Button from '@/components/common/Button';
@@ -8,6 +10,19 @@ import { formatDate } from '@/utils/campus';
 import { PageHead, panel } from './shared';
 
 const KIND_LABELS = { student: 'Students', faculty: 'Staff', shared: 'Students and staff' };
+
+function CohortProgress({ collegeId }) {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  return <details className={`${panel} p-5`} onToggle={(event) => {
+    if (event.target.open) api.get(`/placement-preparation/practice/faculty/${collegeId}/progress`).then(({ data }) => setRows(data)).catch(() => setError('Unable to load progress.'));
+  }}>
+    <summary className="font-semibold cursor-pointer">Preparation cohort progress</summary>
+    {error && <p className="text-sm text-red-700">{error}</p>}
+    {rows && !rows.length && <p className="text-sm text-slate-500">No completed practice attempts yet.</p>}
+    {rows?.map((row) => <p key={row.mode} className="text-sm py-1">{row.mode}: {row.students} learners, {row.attempts} completed attempts</p>)}
+  </details>;
+}
 
 function JoinSteps() {
   const [copied, setCopied] = useState(false);
@@ -74,6 +89,8 @@ export default function PlacementCollegePage() {
             <p className="mt-4 text-xs text-slate-500">To change the name, domains or grading scale, write to AspirePath support.</p>
           </section>
 
+          {college.roster_enabled && <RosterManager collegeId={college.id} />}
+          <CohortProgress collegeId={college.id} />
           <section className={`${panel} overflow-x-auto`} aria-labelledby={`team-${college.id}`}>
             <h2 id={`team-${college.id}`} className="px-5 pt-5 text-sm font-semibold text-slate-900">Placement team</h2>
             <table className="mt-2 w-full min-w-[520px] text-left text-sm">

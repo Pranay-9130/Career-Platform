@@ -48,6 +48,10 @@ class StudentCareerDiscovery(BaseUUIDModel, TimestampMixin):
 
     # Assessment details: 5-7 indicative assessment questions tailored to student
     assessment_questions = Column(JSON, nullable=True)
+    assessment_session = Column(String(36), nullable=True)
+    assessment_version = Column(String(20), nullable=True)
+    assessment_keys = Column(JSON, nullable=True)
+    challenge_results = Column(JSON, nullable=True)
     assessment_answers = Column(JSON, nullable=True)
     assessment_score = Column(Integer, nullable=True)
     assessment_total = Column(Integer, nullable=True)
@@ -79,6 +83,9 @@ class StudentCareerDiscovery(BaseUUIDModel, TimestampMixin):
             "career_goals": self.career_goals or {},
             "learning_preferences": self.learning_preferences or {},
             "assessment_questions": self.assessment_questions or [],
+            "assessment_session": self.assessment_session,
+            "assessment_version": self.assessment_version,
+            "challenge_results": self.challenge_results or {},
             "assessment_answers": self.assessment_answers or {},
             "assessment_score": self.assessment_score,
             "assessment_total": self.assessment_total,
@@ -89,3 +96,11 @@ class StudentCareerDiscovery(BaseUUIDModel, TimestampMixin):
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
+
+
+class CareerAssessmentArchive(BaseUUIDModel):
+    __tablename__ = "career_assessment_archives"
+
+    user_id = Column(Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)
+    snapshot = Column(JSON, nullable=False)
