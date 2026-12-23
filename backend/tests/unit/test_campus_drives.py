@@ -27,9 +27,10 @@ async def student_with(db, college, email, roll, verified=True, **values):
     await link_student(db, user, college, roll)
     base = {"graduation_year": 2027, "branch": "CSE", "cgpa": 8.0, "cgpa_scale": "10", "active_backlogs": 0}
     base.update(values)
+    from datetime import datetime, timezone
     verification = {f: "verified" for f in VERIFIED_FIELDS} if verified else {}
     db.add(PlacementProfile(user_id=user.id, institution_id=college.id, preferences={}, verification=verification,
-                            wizard_step=8, **base))
+                            wizard_step=8, completed_at=datetime.now(timezone.utc), **base))
     await db.commit()
     return user
 

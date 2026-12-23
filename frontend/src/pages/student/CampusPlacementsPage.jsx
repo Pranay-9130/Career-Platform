@@ -78,6 +78,20 @@ function DriveCard({ drive, busy, onInterest, onWithdraw }) {
         </div>
       )}
 
+      {drive.advanced_profile_complete === false && !drive.application && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-sm text-blue-950">
+          <p>
+            <strong>Advanced Profile required:</strong> Complete all 8 sections of your Advanced Placement Profile to apply and be shortlisted for campus drives.
+          </p>
+          <Link
+            to="/placement-profile?mode=advanced"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-primary/90"
+          >
+            Complete Advanced Profile
+          </Link>
+        </div>
+      )}
+
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
         <span className="flex items-center gap-1.5 text-sm text-slate-700">
           {drive.application === 'shortlisted' && <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />}

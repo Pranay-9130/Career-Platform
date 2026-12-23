@@ -453,16 +453,38 @@ async def test_full_onboarding_journey_link_profile_faculty_approve_mock_and_dri
     )
     assert rev.status_code == 200, rev.text
 
-    # 6. Student is now eligible for drive, expresses interest, sees published mock result
+    # 6. Student is eligible academically, BUT cannot apply or be shortlisted until Advanced Profile (all 8 sections) is complete
     act_as(student)
-    my_drives_after = (await client.get("/api/campus/my/drives")).json()["drives"]
-    assert my_drives_after[0]["result"] == "eligible"
-    assert (await client.post(f"/api/campus/my/drives/{drive['id']}/interest")).status_code == 200
+    my_drives_ess_only = (await client.get("/api/campus/my/drives")).json()["drives"]
+    assert my_drives_ess_only[0]["result"] == "eligible"
+    assert my_drives_ess_only[0]["advanced_profile_complete"] is False
+    assert my_drives_ess_only[0]["can_apply"] is False
+    blocked_interest = await client.post(f"/api/campus/my/drives/{drive['id']}/interest")
+    assert blocked_interest.status_code == 409
+    assert "Advanced Placement Profile" in blocked_interest.json()["detail"]
+
+    # Mock test result is already published and visible with Essential Profile alone!
     published_mock = (await client.get("/api/campus/my/mock-tests")).json()[0]
     assert published_mock["participant"]["result_state"] == "published"
     assert published_mock["participant"]["score"] == 88.0
 
-    # 7. Faculty shortlists student
+    # Faculty shortlist also MUST skip an interested student if Advanced Profile is incomplete
+    from uuid import UUID
+    from app.models.campus_drive import PlacementApplication
+    db_session.add(PlacementApplication(drive_id=UUID(drive["id"]), user_id=student.id, status="interested", interest_at=now))
+    await db_session.commit()
+    act_as(faculty)
+    sl_blocked = await client.post(f"/api/campus/drives/{drive['id']}/shortlist", json={"user_ids": [str(student.id)]})
+    assert sl_blocked.status_code == 200, sl_blocked.text
+    assert sl_blocked.json()["shortlisted"] == 0
+    assert "Advanced Placement Profile" in sl_blocked.json()["skipped"][0]["reasons"][0]
+
+    # 7. Student finishes Step 8 of Advanced Profile -> shortlisting now succeeds!
+    act_as(student)
+    adv_done = await client.put("/api/placement-profile/me/steps/8", json={"values": FULL[8]})
+    assert adv_done.status_code == 200, adv_done.text
+    assert adv_done.json()["completed_at"] is not None
+
     act_as(faculty)
     sl = await client.post(f"/api/campus/drives/{drive['id']}/shortlist", json={"user_ids": [str(student.id)]})
     assert sl.status_code == 200, sl.text
