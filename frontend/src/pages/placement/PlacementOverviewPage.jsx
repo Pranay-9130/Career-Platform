@@ -57,7 +57,12 @@ export default function PlacementOverviewPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <Stat label="Linked students" value={overview.students} to="/placement/students" />
-        <Stat label="Finished placement profile" value={overview.profiles_finished} to="/placement/students?completion=finished" />
+        <Stat
+          label="Essential completed"
+          value={overview.profiles_essential_completed ?? overview.profiles_finished}
+          note={`${overview.profiles_finished} full profile`}
+          to="/placement/students?completion=essential_completed"
+        />
         <Stat label="Open drives" value={overview.drives.published} to="/placement/drives?status=published" />
         <Stat label="Closed drives" value={overview.drives.closed} to="/placement/drives?status=closed" />
         <Stat label="Active registrations" value={overview.active_registrations ?? 0} to="/placement/drives" />

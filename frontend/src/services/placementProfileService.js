@@ -12,6 +12,15 @@ export const placementProfileService = {
     return response.data;
   },
 
+  async saveEssential(values, { submit = false, note = null } = {}) {
+    const response = await api.put('/placement-profile/me/essential', {
+      values,
+      submit: Boolean(submit),
+      note: note || null,
+    });
+    return response.data;
+  },
+
   async saveStep(step, values, note) {
     const response = await api.put(`/placement-profile/me/steps/${step}`, { values, note: note || null });
     return response.data;

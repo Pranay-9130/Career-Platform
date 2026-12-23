@@ -39,6 +39,14 @@ class StepInput(BaseModel):
     note: Optional[str] = Field(None, max_length=1000)
 
 
+class EssentialInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    values: dict = Field(default_factory=dict)
+    submit: bool = False
+    note: Optional[str] = Field(None, max_length=1000)
+
+
 class DecisionInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -58,31 +66,52 @@ class ReviewerChange(ChangeRead):
     user_email: str
 
 
-async def _profile_out(db: AsyncSession, user: User, profile: PlacementProfile, requested=None) -> dict:
+async def _profile_out(
+    db: AsyncSession,
+    user: User,
+    profile: PlacementProfile,
+    requested=None,
+    apply_prefill: bool = True,
+) -> dict:
     career = await placement._career_profile(db, user)
     resume = await placement._resume(db, user)
     institution = await db.get(Institution, profile.institution_id) if profile.institution_id else None
+    membership, link_institution, roster = await placement.student_membership_context(db, user)
+    prefill_overrides, prefilled_from = placement.prefill_values(user, profile, career, roster, membership)
     progress = placement.progress(user, profile, career, resume)
+    essential = placement.essential_progress(user, profile)
+    status_info = placement.profile_status_info(user, profile, progress)
     changes = await placement.open_changes(db, profile)
     from app.api.routes.users import calculate_profile_completion
 
+    values = {
+        "full_name": user.full_name,
+        **{f: getattr(profile, f) for f in sorted(placement.PROFILE_FIELDS)},
+        "preferences": profile.preferences or {},
+        "skills": list(career.skills or []) if career else [],
+        "github_url": clean_social_profile_url(career.github_url, "github") if career else None,
+        "linkedin_url": clean_social_profile_url(career.linkedin_url, "linkedin") if career else None,
+        "portfolio_url": normalize_profile_url(career.portfolio_url) if career else None,
+    }
+    if apply_prefill:
+        for field, suggested in prefill_overrides.items():
+            if values.get(field) in (None, ""):
+                values[field] = suggested
+
     return {
-        "values": {
-            "full_name": user.full_name,
-            **{f: getattr(profile, f) for f in sorted(placement.PROFILE_FIELDS)},
-            "preferences": profile.preferences or {},
-            "skills": list(career.skills or []) if career else [],
-            "github_url": clean_social_profile_url(career.github_url, "github") if career else None,
-            "linkedin_url": clean_social_profile_url(career.linkedin_url, "linkedin") if career else None,
-            "portfolio_url": normalize_profile_url(career.portfolio_url) if career else None,
-        },
+        "values": values,
         "email": user.email,
+        "roll_number": membership.roll_number if membership else None,
         "college": {"id": str(institution.id), "name": institution.name} if institution else None,
+        "college_link": placement.college_link_read(membership, link_institution),
+        "prefilled_from": prefilled_from,
         "verification": profile.verification or {},
         "wizard_step": profile.wizard_step,
         "completed_at": profile.completed_at,
         "resume": placement.resume_summary(resume),
         "progress": progress,
+        "essential": essential,
+        **status_info,
         "career_percent": calculate_profile_completion(user, career) if career else 0,
         "pending_changes": [placement.change_read(c) for c in changes],
         "requested": requested or [],
@@ -100,6 +129,19 @@ async def my_placement_profile(user: User = Depends(get_current_active_user), db
 @router.get("/me/state")
 async def my_profile_state(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     return await placement.profile_state(db, user)
+
+
+@router.put("/me/essential")
+async def save_essential_profile(
+    body: EssentialInput, user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)
+):
+    result = await placement.save_essential(db, user, body.values, body.submit, body.note)
+    from app.api.routes.users import invalidate_dashboard_summary_cache
+
+    invalidate_dashboard_summary_cache(user.id)
+    profile = await placement.get_or_create(db, user)
+    await db.commit()
+    return await _profile_out(db, user, profile, result["requested"])
 
 
 @router.put("/me/steps/{step}")
@@ -156,7 +198,7 @@ async def student_placement_profile(
     if not student:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Student not found.")
     await db.commit()
-    return await _profile_out(db, student, profile)
+    return await _profile_out(db, student, profile, apply_prefill=False)
 
 
 @campus_router.post("/students/{student_id}/verify")

@@ -179,6 +179,143 @@ export function completionPrompt(state) {
   };
 }
 
+export const ESSENTIAL_FIELDS = [
+  'full_name',
+  'phone',
+  'degree',
+  'branch',
+  'graduation_year',
+  'cgpa',
+  'cgpa_scale',
+  'active_backlogs',
+];
+
+export const PROFILE_STATUS_META = {
+  essential_pending: { label: 'Essential Profile Pending', variant: 'underReview' },
+  essential_completed: { label: 'Essential Profile Completed', variant: 'published' },
+  full_completed: { label: 'Full Profile Completed', variant: 'approved' },
+};
+
+export const VERIFICATION_STATUS_LABELS = {
+  none: 'Not verified yet',
+  self_reported: 'Pending faculty verification',
+  partially_verified: 'Partially verified by faculty',
+  verified: 'Verified by faculty',
+};
+
+export function essentialPayload(form) {
+  const out = {};
+  for (const field of ESSENTIAL_FIELDS) {
+    const value = form[field];
+    if (NUMBER_FIELDS.includes(field)) out[field] = toNumberOrNull(value);
+    else out[field] = String(value ?? '').trim() || null;
+  }
+  return out;
+}
+
+export function validateEssential(form, { submit = false } = {}) {
+  const errors = {};
+  const name = String(form.full_name || '').trim();
+  if (submit && name.length < 2) errors.full_name = 'Enter your full name.';
+  else if (name && name.length < 2) errors.full_name = 'Enter your full name.';
+
+  const phone = String(form.phone || '').trim();
+  if (submit && !phone) {
+    errors.phone = 'Enter your phone number.';
+  } else if (phone && (!/^[0-9+\- ]+$/.test(phone) || phone.replace(/\D/g, '').length < 7)) {
+    errors.phone = 'Enter the full phone number, digits only.';
+  }
+
+  if (submit && !String(form.degree || '').trim()) errors.degree = 'Enter your degree.';
+  if (submit && !String(form.branch || '').trim()) errors.branch = 'Enter your branch.';
+
+  const year = toNumberOrNull(form.graduation_year);
+  if (submit && year === null) errors.graduation_year = 'Enter your graduation year.';
+  else checkWhole(errors, form, 'graduation_year', 'Graduation year', 2000, 2040);
+
+  const cgpa = toNumberOrNull(form.cgpa);
+  if (submit && cgpa === null) errors.cgpa = 'Enter your current CGPA.';
+  else checkScore(errors, form, 'cgpa', 'cgpa_scale', 'CGPA');
+  if (submit && cgpa !== null && !form.cgpa_scale) errors.cgpa_scale = 'Choose the scale.';
+
+  const backlogs = toNumberOrNull(form.active_backlogs);
+  if (submit && backlogs === null) errors.active_backlogs = 'Enter 0 if you have no active backlogs.';
+  else checkWhole(errors, form, 'active_backlogs', 'Active backlogs', 0, 60);
+
+  return errors;
+}
+
+export function editedEssentialVerifiedFields(form, values = {}, verification = {}) {
+  const payload = essentialPayload(form);
+  return Object.keys(payload).filter((field) => {
+    if (verification[field] !== 'verified') return false;
+    const before = values[field] ?? null;
+    return JSON.stringify(payload[field]) !== JSON.stringify(before);
+  });
+}
+
+export function profileModeFromQuery(search) {
+  const params = new URLSearchParams(search || '');
+  const mode = params.get('mode');
+  if (mode === 'advanced') return 'advanced';
+  if (mode === 'essential') return 'essential';
+  if (params.has('step')) return 'advanced';
+  return 'essential';
+}
+
+export function profileStatusView(state) {
+  if (!state) return null;
+  const essentialComplete = Boolean(state.essential_complete ?? state.essential?.complete);
+  const fullComplete = Boolean(state.complete ?? state.advanced_complete);
+  const statusKey = fullComplete
+    ? 'full_completed'
+    : essentialComplete
+      ? 'essential_completed'
+      : 'essential_pending';
+  const meta = PROFILE_STATUS_META[statusKey];
+  const essentialPercent = state.essential_percent ?? state.essential?.percent ?? state.placement_percent ?? 0;
+  const overallPercent = state.placement_percent ?? 0;
+  const firstMissing = state.missing?.[0];
+  const nextEssential = state.essential_missing?.[0] ?? state.essential?.missing?.[0];
+
+  let action = 'Complete Essential Profile';
+  let to = '/placement-profile';
+  let next = nextEssential ? `Next: ${nextEssential.label}` : '';
+  let percent = essentialPercent;
+  let progressLabel = 'Essential profile progress';
+
+  if (fullComplete) {
+    action = 'View Placement Profile';
+    to = '/placement-profile';
+    next = 'All essential and advanced placement sections are completed.';
+    percent = 100;
+    progressLabel = 'Full profile complete';
+  } else if (essentialComplete) {
+    action = 'Complete Advanced Profile';
+    to = firstMissing?.step ? `/placement-profile?mode=advanced&step=${firstMissing.step}` : '/placement-profile?mode=advanced';
+    next = firstMissing ? `Optional next: ${firstMissing.label}` : 'Continue your advanced sections anytime.';
+    percent = overallPercent;
+    progressLabel = 'Full profile progress';
+  }
+
+  return {
+    statusKey,
+    label: meta.label,
+    variant: meta.variant,
+    essentialComplete,
+    fullComplete,
+    essentialPercent,
+    overallPercent,
+    percent,
+    progressLabel,
+    verificationStatus: state.verification_status || 'none',
+    verificationLabel: VERIFICATION_STATUS_LABELS[state.verification_status || 'none'] || 'Not verified yet',
+    action,
+    to,
+    next,
+  };
+}
+
 export function stepFromQuery(search, fallback = 1) {
   const value = Number(new URLSearchParams(search || '').get('step'));
   return Number.isInteger(value) && value >= 1 && value <= TOTAL_STEPS ? value : fallback;

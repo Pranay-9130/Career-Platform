@@ -118,7 +118,7 @@ async def directory(
     branch: Optional[str] = Query(None, max_length=120),
     batch: Optional[int] = Query(None, ge=2000, le=2040),
     verification: Optional[Literal["verified", "self_reported", "none", "pending_changes"]] = None,
-    completion: Optional[Literal["finished", "in_progress", "not_started"]] = None,
+    completion: Optional[Literal["finished", "in_progress", "not_started", "essential_pending", "essential_completed", "full_completed"]] = None,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),

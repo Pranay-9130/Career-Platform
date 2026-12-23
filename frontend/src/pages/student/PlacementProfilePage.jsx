@@ -15,15 +15,21 @@ import {
   CGPA_SCALES,
   JOB_TYPES,
   PLACEMENT_STATUSES,
+  PROFILE_STATUS_META,
   SCORE_SCALES,
   TOTAL_STEPS,
   TWELFTH_ROUTES,
+  VERIFICATION_STATUS_LABELS,
   addTag,
   displayValue,
+  editedEssentialVerifiedFields,
   editedVerifiedFields,
+  essentialPayload,
   formFromValues,
+  profileModeFromQuery,
   stepFromQuery,
   stepPayload,
+  validateEssential,
   validateStep,
 } from '@/utils/placementProfile';
 
@@ -268,11 +274,56 @@ function StepBody({ step, form, setForm, errors, data }) {
   }
 }
 
+function PrefillNote({ source }) {
+  const map = {
+    account: 'Prefilled from your account',
+    college_link: 'From your college link',
+    roster: 'Prefilled from college records',
+    career_profile: 'Prefilled from your profile',
+  };
+  if (!source || !map[source]) return null;
+  return <span className="ml-2 text-xs font-normal text-slate-500">({map[source]})</span>;
+}
+
+function CollegeLinkBadge({ link, college }) {
+  if (college?.name || link?.status === 'approved') {
+    const name = college?.name || link?.institution_name;
+    return (
+      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+        {name} · Membership approved
+      </span>
+    );
+  }
+  if (link?.status === 'pending_approval') {
+    return (
+      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+        {link.institution_name} · Approval pending
+      </span>
+    );
+  }
+  if (link?.status === 'pending_email') {
+    return (
+      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+        College email verification pending
+      </span>
+    );
+  }
+  if (link?.status === 'rejected' || link?.status === 'revoked') {
+    return (
+      <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">
+        College link {link.status === 'revoked' ? 'removed' : 'not approved'}
+      </span>
+    );
+  }
+  return null;
+}
+
 export default function PlacementProfilePage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
+  const [mode, setMode] = useState(() => profileModeFromQuery(location.search));
   const [step, setStep] = useState(1);
   const [errors, setErrors] = useState({});
   const [note, setNote] = useState('');
@@ -288,24 +339,92 @@ export default function PlacementProfilePage() {
     placementProfileService.getMine()
       .then((next) => {
         apply(next);
+        setMode(profileModeFromQuery(location.search));
         setStep(stepFromQuery(location.search, next.completed_at ? 1 : next.wizard_step));
       })
       .catch((err) => setMessage({ type: 'error', text: apiError(err, 'Could not load your placement profile.') }));
-    // Only on first load: later step changes come from the buttons.
+    // Only on first load: later step/mode changes come from user actions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const edited = useMemo(
-    () => (form && data ? editedVerifiedFields(step, form, data.values, data.verification) : []),
-    [step, form, data],
-  );
+  const edited = useMemo(() => {
+    if (!form || !data) return [];
+    return mode === 'essential'
+      ? editedEssentialVerifiedFields(form, data.values, data.verification)
+      : editedVerifiedFields(step, form, data.values, data.verification);
+  }, [mode, step, form, data]);
+
+  const switchMode = (nextMode, nextStep = step) => {
+    setMode(nextMode);
+    setErrors({});
+    setNote('');
+    setMessage({ type: '', text: '' });
+    if (nextMode === 'advanced') {
+      const target = nextStep >= 1 && nextStep <= TOTAL_STEPS ? nextStep : 1;
+      setStep(target);
+      navigate({ search: `?mode=advanced&step=${target}` }, { replace: true });
+    } else {
+      navigate({ search: '' }, { replace: true });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const goTo = (next) => {
     setStep(next);
     setErrors({});
     setNote('');
-    navigate({ search: `?step=${next}` }, { replace: true });
+    navigate({ search: `?mode=advanced&step=${next}` }, { replace: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const saveEssential = async (then) => {
+    const isSubmit = then === 'submit';
+    const found = validateEssential(form, { submit: isSubmit });
+    setErrors(found);
+    if (Object.keys(found).length) {
+      setMessage({
+        type: 'error',
+        text: isSubmit
+          ? 'Please complete the highlighted required fields before submitting.'
+          : 'Please fix the highlighted fields.',
+      });
+      return;
+    }
+    setBusy(then);
+    setMessage({ type: '', text: '' });
+    try {
+      const next = await placementProfileService.saveEssential(essentialPayload(form), {
+        submit: isSubmit,
+        note,
+      });
+      apply(next);
+      setNote('');
+      if (then === 'later') {
+        navigate('/dashboard');
+        return;
+      }
+      if (then === 'advanced') {
+        switchMode('advanced', 1);
+        return;
+      }
+      if (next.requested?.length) {
+        setMessage({
+          type: 'info',
+          text: 'Saved. Verified values stay the same until your placement team approves the change.',
+        });
+      } else {
+        setMessage({
+          type: 'success',
+          text: next.college_link?.status === 'pending_approval'
+            ? 'Your Essential Placement Profile is completed. You will receive a notification once your college linking request is approved.'
+            : 'Essential Placement Profile submitted. You can complete the Advanced Profile anytime.',
+        });
+      }
+    } catch (err) {
+      setMessage({ type: 'error', text: apiError(err, 'Could not save your essential profile. Try again.') });
+    } finally {
+      setBusy('');
+    }
   };
 
   const save = async (then) => {
@@ -320,6 +439,7 @@ export default function PlacementProfilePage() {
     try {
       const next = await placementProfileService.saveStep(step, stepPayload(step, form), note);
       apply(next);
+      setNote('');
       if (next.requested?.length) {
         setMessage({ type: 'info', text: 'Saved. Verified values stay the same until your placement team approves the change.' });
       }
@@ -350,54 +470,90 @@ export default function PlacementProfilePage() {
     );
   }
 
+  const set = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
+  const verification = data.verification || {};
+  const prefilled = data.prefilled_from || {};
+  const statusMeta = PROFILE_STATUS_META[data.profile_status] || PROFILE_STATUS_META.essential_pending;
+  const verLabel = VERIFICATION_STATUS_LABELS[data.verification_status || 'none'] || 'Not verified yet';
+  const hasPrefills = ['degree', 'branch', 'graduation_year'].some((f) => ['roster', 'career_profile'].includes(prefilled[f]));
   const stepName = data.steps.find((s) => s.step === step)?.name || '';
   const percent = data.progress?.percent ?? 0;
-  const reachable = Math.max(data.wizard_step, step);
+  const essentialPercent = data.essential?.percent ?? 0;
+  const linkStatus = data.college_link?.status || 'none';
+  const rollNumber = data.roll_number || data.college_link?.roll_number || '';
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
       {location.state?.collegeLinked && (
-        <Alert variant="success">College linked successfully: {location.state.collegeLinked}. Complete your placement profile to prepare for campus drives.</Alert>
+        <Alert variant="success">College linked successfully: {location.state.collegeLinked}. Complete your essential placement profile to prepare for campus drives.</Alert>
       )}
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">Placement profile</h1>
-          {data.college?.name && (
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-              {data.college.name} · Verified
-            </span>
-          )}
+          <Badge variant={statusMeta.variant} size="sm">{statusMeta.label}</Badge>
+          <CollegeLinkBadge link={data.college_link} college={data.college} />
         </div>
         <p className="mt-1 text-sm text-slate-600">
-          Your college uses these details to check which placement drives you can apply for. Save any time and come back later.
+          Complete the quick Essential Profile first to get ready for mock tests and campus drives. Add the remaining Advanced sections anytime later.
         </p>
-        <div className="mt-3 flex items-center gap-3">
-          <div className="h-2 flex-1 max-w-sm overflow-hidden rounded-full bg-slate-100" role="progressbar"
-            aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Placement profile complete">
-            <div className="h-full rounded-full bg-brand-primary" style={{ width: `${percent}%` }} />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-700">
+              <span>Essential Profile</span>
+              <span>{essentialPercent}%</span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar"
+              aria-valuenow={essentialPercent} aria-valuemin={0} aria-valuemax={100} aria-label="Essential profile complete">
+              <div className="h-full rounded-full bg-brand-primary" style={{ width: `${essentialPercent}%` }} />
+            </div>
           </div>
-          <span className="text-sm text-slate-700">{percent}% complete</span>
+          <div className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-700">
+              <span>Full Profile (all 8 sections)</span>
+              <span>{percent}%</span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100" role="progressbar"
+              aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Placement profile complete">
+              <div className="h-full rounded-full bg-emerald-600" style={{ width: `${percent}%` }} />
+            </div>
+          </div>
         </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Faculty verification status: <strong className="font-medium text-slate-700">{verLabel}</strong>
+          {' '}(separate from profile completion).
+        </p>
       </div>
 
-      <nav aria-label="Steps" className="overflow-x-auto">
-        <ol className="flex gap-1.5 min-w-max">
-          {data.steps.map((s) => {
-            const current = s.step === step;
-            const open = s.step <= reachable;
-            return (
-              <li key={s.step}>
-                <button type="button" disabled={!open} onClick={() => goTo(s.step)} aria-current={current ? 'step' : undefined}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium ${current
-                    ? 'border-brand-primary bg-brand-primary text-white'
-                    : open ? 'border-brand-border bg-white text-slate-700 hover:bg-slate-50' : 'border-slate-100 text-slate-400'}`}>
-                  {s.step}. {s.name}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
+      {linkStatus === 'pending_approval' && (
+        <Alert variant="info">
+          Your college linking request for <strong>{data.college_link?.institution_name}</strong> is awaiting approval. You can complete and submit your Placement Profile now so you are ready once approved.
+        </Alert>
+      )}
+
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist" aria-label="Placement profile mode">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'essential'}
+          onClick={() => switchMode('essential')}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${mode === 'essential'
+            ? 'bg-brand-primary text-white'
+            : 'border border-brand-border bg-white text-slate-700 hover:bg-slate-50'}`}
+        >
+          Essential Profile
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'advanced'}
+          onClick={() => switchMode('advanced', step)}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${mode === 'advanced'
+            ? 'bg-brand-primary text-white'
+            : 'border border-brand-border bg-white text-slate-700 hover:bg-slate-50'}`}
+        >
+          Advanced Profile (8 sections)
+        </button>
+      </div>
 
       {message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })}>{message.text}</Alert>}
 
@@ -419,37 +575,226 @@ export default function PlacementProfilePage() {
         </section>
       )}
 
-      <form className={panel} noValidate onSubmit={(event) => { event.preventDefault(); save('next'); }}>
-        <div className="mb-5 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">Step {step} of {TOTAL_STEPS}: {stepName}</h2>
-          {data.completed_at && <Badge variant="approved" size="sm">Done once</Badge>}
-        </div>
+      {mode === 'essential' ? (
+        <form className={panel} noValidate onSubmit={(event) => { event.preventDefault(); saveEssential('submit'); }}>
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Essential Placement Profile</h2>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Only these core details are needed to get ready for mock tests and mock interviews.
+              </p>
+            </div>
+            {data.essential_complete && <Badge variant="approved" size="sm">Essential completed</Badge>}
+          </div>
 
-        <StepBody step={step} form={form} setForm={setForm} errors={errors} data={data} />
-
-        {edited.length > 0 && (
-          <div className="mt-5 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p className="text-sm text-amber-900">
-              You changed a verified value. It will be sent to your placement team, and the old value stays until they approve.
+          {hasPrefills && (
+            <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              Available details have been prefilled from your account and college records. Review and update anything that is missing.
             </p>
-            <Textarea label="Why did it change? (optional)" rows={2} maxLength={1000} value={note}
-              onChange={(event) => setNote(event.target.value)} placeholder="For example: semester 6 results are out" />
-          </div>
-        )}
+          )}
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-          <Button type="button" variant="ghost" leftIcon={ArrowLeft} disabled={step === 1 || Boolean(busy)}
-            onClick={() => goTo(step - 1)}>Back</Button>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" isLoading={busy === 'later'} disabled={Boolean(busy)}
-              onClick={() => save('later')}>Save and finish later</Button>
-            <Button type="submit" rightIcon={step < TOTAL_STEPS ? ArrowRight : undefined} isLoading={busy === 'next'}
-              disabled={Boolean(busy)}>
-              {step < TOTAL_STEPS ? 'Save and continue' : 'Save profile'}
-            </Button>
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Full name"
+                name="full_name"
+                autoComplete="name"
+                required
+                value={form.full_name}
+                onChange={set('full_name')}
+                error={errors.full_name}
+              />
+              <Input
+                label="Email address"
+                value={data.email}
+                disabled
+                helperText="From your account. Change it from account settings."
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Phone number"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                required
+                value={form.phone}
+                onChange={set('phone')}
+                error={errors.phone}
+                placeholder="+91 98765 43210"
+              />
+              <Input
+                label={<span>Roll number{rollNumber && <PrefillNote source="college_link" />}</span>}
+                value={rollNumber}
+                disabled
+                placeholder="Not linked yet"
+                helperText={
+                  rollNumber
+                    ? 'Institutional detail managed through your college link.'
+                    : 'Added automatically when you link your college.'
+                }
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Input
+                label={<FieldLabel state={verification.degree}>Degree</FieldLabel>}
+                name="degree"
+                placeholder="B.Tech"
+                list="essential-degree-options"
+                required
+                value={form.degree}
+                onChange={set('degree')}
+                error={errors.degree}
+                helperText={prefilled.degree === 'roster' ? 'Prefilled from college roster' : undefined}
+              />
+              <Input
+                label={<FieldLabel state={verification.branch}>Branch</FieldLabel>}
+                name="branch"
+                placeholder="CSE"
+                list="essential-branch-options"
+                required
+                value={form.branch}
+                onChange={set('branch')}
+                error={errors.branch}
+                helperText={prefilled.branch === 'roster' ? 'Prefilled from college roster' : undefined}
+              />
+              <Input
+                label={<FieldLabel state={verification.graduation_year}>Graduation year</FieldLabel>}
+                name="graduation_year"
+                inputMode="numeric"
+                placeholder="2027"
+                required
+                value={form.graduation_year}
+                onChange={set('graduation_year')}
+                error={errors.graduation_year}
+                helperText={prefilled.graduation_year === 'roster' ? 'Prefilled from college roster' : undefined}
+              />
+              <datalist id="essential-degree-options">{DEGREE_OPTIONS.map((d) => <option key={d} value={d} />)}</datalist>
+              <datalist id="essential-branch-options">{BRANCH_OPTIONS.map((b) => <option key={b} value={b} />)}</datalist>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Input
+                label={<FieldLabel state={verification.cgpa}>Current CGPA</FieldLabel>}
+                inputMode="decimal"
+                name="cgpa"
+                required
+                value={form.cgpa}
+                onChange={set('cgpa')}
+                error={errors.cgpa}
+                placeholder="8.2"
+              />
+              <Select
+                label={<FieldLabel state={verification.cgpa_scale}>CGPA scale</FieldLabel>}
+                name="cgpa_scale"
+                required
+                value={form.cgpa_scale}
+                onChange={set('cgpa_scale')}
+                error={errors.cgpa_scale}
+              >
+                <option value="">Choose a scale</option>
+                {CGPA_SCALES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </Select>
+              <Input
+                label={<FieldLabel state={verification.active_backlogs}>Active backlogs</FieldLabel>}
+                inputMode="numeric"
+                name="active_backlogs"
+                required
+                value={form.active_backlogs}
+                onChange={set('active_backlogs')}
+                error={errors.active_backlogs}
+                placeholder="0"
+                helperText="Enter 0 if you have none"
+              />
+            </div>
+
+            {!data.college && linkStatus === 'none' && (
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                No college linked yet. <Link className="font-medium text-brand-primary underline" to="/my-college">Link your college</Link> to unlock campus drives and mock tests once approved.
+              </p>
+            )}
           </div>
-        </div>
-      </form>
+
+          {edited.length > 0 && (
+            <div className="mt-5 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-sm text-amber-900">
+                You changed a verified value. It will be sent to your placement team, and the old value stays until they approve.
+              </p>
+              <Textarea label="Why did it change? (optional)" rows={2} maxLength={1000} value={note}
+                onChange={(event) => setNote(event.target.value)} placeholder="For example: semester 6 results are out" />
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+            <Button type="button" variant="outline" isLoading={busy === 'later'} disabled={Boolean(busy)}
+              onClick={() => saveEssential('later')}>Save and finish later</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" rightIcon={ArrowRight} isLoading={busy === 'advanced'} disabled={Boolean(busy)}
+                onClick={() => saveEssential('advanced')}>Complete Advanced Profile</Button>
+              <Button type="submit" isLoading={busy === 'submit'} disabled={Boolean(busy)}>
+                Submit Essential Profile
+              </Button>
+            </div>
+          </div>
+        </form>
+      ) : (
+        <>
+          <nav aria-label="Steps">
+            <ol className="flex flex-wrap gap-1.5">
+              {data.steps.map((s) => {
+                const current = s.step === step;
+                return (
+                  <li key={s.step}>
+                    <button type="button" onClick={() => goTo(s.step)} aria-current={current ? 'step' : undefined}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${current
+                        ? 'border-brand-primary bg-brand-primary text-white'
+                        : 'border-brand-border bg-white text-slate-700 hover:bg-slate-50'}`}>
+                      {s.step}. {s.name}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <form className={panel} noValidate onSubmit={(event) => { event.preventDefault(); save('next'); }}>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-slate-900">Step {step} of {TOTAL_STEPS}: {stepName}</h2>
+              {data.completed_at && <Badge variant="approved" size="sm">Done once</Badge>}
+            </div>
+
+            <StepBody step={step} form={form} setForm={setForm} errors={errors} data={data} />
+
+            {edited.length > 0 && (
+              <div className="mt-5 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <p className="text-sm text-amber-900">
+                  You changed a verified value. It will be sent to your placement team, and the old value stays until they approve.
+                </p>
+                <Textarea label="Why did it change? (optional)" rows={2} maxLength={1000} value={note}
+                  onChange={(event) => setNote(event.target.value)} placeholder="For example: semester 6 results are out" />
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+              <Button type="button" variant="ghost" leftIcon={ArrowLeft} disabled={Boolean(busy)}
+                onClick={() => (step === 1 ? switchMode('essential') : goTo(step - 1))}>
+                {step === 1 ? 'Back to Essential' : 'Back'}
+              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" isLoading={busy === 'later'} disabled={Boolean(busy)}
+                  onClick={() => save('later')}>Save and finish later</Button>
+                <Button type="submit" rightIcon={step < TOTAL_STEPS ? ArrowRight : undefined} isLoading={busy === 'next'}
+                  disabled={Boolean(busy)}>
+                  {step < TOTAL_STEPS ? 'Save and continue' : 'Save profile'}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   );
 }

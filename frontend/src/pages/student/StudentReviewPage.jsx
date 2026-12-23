@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import Alert from '@/components/common/Alert';
+import Badge from '@/components/common/Badge';
 import Button from '@/components/common/Button';
 import { campusService } from '@/services/campusService';
 import { apiError } from '@/utils/institutions';
-import { displayValue } from '@/utils/placementProfile';
+import { PROFILE_STATUS_META, VERIFICATION_STATUS_LABELS, displayValue } from '@/utils/placementProfile';
 import { VERIFIABLE, verifiableNow } from '@/utils/campus';
 import { ChangeList } from '../placement/shared';
 
@@ -55,7 +56,30 @@ export default function StudentReviewPage() {
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
       <div>
         <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">{data.values.full_name}</h1>
-        <p className="mt-1 text-sm text-slate-600">{data.email} · Placement profile {data.progress.percent}% complete</p>
+        <p className="mt-1 text-sm text-slate-600">{data.email} · Full placement profile {data.progress.percent}% complete</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Badge variant={data.college_link?.status === 'approved' ? 'approved' : 'underReview'} size="sm">
+            Membership: {(data.college_link?.status || 'none').replaceAll('_', ' ')}
+          </Badge>
+          <Badge variant={data.essential_complete ? 'approved' : 'underReview'} size="sm">
+            Essential Profile: {data.essential_complete ? 'Completed' : 'Pending'}
+          </Badge>
+          <Badge variant={data.advanced_complete ? 'approved' : 'neutral'} size="sm">
+            Advanced Profile: {data.advanced_complete ? 'Completed' : 'Incomplete'}
+          </Badge>
+          <Badge
+            variant={
+              data.verification_status === 'verified'
+                ? 'approved'
+                : data.verification_status === 'partially_verified' || data.verification_status === 'self_reported'
+                  ? 'underReview'
+                  : 'neutral'
+            }
+            size="sm"
+          >
+            Verification: {VERIFICATION_STATUS_LABELS[data.verification_status || 'none'] || 'Not verified yet'}
+          </Badge>
+        </div>
       </div>
 
       {message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })}>{message.text}</Alert>}

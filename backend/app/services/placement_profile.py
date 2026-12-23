@@ -18,7 +18,7 @@ from sqlalchemy.orm import load_only
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.profile_links import normalize_profile_url
-from app.models.institution import Institution, StudentMembership
+from app.models.institution import Institution, StudentMembership, StudentRoster
 from app.models.notification import Notification
 from app.models.placement_profile import (
     VERIFIABLE_FIELDS,
@@ -48,6 +48,20 @@ STEP_FIELDS = {
 STEP_NAMES = {
     1: "Personal", 2: "Education", 3: "Academics", 4: "History",
     5: "Skills", 6: "Experience", 7: "Resume and links", 8: "Preferences",
+}
+ESSENTIAL_FIELDS = (
+    "full_name", "phone", "degree", "branch", "graduation_year", "cgpa", "cgpa_scale", "active_backlogs",
+)
+ESSENTIAL_REQUIRED_FIELDS = (
+    "full_name", "phone", "degree", "branch", "graduation_year", "cgpa", "cgpa_scale", "active_backlogs",
+)
+ESSENTIAL_VERIFIABLE_FIELDS = (
+    "degree", "branch", "graduation_year", "cgpa", "cgpa_scale", "active_backlogs",
+)
+PROFILE_STATUS_LABELS = {
+    "essential_pending": "Essential Profile Pending",
+    "essential_completed": "Essential Profile Completed",
+    "full_completed": "Full Profile Completed",
 }
 SCALE_MAX = {"percent": 100.0, "10": 10.0, "5": 5.0, "4": 4.0}
 PROFILE_FIELDS = {
@@ -195,13 +209,112 @@ def _clean_list(value, limit_items: int, limit_len: int) -> list:
     return out[:limit_items]
 
 
-def clean_step(step: int, data: dict) -> dict:
-    """Checks one step's fields. Unknown fields are refused so a step cannot write another step's data."""
-    if step not in STEP_FIELDS:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown step.")
-    extra = set(data) - set(STEP_FIELDS[step])
-    if extra:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Not part of this step: {', '.join(sorted(extra))}.")
+async def student_membership_context(db: AsyncSession, user: User) -> tuple[Optional[StudentMembership], Optional[Institution], Optional[StudentRoster]]:
+    """Read-only lookup of the student's latest college link and matching roster record (for display/prefill only)."""
+    membership = (
+        await db.execute(
+            select(StudentMembership)
+            .where(StudentMembership.user_id == user.id)
+            .order_by(desc(StudentMembership.created_at))
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    institution = await db.get(Institution, membership.institution_id) if membership else None
+    roster = (
+        await db.execute(select(StudentRoster).where(StudentRoster.claimed_user_id == user.id))
+    ).scalar_one_or_none()
+    if roster is None and membership is not None and membership.status in ("pending_approval", "approved"):
+        if membership.email_verified_at is not None:
+            candidate = (
+                await db.execute(
+                    select(StudentRoster).where(
+                        StudentRoster.institution_id == membership.institution_id,
+                        StudentRoster.roll_number == membership.roll_number,
+                        StudentRoster.email == (membership.institutional_email or "").strip().lower(),
+                        StudentRoster.active.is_(True),
+                    )
+                )
+            ).scalar_one_or_none()
+            if candidate is not None and candidate.claimed_user_id in (None, user.id):
+                roster = candidate
+    return membership, institution, roster
+
+
+def college_link_read(membership: Optional[StudentMembership], institution: Optional[Institution]) -> dict:
+    if membership is None:
+        return {
+            "status": "none",
+            "institution_id": None,
+            "institution_name": None,
+            "institutional_email": None,
+            "roll_number": None,
+            "reason": None,
+            "verified": False,
+        }
+    verified = bool(membership.status == "approved" and institution is not None and institution.status == "approved")
+    return {
+        "status": membership.status,
+        "institution_id": str(membership.institution_id),
+        "institution_name": institution.name if institution else None,
+        "institutional_email": membership.institutional_email,
+        "roll_number": membership.roll_number,
+        "reason": membership.reason if membership.status in ("rejected", "revoked") else None,
+        "verified": verified,
+    }
+
+
+def prefill_values(
+    user: User,
+    profile: PlacementProfile,
+    career: Optional[Profile],
+    roster: Optional[StudentRoster],
+    membership: Optional[StudentMembership] = None,
+) -> tuple[dict, dict]:
+    """Return suggested values and field sources without overwriting saved placement profile data."""
+    overrides: dict = {}
+    sources: dict = {}
+    if (user.full_name or "").strip():
+        sources["full_name"] = "account"
+    if (user.email or "").strip():
+        sources["email"] = "account"
+    if membership is not None and membership.roll_number:
+        sources["roll_number"] = "college_link"
+    for field in ("phone", "cgpa", "cgpa_scale", "active_backlogs"):
+        if getattr(profile, field, None) is not None and getattr(profile, field, None) != "":
+            sources[field] = "placement_profile"
+
+    # Degree
+    if profile.degree:
+        sources["degree"] = "placement_profile"
+    elif roster and roster.degree:
+        overrides["degree"] = (standard_degree(roster.degree) or roster.degree)[:100]
+        sources["degree"] = "roster"
+    elif career and career.degree:
+        overrides["degree"] = (standard_degree(career.degree) or career.degree)[:100]
+        sources["degree"] = "career_profile"
+
+    # Branch
+    if profile.branch:
+        sources["branch"] = "placement_profile"
+    elif roster and roster.branch:
+        overrides["branch"] = standard_branch(roster.branch)
+        sources["branch"] = "roster"
+
+    # Graduation year
+    if profile.graduation_year is not None:
+        sources["graduation_year"] = "placement_profile"
+    elif roster and roster.graduation_year is not None:
+        overrides["graduation_year"] = roster.graduation_year
+        sources["graduation_year"] = "roster"
+    elif career and career.graduation_year is not None:
+        overrides["graduation_year"] = career.graduation_year
+        sources["graduation_year"] = "career_profile"
+
+    return overrides, sources
+
+
+def _clean_fields(data: dict) -> dict:
+    """Validates any subset of placement profile fields."""
     out: dict = {}
     for field, value in data.items():
         if field == "full_name":
@@ -271,6 +384,16 @@ def clean_step(step: int, data: dict) -> dict:
             out["branch"] = standard_branch(inner)
         out["degree"] = standard_degree(out["degree"])
     return out
+
+
+def clean_step(step: int, data: dict) -> dict:
+    """Checks one step's fields. Unknown fields are refused so a step cannot write another step's data."""
+    if step not in STEP_FIELDS:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown step.")
+    extra = set(data) - set(STEP_FIELDS[step])
+    if extra:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Not part of this step: {', '.join(sorted(extra))}.")
+    return _clean_fields(data)
 
 
 def _check_scores(values: dict) -> None:
@@ -382,6 +505,162 @@ async def save_step(db: AsyncSession, user: User, step: int, data: dict, note: O
     return {"requested": [field for field, _ in requested]}
 
 
+async def save_essential(
+    db: AsyncSession,
+    user: User,
+    data: dict,
+    submit: bool = False,
+    note: Optional[str] = None,
+) -> dict:
+    """Saves the Essential Placement Profile form (draft or submit).
+
+    Verified academic fields keep their value and open change requests instead.
+    Pending college links may save and submit freely, without granting college access.
+    """
+    extra = set(data) - set(ESSENTIAL_FIELDS)
+    if extra:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"Not part of the essential profile: {', '.join(sorted(extra))}.",
+        )
+    changes = _clean_fields(data)
+    profile = await get_or_create(db, user)
+
+    verification = dict(profile.verification or {})
+    merged = {f: getattr(profile, f) for f in PROFILE_FIELDS}
+    requested = []
+    for field, value in changes.items():
+        if field in VERIFIABLE_FIELDS and verification.get(field) == "verified":
+            if not _same_value(field, value, getattr(profile, field)):
+                requested.append((field, value))
+            continue
+        if field in PROFILE_FIELDS:
+            merged[field] = value
+    _check_scores(merged)
+    if requested:
+        check = dict(merged)
+        check.update(dict(requested))
+        _check_scores(check)
+
+    if submit:
+        final_name = changes.get("full_name", user.full_name)
+        missing_labels = []
+        if not (final_name or "").strip():
+            missing_labels.append(LABELS["full_name"])
+        if not merged.get("phone"):
+            missing_labels.append(LABELS["phone"])
+        if not merged.get("degree"):
+            missing_labels.append(LABELS["degree"])
+        if not merged.get("branch"):
+            missing_labels.append(LABELS["branch"])
+        if merged.get("graduation_year") is None:
+            missing_labels.append(LABELS["graduation_year"])
+        if merged.get("cgpa") is None or not merged.get("cgpa_scale"):
+            missing_labels.append(LABELS["cgpa"])
+        if merged.get("active_backlogs") is None:
+            missing_labels.append(LABELS["active_backlogs"])
+        if missing_labels:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                f"Complete these required essential details before submitting: {', '.join(missing_labels)}.",
+            )
+
+    for field, value in changes.items():
+        if field == "full_name":
+            user.full_name = value
+        elif field in PROFILE_FIELDS and not (field in VERIFIABLE_FIELDS and verification.get(field) == "verified"):
+            setattr(profile, field, value)
+            if field in VERIFIABLE_FIELDS:
+                verification[field] = "self_reported"
+
+    for field, value in requested:
+        await _replace_open_change(db, profile, field)
+        db.add(
+            AcademicChangeRequest(
+                user_id=user.id, profile_id=profile.id, institution_id=profile.institution_id, field=field,
+                old_value=_encode(getattr(profile, field)), new_value=_encode(value),
+                note=(note or "").strip()[:1000] or None, status="pending",
+            )
+        )
+        verification[field] = "verified"
+
+    profile.verification = verification
+    if submit:
+        profile.wizard_step = min(TOTAL_STEPS, max(profile.wizard_step or 1, 5))
+    elif any(v is not None and v != "" for k, v in changes.items() if k != "full_name"):
+        profile.wizard_step = min(TOTAL_STEPS, max(profile.wizard_step or 1, 2))
+    await _rescreen(db, user.id)
+    await db.commit()
+    return {"requested": [field for field, _ in requested]}
+
+
+def essential_progress(user: User, profile: Optional[PlacementProfile]) -> dict:
+    """Progress across the required Essential Placement Profile fields."""
+    checks = [
+        ("full_name", bool((user.full_name or "").strip())),
+        ("phone", bool(profile and profile.phone)),
+        ("degree", bool(profile and profile.degree)),
+        ("branch", bool(profile and profile.branch)),
+        ("graduation_year", bool(profile and profile.graduation_year is not None)),
+        ("cgpa", bool(profile and profile.cgpa is not None and profile.cgpa_scale)),
+        ("active_backlogs", bool(profile and profile.active_backlogs is not None)),
+    ]
+    done = sum(1 for _, ok in checks if ok)
+    missing = [{"field": f, "label": LABELS[f], "step": FIELD_STEP[f]} for f, ok in checks if not ok]
+    return {
+        "percent": round(100 * done / len(checks)),
+        "done": done,
+        "total": len(checks),
+        "complete": not missing,
+        "missing": missing,
+    }
+
+
+def is_essential_complete(user: User, profile: Optional[PlacementProfile]) -> bool:
+    return essential_progress(user, profile)["complete"]
+
+
+def verification_summary(profile: Optional[PlacementProfile]) -> str:
+    """Separate faculty verification state; completing essential details never marks a student verified."""
+    if profile is None:
+        return "none"
+    states = profile.verification or {}
+    verified_fields = {f for f, v in states.items() if v == "verified"}
+    if not verified_fields:
+        return "self_reported" if any(getattr(profile, f, None) is not None for f in VERIFIABLE_FIELDS) else "none"
+    present_verifiable = [f for f in VERIFIABLE_FIELDS if getattr(profile, f, None) is not None]
+    if present_verifiable and all(f in verified_fields for f in present_verifiable):
+        return "verified"
+    return "partially_verified"
+
+
+def profile_status_info(
+    user: User,
+    profile: Optional[PlacementProfile],
+    full_prog: Optional[dict] = None,
+) -> dict:
+    essential = essential_progress(user, profile)
+    if full_prog is not None:
+        full_complete = not full_prog["missing"]
+    else:
+        full_complete = bool(profile is not None and profile.completed_at is not None)
+    if full_complete:
+        status_key = "full_completed"
+    elif essential["complete"]:
+        status_key = "essential_completed"
+    else:
+        status_key = "essential_pending"
+    return {
+        "profile_status": status_key,
+        "profile_status_label": PROFILE_STATUS_LABELS[status_key],
+        "essential_complete": essential["complete"],
+        "essential_percent": essential["percent"],
+        "essential_missing": essential["missing"],
+        "advanced_complete": full_complete,
+        "verification_status": verification_summary(profile),
+    }
+
+
 async def _get_or_create_career_profile(db: AsyncSession, user: User) -> Profile:
     from app.api.routes.users import get_or_create_user_profile
 
@@ -460,6 +739,7 @@ async def profile_state(db: AsyncSession, user: User) -> dict:
     profile = await get_or_create(db, user)
     career = await _career_profile(db, user)
     placement = progress(user, profile, career, await _resume(db, user))
+    status_info = profile_status_info(user, profile, placement)
     await db.commit()
     return {
         "career_percent": calculate_profile_completion(user, career) if career else 0,
@@ -468,6 +748,8 @@ async def profile_state(db: AsyncSession, user: User) -> dict:
         "complete": not placement["missing"],
         "wizard_step": profile.wizard_step,
         "started": profile.wizard_step > 1 or profile.completed_at is not None,
+        "essential": essential_progress(user, profile),
+        **status_info,
     }
 
 
@@ -647,6 +929,10 @@ async def bulk_decide_profiles(
         p.user_id: p
         for p in (await db.execute(select(PlacementProfile).where(PlacementProfile.user_id.in_(user_ids)))).scalars()
     }
+    users_by_id = {
+        u.id: u
+        for u in (await db.execute(select(User).where(User.id.in_(user_ids)))).scalars()
+    }
     pending_changes = dict(
         (
             await db.execute(
@@ -675,8 +961,10 @@ async def bulk_decide_profiles(
             continue
         if action == "approve":
             if profile.completed_at is None:
-                skipped.append({"user_id": str(uid), "reason": "Placement profile is incomplete."})
-                continue
+                student = users_by_id.get(uid)
+                if not student or not is_essential_complete(student, profile):
+                    skipped.append({"user_id": str(uid), "reason": "Placement profile is incomplete."})
+                    continue
             if pending_changes.get(uid, 0) > 0:
                 conflicting.append({"user_id": str(uid), "reason": "Student has pending academic change requests."})
                 continue
