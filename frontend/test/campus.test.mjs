@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  campusDashboardView,
   criteriaForm,
   criteriaPayload,
   drivePayload,
@@ -123,4 +124,22 @@ test('staff can verify details and decide changes (P6)', async () => {
     ['cgpa', 'active_backlogs']);
   assert.match(read('src/App.jsx'), /path="students\/:id" element={<StudentReviewPage \/>}/);
   assert.match(read('src/pages/placement/PlacementChangesPage.jsx'), /Detail changes/);
+});
+
+test('campus dashboard groups active drives, application history and shortlisted upcoming rounds', () => {
+  const rows = [
+    { id: 'open', status: 'published', result: 'eligible', deadline: '2030-01-02T12:00:00Z' },
+    { id: 'short', status: 'closed', result: 'eligible', application: 'shortlisted', rounds: [
+      { name: 'Past interview', start_at: '2029-12-31T12:00:00Z' },
+      { name: 'Technical interview', start_at: '2030-01-03T12:00:00Z' },
+    ] },
+    { id: 'expired', status: 'published', result: 'eligible', deadline: '2029-01-01T00:00:00Z' },
+    { id: 'withdrawn', status: 'closed', application: 'withdrawn' },
+  ];
+  const dashboard = campusDashboardView(rows, Date.parse('2030-01-01T12:00:00Z'));
+  assert.deepEqual(dashboard.open.map((drive) => drive.id), ['open']);
+  assert.deepEqual(dashboard.eligible.map((drive) => drive.id), ['open']);
+  assert.deepEqual(dashboard.applications.map((drive) => drive.id), ['short', 'withdrawn']);
+  assert.deepEqual(dashboard.shortlisted.map((drive) => drive.id), ['short']);
+  assert.deepEqual(dashboard.upcomingRounds.map((round) => round.name), ['Technical interview']);
 });

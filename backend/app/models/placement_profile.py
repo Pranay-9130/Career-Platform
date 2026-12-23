@@ -50,6 +50,8 @@ class PlacementProfile(BaseUUIDModel):
     historical_backlogs = Column(Integer, nullable=True)
     education_gap_months = Column(Integer, nullable=True)
     has_experience = Column(Boolean, nullable=True)
+    resume_details = Column(JSON, nullable=True)
+    resume_imported_at = Column(DateTime(timezone=True), nullable=True)
     placement_status = Column(String(20), nullable=True)
     preferences = Column(JSON, nullable=False, default=dict)
     verification = Column(JSON, nullable=False, default=dict)  # field -> self_reported | pending | verified

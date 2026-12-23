@@ -197,6 +197,27 @@ export function formatDate(iso) {
   return date.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
+function campusTime(value) {
+  if (!value) return null;
+  const text = String(value);
+  const date = new Date(/T\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(text) ? `${text}Z` : text);
+  return Number.isNaN(date.getTime()) ? null : date.getTime();
+}
+
+export function campusDashboardView(drives = [], now = Date.now()) {
+  const active = drives.filter((drive) => drive.status === 'published' && (campusTime(drive.deadline) ?? Infinity) > now);
+  const eligible = active.filter((drive) => drive.result === 'eligible');
+  const applications = drives.filter((drive) => Boolean(drive.application));
+  const shortlisted = applications.filter((drive) => drive.application === 'shortlisted');
+  const upcomingRounds = shortlisted.flatMap((drive) => (drive.rounds || []).flatMap((round, index) => {
+    if (!round || typeof round !== 'object') return [];
+    const schedule = round.start_at || round.scheduled_at || round.date;
+    const start = campusTime(schedule);
+    return start !== null && start < now ? [] : [{ ...round, drive, index, schedule, start }];
+  })).sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+  return { open: active, eligible, applications, shortlisted, all: drives, upcomingRounds };
+}
+
 /** Placement staff: an approved faculty link on an approved college, or an admin. */
 export function isPlacementStaff(user, mine) {
   if (!user) return false;
@@ -207,10 +228,11 @@ export function isPlacementStaff(user, mine) {
 /** What the student sees on a drive card next to the button. */
 export function interestState(drive) {
   if (drive.application === 'shortlisted') return { label: 'Shortlisted', action: null };
-  if (drive.application === 'interested') return { label: 'Interest sent', action: 'withdraw' };
+  if (drive.application === 'interested') return { label: 'Interest sent', action: drive.withdrawal_deadline && campusTime(drive.withdrawal_deadline) <= Date.now() ? null : 'withdraw' };
   if (drive.application === 'not_shortlisted') return { label: 'Not shortlisted', action: null };
   if (drive.can_apply) return { label: '', action: 'interest' };
   if (drive.status !== 'published') return { label: 'Closed', action: null };
+  if (drive.registration_open_at && campusTime(drive.registration_open_at) > Date.now()) return { label: `Registration opens ${formatDate(drive.registration_open_at)}`, action: null };
   if (drive.result === 'eligible') return { label: 'Deadline passed', action: null };
   return { label: '', action: null };
 }

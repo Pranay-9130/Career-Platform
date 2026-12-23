@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import desc, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1096,17 +1096,28 @@ async def directory(
 
 def _can_apply(drive: CampusDrive, result: str, app: Optional[PlacementApplication]) -> bool:
     deadline = _aware(drive.deadline)
-    open_now = drive.status == "published" and (deadline is None or deadline > utcnow())
+    reg_open = _aware(drive.registration_open_at)
+    now = utcnow()
+    open_now = drive.status == "published" and (deadline is None or deadline > now) and (reg_open is None or reg_open <= now)
     taken = app is not None and app.status in ("interested", "shortlisted", "not_shortlisted")
     return open_now and result == ELIGIBLE and not taken
 
 
-async def my_drives(db: AsyncSession, user: User) -> dict:
+async def my_drives(db: AsyncSession, user: User, dashboard: bool = False) -> dict:
     if user.role == UserRole.ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin accounts do not take part in campus drives.")
     institution_id = await _approved_institution_id(db, user.id)
     if institution_id is None:
-        return {"linked": False, "college": None, "drives": []}
+        if not dashboard:
+            return {"linked": False, "college": None, "drives": []}
+        membership = (await db.execute(select(StudentMembership).where(StudentMembership.user_id == user.id)
+                                       .order_by(desc(StudentMembership.created_at)).limit(1))).scalar_one_or_none()
+        college = await db.get(Institution, membership.institution_id) if membership else None
+        state = membership.status if membership else "none"
+        if state == "approved":
+            state = "college_paused"
+        return {"linked": False, "college": college.name if college else None, "drives": [], "link_state": state,
+                "announcements": []}
     college = await db.get(Institution, institution_id)
     profile = (
         await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == user.id))
@@ -1126,18 +1137,28 @@ async def my_drives(db: AsyncSession, user: User) -> dict:
             .order_by(desc(CampusDrive.published_at))
             .limit(100)
         )
-    ).scalars()
+    ).scalars().all()
     apps = {
         a.drive_id: a
         for a in (await db.execute(select(PlacementApplication).where(PlacementApplication.user_id == user.id))).scalars()
     }
+    versions = [(drive.id, drive.criteria_version) for drive in drives]
+    criteria_by_drive = {}
+    results_by_drive = {}
+    if versions:
+        criteria_by_drive = {row.drive_id: criteria_dict(row) for row in (await db.execute(select(EligibilityCriteria).where(
+            tuple_(EligibilityCriteria.drive_id, EligibilityCriteria.version).in_(versions)
+        ))).scalars()}
+        results_by_drive = {row.drive_id: {user.id: row} for row in (await db.execute(select(EligibilityResult).where(
+            EligibilityResult.user_id == user.id, tuple_(EligibilityResult.drive_id, EligibilityResult.criteria_version).in_(versions)
+        ))).scalars()}
     now, out = utcnow(), []
     for drive in drives:
-        criteria = await _current_criteria(db, drive)
+        criteria = criteria_by_drive.get(drive.id, {})
         outcome = evaluate(criteria, values)
         app = apps.get(drive.id)
         if drive.status == "published":
-            await _store_result(db, drive, user.id, outcome, now)
+            await _store_result(db, drive, user.id, outcome, now, results_by_drive.get(drive.id, {}))
             _flag(app, outcome)
         req_gaps = missing_requirements(
             criteria,
@@ -1156,9 +1177,20 @@ async def my_drives(db: AsyncSession, user: User) -> dict:
             "unverified_fields": req_gaps["unverified_fields"],
             "application": app.status if app else None, "outcome": app.outcome if app else None,
             "can_apply": _can_apply(drive, outcome["result"], app),
+            **({"rounds": [{key: round_data[key] for key in ("name", "kind", "venue_or_link", "start_at", "scheduled_at", "date")
+                           if isinstance(round_data.get(key), str)} for round_data in (drive.rounds or []) if isinstance(round_data, dict)]
+                          if app and app.status == "shortlisted" else [], "registration_open_at": _aware(drive.registration_open_at),
+                "withdrawal_deadline": _aware(drive.withdrawal_deadline)} if dashboard else {}),
         })
+    response = {"linked": True, "college": college.name if college else None, "drives": out}
+    if dashboard:
+        announcements = (await db.execute(select(Notification).where(
+            Notification.user_id == user.id, Notification.link_url == "/campus-placements"
+        ).order_by(desc(Notification.created_at)).limit(20))).scalars().all()
+        response.update(link_state="approved", announcements=[{"id": row.id, "title": row.title, "message": row.message,
+                               "created_at": row.created_at, "is_read": row.is_read} for row in announcements])
     await db.commit()
-    return {"linked": True, "college": college.name if college else None, "drives": out}
+    return response
 
 
 async def _my_drive(db: AsyncSession, user: User, drive_id) -> CampusDrive:

@@ -309,8 +309,8 @@ async def my_summary(db: AsyncSession = Depends(get_db), user: User = Depends(ge
 
 
 @router.get("/my/drives")
-async def my_drives(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
-    return await drives.my_drives(db, user)
+async def my_drives(dashboard: bool = False, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
+    return await drives.my_drives(db, user, dashboard=dashboard)
 
 
 @router.post("/my/drives/{drive_id}/interest")

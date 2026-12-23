@@ -41,7 +41,7 @@ STEP_FIELDS = {
         "diploma_score", "diploma_scale"),
     4: ("active_backlogs", "historical_backlogs", "education_gap_months"),
     5: ("skills",),
-    6: ("has_experience",),
+    6: ("has_experience", "resume_details"),
     7: ("github_url", "linkedin_url", "portfolio_url"),
     8: ("placement_status", "preferences"),
 }
@@ -68,7 +68,7 @@ PROFILE_FIELDS = {
     "phone", "current_city", "degree", "branch", "specialization", "graduation_year", "cgpa", "cgpa_scale",
     "tenth_score", "tenth_scale", "twelfth_route", "twelfth_score", "twelfth_scale", "diploma_score",
     "diploma_scale", "active_backlogs", "historical_backlogs", "education_gap_months", "has_experience",
-    "placement_status", "preferences",
+    "placement_status", "preferences", "resume_details",
 }
 LABELS = {
     "full_name": "Full name", "phone": "Phone number", "current_city": "Current city", "degree": "Degree",
@@ -206,6 +206,8 @@ def _clean_list(value, limit_items: int, limit_len: int) -> list:
         item = " ".join(item.split())[:limit_len]
         if item and item.lower() not in {x.lower() for x in out}:
             out.append(item)
+            if len(out) >= limit_items:
+                break
     return out[:limit_items]
 
 
@@ -353,6 +355,10 @@ def _clean_fields(data: dict) -> dict:
             if value is not None and not isinstance(value, bool):
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Answer yes or no.")
             out[field] = value
+        elif field == "resume_details":
+            if not isinstance(value, dict) or set(value) - {"education", "projects", "internships", "experience", "certifications"}:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid resume details.")
+            out[field] = {key: _clean_list(items, 20, 500) for key, items in value.items()}
         elif field == "skills":
             out[field] = _clean_list(value, 50, 60)
         elif field in ("github_url", "linkedin_url", "portfolio_url"):
@@ -722,7 +728,7 @@ def progress(user: User, profile: PlacementProfile, career: Optional[Profile], r
         ("education_gap_months", profile.education_gap_months is not None),
         ("skills", bool(career and career.skills)),
         ("has_experience", profile.has_experience is not None),
-        ("resume", resume is not None),
+        ("resume", resume is not None or profile.resume_imported_at is not None),
         ("links", bool(links)),
         ("placement_status", bool(profile.placement_status)),
         ("preferred_roles", bool(prefs.get("roles"))),
