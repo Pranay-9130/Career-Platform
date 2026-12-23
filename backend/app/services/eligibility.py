@@ -158,3 +158,95 @@ def profile_values(profile) -> Optional[dict]:
     values = {field: getattr(profile, field) for field in fields}
     values["verification"] = dict(profile.verification or {})
     return values
+
+
+_MISSING_FIELD_META = {
+    "graduation_year": ("Graduation year", 2, True),
+    "degree": ("Degree", 2, True),
+    "branch": ("Branch", 2, True),
+    "cgpa": ("Current CGPA", 3, True),
+    "tenth_score": ("10th score", 3, False),
+    "twelfth_route": ("12th or diploma details", 3, False),
+    "twelfth_score": ("12th score", 3, False),
+    "diploma_score": ("Diploma score", 3, False),
+    "active_backlogs": ("Active backlogs", 4, True),
+    "historical_backlogs": ("Backlogs ever", 4, False),
+    "education_gap_months": ("Education gap", 4, False),
+}
+
+
+def missing_requirements(
+    criteria: Mapping[str, Any],
+    profile: Optional[Mapping[str, Any]],
+    has_skills: Optional[bool] = None,
+    has_resume: Optional[bool] = None,
+    mandatory_skills: Optional[list] = None,
+    required_documents: Optional[list] = None,
+) -> dict:
+    """Identify only the missing and unverified fields required by a specific drive.
+
+    Never assumes missing data satisfies a criterion; keeps evaluation strict.
+    """
+    rules = {k: criteria.get(k) for k in CRITERIA_FIELDS}
+    enabled = criteria.get("enabled_criteria")
+    active_keys = set(enabled) if enabled is not None else None
+
+    def is_on(key: str) -> bool:
+        return active_keys is None or key in active_keys
+
+    prof = profile or {}
+    verification = prof.get("verification") or {}
+    missing: list[dict] = []
+    unverified: list[dict] = []
+    seen_missing: set[str] = set()
+    seen_unverified: set[str] = set()
+
+    def check_field(field: str) -> None:
+        label, step, essential = _MISSING_FIELD_META[field]
+        value = prof.get(field)
+        if value is None or value == "":
+            if field not in seen_missing:
+                seen_missing.add(field)
+                missing.append({"field": field, "label": label, "step": step, "essential": essential})
+        elif verification.get(field) != "verified" and field not in seen_unverified:
+            seen_unverified.add(field)
+            unverified.append({"field": field, "label": label, "step": step})
+
+    if is_on("batches") and rules["batches"]:
+        check_field("graduation_year")
+    if is_on("degrees") and rules["degrees"]:
+        check_field("degree")
+    if is_on("branches") and rules["branches"]:
+        check_field("branch")
+    if is_on("min_cgpa") and rules["min_cgpa"] is not None:
+        check_field("cgpa")
+    if is_on("min_tenth") and rules["min_tenth"] is not None:
+        check_field("tenth_score")
+
+    twelfth = rules["min_twelfth"] if is_on("min_twelfth") else None
+    diploma = rules["min_diploma"] if is_on("min_diploma") else None
+    if twelfth is not None or diploma is not None:
+        route = prof.get("twelfth_route")
+        if not route:
+            check_field("twelfth_route")
+        elif route == "12th" and twelfth is not None:
+            check_field("twelfth_score")
+        elif route == "diploma" and diploma is not None:
+            check_field("diploma_score")
+
+    if is_on("max_active_backlogs") and rules["max_active_backlogs"] is not None:
+        check_field("active_backlogs")
+    if is_on("max_historical_backlogs") and rules["max_historical_backlogs"] is not None:
+        check_field("historical_backlogs")
+    if is_on("max_gap_months") and rules["max_gap_months"] is not None:
+        check_field("education_gap_months")
+
+    skills_needed = bool(mandatory_skills or criteria.get("mandatory_skills"))
+    if skills_needed and has_skills is False:
+        missing.append({"field": "skills", "label": "Skills", "step": 5, "essential": False})
+
+    docs = [str(d).lower() for d in (required_documents or []) if d]
+    if any("resume" in d or "cv" in d for d in docs) and has_resume is False:
+        missing.append({"field": "resume", "label": "Resume", "step": 7, "essential": False})
+
+    return {"missing_fields": missing, "unverified_fields": unverified}

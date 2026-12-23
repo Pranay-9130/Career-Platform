@@ -10,6 +10,7 @@ import Textarea from '@/components/common/Textarea';
 import { useAuth } from '@/context/AuthContext';
 import { institutionService } from '@/services/institutionService';
 import { placementProfileService } from '@/services/placementProfileService';
+import { PROFILE_STATUS_META } from '@/utils/placementProfile';
 import {
   apiError,
   changeSummary,
@@ -395,7 +396,7 @@ export default function MyCollegePage() {
   const { user } = useAuth();
   const [colleges, setColleges] = useState([]);
   const [mine, setMine] = useState({ student: null, faculty: [] });
-  const [profileProgress, setProfileProgress] = useState(null);
+  const [profileState, setProfileState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState('');
@@ -406,11 +407,11 @@ export default function MyCollegePage() {
       institutionService.listColleges(),
       institutionService.getMine(),
     ]);
-    // Membership recovery can prefill/create the placement profile, so read it after linking settles.
-    const profile = await placementProfileService.getMine().catch(() => null);
+    // Membership recovery can prefill/create the placement profile, so read lightweight state after linking settles.
+    const state = await placementProfileService.getState().catch(() => null);
     setColleges(Array.isArray(list) ? list : []);
     setMine(me || { student: null, faculty: [] });
-    setProfileProgress(profile?.progress?.percent ?? null);
+    setProfileState(state);
   }, []);
 
   useEffect(() => {
@@ -507,12 +508,51 @@ export default function MyCollegePage() {
             )}
 
             {view === 'waiting' && (
-              <div className="flex gap-3 text-sm text-slate-700">
-                <Clock className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
-                <p>
-                  Your email is confirmed. Your college placement team will check your link to <strong>{link.institution_name}</strong>
-                  {' '}(roll number {link.roll_number}). You will get a notification when it is done.
-                </p>
+              <div className="space-y-4">
+                <div className="flex gap-3 text-sm text-slate-700">
+                  <Clock className="h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+                  <p>
+                    Your email is confirmed. Your college placement team will check your link to <strong>{link.institution_name}</strong>
+                    {' '}(roll number {link.roll_number}). You will get a notification when it is done.
+                  </p>
+                </div>
+
+                {profileState?.essential_complete ? (
+                  <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                    <div className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                      <p className="font-medium">
+                        Your Essential Placement Profile is completed. You will receive a notification once your college linking request is approved.
+                      </p>
+                    </div>
+                    {!profileState.complete && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200/80 pt-3">
+                        <p className="text-xs text-emerald-800">
+                          Optional: continue completing your Advanced Placement Profile ({profileState.placement_percent ?? 0}% complete).
+                        </p>
+                        <Link
+                          to="/placement-profile?mode=advanced"
+                          className="inline-flex items-center justify-center rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100/60"
+                        >
+                          Complete Advanced Profile
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/60 p-4 sm:p-5">
+                    <h3 className="text-base font-semibold text-slate-900">Complete your Placement Profile</h3>
+                    <p className="text-sm text-slate-700">
+                      While your college verification is in progress, please complete your Placement Profile to be ready for upcoming campus placement drives, mock tests and mock interviews.
+                    </p>
+                    <Link
+                      to="/placement-profile"
+                      className="inline-flex items-center justify-center rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary/90"
+                    >
+                      Complete Placement Profile
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
 
@@ -528,15 +568,35 @@ export default function MyCollegePage() {
                   <div><dt className="text-slate-500">{(link.verification_route || 'institutional') === 'institutional' ? 'College email' : 'Verified email'}</dt><dd className="font-medium text-slate-900 break-all">{link.institutional_email}</dd></div>
                   <div><dt className="text-slate-500">Roll number</dt><dd className="font-medium text-slate-900">{link.roll_number}</dd></div>
                 </dl>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-4">
-                  <div>
-                    <p className="text-sm font-medium text-slate-900">Placement Profile{profileProgress != null ? ` (${profileProgress}% complete)` : ''}</p>
-                    <p className="text-xs text-slate-600">Complete your placement profile so your college placement team can verify your academic details.</p>
-                  </div>
-                  <Link to="/placement-profile" className="inline-flex items-center justify-center rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary/90">
-                    Complete Placement Profile
-                  </Link>
-                </div>
+                {(() => {
+                  const statusMeta = PROFILE_STATUS_META[profileState?.profile_status] || null;
+                  const pct = profileState?.placement_percent ?? null;
+                  const essDone = Boolean(profileState?.essential_complete);
+                  const fullDone = Boolean(profileState?.complete);
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-4">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-medium text-slate-900">Placement Profile{pct != null ? ` (${pct}% complete)` : ''}</p>
+                          {statusMeta && <Badge variant={statusMeta.variant} size="sm">{statusMeta.label}</Badge>}
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          {fullDone
+                            ? 'Your full placement profile is complete.'
+                            : essDone
+                              ? 'Your Essential Profile is done. You can join mock tests and optionally finish the Advanced Profile.'
+                              : 'Complete your placement profile so your college placement team can verify your academic details.'}
+                        </p>
+                      </div>
+                      <Link
+                        to={essDone && !fullDone ? '/placement-profile?mode=advanced' : '/placement-profile'}
+                        className="inline-flex items-center justify-center rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary/90"
+                      >
+                        {fullDone ? 'View Placement Profile' : essDone ? 'Complete Advanced Profile' : 'Complete Placement Profile'}
+                      </Link>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -550,7 +610,17 @@ export default function MyCollegePage() {
                   Your link to <strong>{link.institution_name}</strong> was {link.status === 'revoked' ? 'removed' : 'not approved'}.
                 </p>
                 {link.reason && <p className="rounded-lg bg-slate-50 p-3">Reason: {link.reason}</p>}
-                <Button variant="outline" leftIcon={MailCheck} onClick={() => setEditing(true)}>Fix and send again</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" leftIcon={MailCheck} onClick={() => setEditing(true)}>Fix and send again</Button>
+                  {!profileState?.essential_complete && (
+                    <Link
+                      to="/placement-profile"
+                      className="inline-flex items-center justify-center rounded-lg border border-brand-border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Complete Placement Profile
+                    </Link>
+                  )}
+                </div>
               </div>
             )}
           </section>

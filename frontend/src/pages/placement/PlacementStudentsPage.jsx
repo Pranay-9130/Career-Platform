@@ -16,7 +16,14 @@ import {
 import { PageHead, panel } from './shared';
 
 const VERIFICATION_LABELS = { verified: 'Verified', self_reported: 'Self reported', none: 'No profile' };
-const COMPLETION_LABELS = { finished: 'Finished', in_progress: 'In progress', not_started: 'Not started' };
+const COMPLETION_LABELS = {
+  essential_pending: 'Essential pending',
+  essential_completed: 'Essential completed',
+  full_completed: 'Full completed',
+  finished: 'Finished',
+  in_progress: 'In progress',
+  not_started: 'Not started',
+};
 
 export default function PlacementStudentsPage() {
   const [params] = useSearchParams();
@@ -331,31 +338,45 @@ export default function PlacementStudentsPage() {
                     onChange={(e) => setSelectedProfiles(e.target.checked ? new Set(data.students.map((s) => s.user_id)) : new Set())} />
                 </th>
                 <th scope="col" className="px-4 py-2.5 font-semibold">Student</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">Membership</th>
                 <th scope="col" className="px-4 py-2.5 font-semibold">Branch</th>
                 <th scope="col" className="px-4 py-2.5 font-semibold">Batch</th>
                 <th scope="col" className="px-4 py-2.5 font-semibold">CGPA</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">Profile</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">Details</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">Essential</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">Advanced</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">Verification</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data.students.map((s) => (
-                <tr key={s.user_id}>
-                  <td className="px-3 py-2.5">
-                    <input type="checkbox" aria-label={`Select ${s.name}`} checked={selectedProfiles.has(s.user_id)}
-                      onChange={() => toggleOne(setSelectedProfiles, s.user_id)} />
-                  </td>
-                  <td className="px-4 py-2.5"><Link to={`/placement/students/${s.user_id}`} className="font-medium text-brand-primary hover:underline">{s.name}</Link><p className="text-xs text-slate-500">{s.roll_number}</p></td>
-                  <td className="px-4 py-2.5">{s.branch || 'Not given'}</td>
-                  <td className="px-4 py-2.5">{s.batch || 'Not given'}</td>
-                  <td className="px-4 py-2.5">{cgpaText(s)}</td>
-                  <td className="px-4 py-2.5">{COMPLETION_LABELS[s.completion]}</td>
-                  <td className="px-4 py-2.5">
-                    {VERIFICATION_LABELS[s.verification]}
-                    {s.pending_changes > 0 && <span className="ml-1 text-amber-700">· {s.pending_changes} waiting</span>}
-                  </td>
-                </tr>
-              ))}
+              {data.students.map((s) => {
+                const essDone = Boolean(s.essential_complete);
+                const advDone = Boolean(s.advanced_complete ?? s.completion === 'finished');
+                const advLabel = advDone ? 'Completed' : s.completion === 'in_progress' ? 'In progress' : 'Not started';
+                const memLabel = (s.membership_status || 'approved').replaceAll('_', ' ');
+                return (
+                  <tr key={s.user_id}>
+                    <td className="px-3 py-2.5">
+                      <input type="checkbox" aria-label={`Select ${s.name}`} checked={selectedProfiles.has(s.user_id)}
+                        onChange={() => toggleOne(setSelectedProfiles, s.user_id)} />
+                    </td>
+                    <td className="px-4 py-2.5"><Link to={`/placement/students/${s.user_id}`} className="font-medium text-brand-primary hover:underline">{s.name}</Link><p className="text-xs text-slate-500">{s.roll_number}</p></td>
+                    <td className="px-4 py-2.5 capitalize">{memLabel}</td>
+                    <td className="px-4 py-2.5">{s.branch || 'Not given'}</td>
+                    <td className="px-4 py-2.5">{s.batch || 'Not given'}</td>
+                    <td className="px-4 py-2.5">{cgpaText(s)}</td>
+                    <td className="px-4 py-2.5">
+                      <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${essDone ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+                        {essDone ? 'Completed' : 'Pending'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-700">{advLabel}</td>
+                    <td className="px-4 py-2.5">
+                      {VERIFICATION_LABELS[s.verification]}
+                      {s.pending_changes > 0 && <span className="ml-1 text-amber-700">· {s.pending_changes} waiting</span>}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {data.students.length === 0 && <p className="p-4 text-sm text-slate-600">No students match these filters.</p>}

@@ -35,6 +35,8 @@ from app.models.institution import (
 )
 from app.models.notification import Notification
 from app.models.placement_profile import AcademicChangeRequest, PlacementProfile
+from app.models.profile import Profile
+from app.models.resume import Resume
 from app.models.user import User, UserRole
 from app.services.academic_names import branch_key, degree_key, standard_branch, standard_degree
 from app.services.eligibility import (
@@ -44,12 +46,15 @@ from app.services.eligibility import (
     NEEDS_REVIEW,
     _show,
     evaluate,
+    missing_requirements,
     profile_values,
 )
 from app.services.placement_profile import (
+    PROFILE_STATUS_LABELS,
     SCALE_MAX,
     _approved_institution_id,
     _in_scope,
+    essential_progress,
     reviewer_scope,
 )
 
@@ -880,11 +885,14 @@ async def overview(db: AsyncSession, user: User) -> dict:
     if scope is not None:
         colleges_stmt = colleges_stmt.where(Institution.id.in_(scope))
     colleges = list((await db.execute(colleges_stmt)).scalars())
-    linked = finished = 0
+    linked = finished = essential_done = 0
     for college in colleges:
-        for _u, _m, profile in await members(db, college.id):
+        for member, _m, profile in await members(db, college.id):
             linked += 1
-            finished += 1 if profile is not None and profile.completed_at is not None else 0
+            if profile is not None and profile.completed_at is not None:
+                finished += 1
+            if essential_progress(member, profile)["complete"]:
+                essential_done += 1
     ids = [c.id for c in colleges]
     pending = (
         await db.execute(
@@ -953,7 +961,8 @@ async def overview(db: AsyncSession, user: User) -> dict:
         active_registrations = final_selections = 0
     return {
         "colleges": [{"id": c.id, "name": c.name} for c in colleges],
-        "students": linked, "profiles_finished": finished, "pending_changes": pending,
+        "students": linked, "profiles_finished": finished, "profiles_essential_completed": essential_done,
+        "profiles_full_completed": finished, "pending_changes": pending,
         "drives": {s: drives.get(s, 0) for s in ("draft", "published", "closed", "cancelled")},
         "upcoming": upcoming[:5], "flagged_interest": flagged, "waiting_links": waiting_links,
         "active_registrations": active_registrations, "final_selections": final_selections,
@@ -1055,12 +1064,27 @@ async def directory(
         if verification in ("verified", "self_reported", "none") and state != verification:
             continue
         done = _completion_state(profile)
-        if completion and done != completion:
+        ess_done = essential_progress(member, profile)["complete"]
+        adv_done = bool(profile is not None and profile.completed_at is not None)
+        p_status = "full_completed" if adv_done else ("essential_completed" if ess_done else "essential_pending")
+        if completion in ("finished", "in_progress", "not_started") and done != completion:
+            continue
+        if completion in ("essential_pending", "essential_completed", "full_completed") and p_status != completion:
             continue
         row = _student_row(member, membership, profile)
         stamp = profile.updated_at.isoformat() if profile and profile.updated_at else ""
         state_token = f"{state}:{done}:{stamp}"
-        row.update(verification=state, pending_changes=pending, completion=done, state_token=state_token)
+        row.update(
+            verification=state,
+            pending_changes=pending,
+            completion=done,
+            state_token=state_token,
+            membership_status=membership.status,
+            essential_complete=ess_done,
+            advanced_complete=adv_done,
+            profile_status=p_status,
+            profile_status_label=PROFILE_STATUS_LABELS[p_status],
+        )
         rows.append(row)
     return {
         "institution_id": institution_id, "total": len(rows), "students": rows[offset: offset + limit],
@@ -1087,6 +1111,13 @@ async def my_drives(db: AsyncSession, user: User) -> dict:
     profile = (
         await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == user.id))
     ).scalar_one_or_none()
+    career = (
+        await db.execute(select(Profile).where(Profile.user_id == user.id))
+    ).scalar_one_or_none()
+    has_skills = bool(career and career.skills)
+    has_resume = (
+        await db.execute(select(Resume.id).where(Resume.user_id == user.id).limit(1))
+    ).scalar_one_or_none() is not None
     values = profile_values(profile)
     drives = (
         await db.execute(
@@ -1108,11 +1139,21 @@ async def my_drives(db: AsyncSession, user: User) -> dict:
         if drive.status == "published":
             await _store_result(db, drive, user.id, outcome, now)
             _flag(app, outcome)
+        req_gaps = missing_requirements(
+            criteria,
+            values,
+            has_skills=has_skills,
+            has_resume=has_resume,
+            mandatory_skills=drive.mandatory_skills,
+            required_documents=drive.required_documents,
+        )
         out.append({
             "id": drive.id, "title": drive.title, "company_name": drive.company_name, "job_type": drive.job_type,
             "location": drive.location, "compensation": drive.compensation, "description": drive.description,
             "deadline": _aware(drive.deadline), "status": drive.status, "summary": criteria_summary(criteria),
             "result": outcome["result"], "reasons": outcome["reasons"],
+            "missing_fields": req_gaps["missing_fields"],
+            "unverified_fields": req_gaps["unverified_fields"],
             "application": app.status if app else None, "outcome": app.outcome if app else None,
             "can_apply": _can_apply(drive, outcome["result"], app),
         })
@@ -1382,6 +1423,13 @@ async def my_summary(db: AsyncSession, user: User) -> dict:
     profile = (
         await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == user.id))
     ).scalar_one_or_none()
+    career = (
+        await db.execute(select(Profile).where(Profile.user_id == user.id))
+    ).scalar_one_or_none()
+    has_skills = bool(career and career.skills)
+    has_resume = (
+        await db.execute(select(Resume.id).where(Resume.user_id == user.id).limit(1))
+    ).scalar_one_or_none() is not None
     values = profile_values(profile)
     drives = (
         await db.execute(
@@ -1425,6 +1473,7 @@ async def pilot_metrics(db: AsyncSession, user: User, institution_id=None) -> di
     total = len(everyone)
     started = sum(1 for _u, _m, p in everyone if _completion_state(p) != "not_started")
     finished = sum(1 for _u, _m, p in everyone if _completion_state(p) == "finished")
+    essential_done = sum(1 for u, _m, p in everyone if essential_progress(u, p)["complete"])
     verified = sum(1 for _u, _m, p in everyone if _verification_state(p) == "verified")
     drive_ids = list(
         (await db.execute(select(CampusDrive.id).where(
@@ -1454,8 +1503,10 @@ async def pilot_metrics(db: AsyncSession, user: User, institution_id=None) -> di
 
     return {
         "students": total, "profiles_started": started, "profiles_finished": finished,
+        "profiles_essential_completed": essential_done,
         "profiles_with_verified_details": verified,
-        "percent_finished": pct(finished, total), "percent_verified": pct(verified, total),
+        "percent_finished": pct(finished, total), "percent_essential_completed": pct(essential_done, total),
+        "percent_verified": pct(verified, total),
         "drives_run": len(drive_ids), "interested": interested, "shortlisted": statuses.get("shortlisted", 0),
         "selected": selected, "percent_shortlisted": pct(statuses.get("shortlisted", 0), interested),
     }

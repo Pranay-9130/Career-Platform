@@ -43,12 +43,37 @@ function DriveCard({ drive, busy, onInterest, onWithdraw }) {
 
       {drive.reasons?.length > 0 && (
         <div className={`mt-4 rounded-lg p-3 text-sm ${drive.result === 'ineligible' ? 'bg-red-50 text-red-900' : 'bg-amber-50 text-amber-900'}`}>
-          <p className="font-medium">{drive.result === 'ineligible' ? 'Why you are not eligible' : 'What is missing'}</p>
+          <p className="font-medium">{drive.result === 'ineligible' ? 'Why you are not eligible' : 'What is needed for this drive'}</p>
           <ul className="mt-1 list-disc pl-5">{drive.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
           {drive.result === 'needs_review' && (
-            <p className="mt-2">
-              <Link to="/placement-profile" className="font-medium underline">Update your placement profile</Link>. Your placement team verifies the details.
-            </p>
+            <div className="mt-2 space-y-1.5">
+              {drive.missing_fields?.length > 0 ? (
+                <>
+                  <p className="text-xs font-medium">Complete only these missing details:</p>
+                  <div className="flex flex-wrap gap-2">
+                    {drive.missing_fields.map((item) => {
+                      const target = item.essential
+                        ? '/placement-profile'
+                        : `/placement-profile?mode=advanced&step=${item.step}`;
+                      return (
+                        <Link
+                          key={item.field}
+                          to={target}
+                          className="rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                        >
+                          Add {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <p>
+                  Your details are saved and waiting for your placement team to verify them.
+                  {' '}<Link to="/placement-profile" className="font-medium underline">Review your profile</Link>.
+                </p>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -171,7 +196,17 @@ export default function CampusPlacementsPage() {
                       {t.description && <p className="text-sm text-slate-700">{t.description}</p>}
                       {t.instructions && <p className="text-xs text-slate-600">Instructions: {t.instructions}</p>}
                       <div className="flex flex-wrap items-center gap-2">
-                        {!p && (
+                        {!p && t.essential_profile_complete === false ? (
+                          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                            <span>
+                              Complete your Essential Placement Profile to participate
+                              {t.missing_essential?.length ? ` (missing: ${t.missing_essential.map((m) => m.label).join(', ')})` : ''}.
+                            </span>
+                            <Link to="/placement-profile" className="font-semibold text-amber-950 underline">
+                              Complete Essential Profile
+                            </Link>
+                          </div>
+                        ) : !p && (
                           <Button size="sm" isLoading={busy === `mock-${t.id}`} onClick={async () => {
                             setBusy(`mock-${t.id}`); setMessage({ type: '', text: '' });
                             try {

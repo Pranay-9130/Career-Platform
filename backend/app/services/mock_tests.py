@@ -18,7 +18,7 @@ from app.models.mock_test import MockTest, MockTestAudit, MockTestParticipant
 from app.models.placement_profile import PlacementProfile
 from app.models.user import User, UserRole
 from app.services.campus_drives import export_cell, notify_once
-from app.services.placement_profile import reviewer_scope
+from app.services.placement_profile import essential_progress, is_essential_complete, reviewer_scope
 from app.services.spreadsheet_import import spreadsheet_csv
 
 
@@ -452,6 +452,17 @@ async def export_results(db: AsyncSession, user: User, test_id: UUID) -> str:
 
 # ------------------------------------------------------------------ student
 
+def _profile_ready_for_mock_test(user: User, profile: Optional[PlacementProfile]) -> tuple[bool, list]:
+    """Students only need Essential Profile completion (not all 8 sections) to join mock tests.
+
+    Existing records that already finished the full wizard (`completed_at`) remain eligible.
+    """
+    if profile is not None and profile.completed_at is not None:
+        return True, []
+    ess = essential_progress(user, profile)
+    return ess["complete"], ess["missing"]
+
+
 async def _student_in_audience(db: AsyncSession, test_row: MockTest, user_id: UUID, profile: Optional[PlacementProfile], roster: Optional[StudentRoster]) -> bool:
     aud = test_row.audience or {}
     kind = aud.get("kind") or ("eligible" if test_row.drive_id else "all")
@@ -495,6 +506,8 @@ async def my_tests(db: AsyncSession, user: User, drive_id: Optional[UUID] = None
         return []
     profile = (await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == user.id))).scalar_one_or_none()
     roster = (await db.execute(select(StudentRoster).where(StudentRoster.claimed_user_id == user.id))).scalar_one_or_none()
+    profile_ready, missing_essential = _profile_ready_for_mock_test(user, profile)
+    now = utcnow()
     stmt = select(MockTest).where(
         MockTest.institution_id == membership.institution_id,
         MockTest.status == "published",
@@ -543,6 +556,13 @@ async def my_tests(db: AsyncSession, user: User, drive_id: Optional[UUID] = None
             "pass_score": t.pass_score,
             "accept_deadline": _aware(t.accept_deadline),
             "withdraw_deadline": _aware(t.withdraw_deadline),
+            "essential_profile_complete": profile_ready,
+            "missing_essential": missing_essential,
+            "can_accept": bool(
+                profile_ready
+                and (p is None or p.status == "withdrawn")
+                and (_aware(t.accept_deadline) is None or _aware(t.accept_deadline) > now)
+            ),
             "participant": p_out,
         })
     return out
@@ -561,6 +581,13 @@ async def accept_test(db: AsyncSession, user: User, test_id: UUID) -> dict:
     roster = (await db.execute(select(StudentRoster).where(StudentRoster.claimed_user_id == user.id))).scalar_one_or_none()
     if not await _student_in_audience(db, t, user.id, profile, roster):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Mock test not found.")
+    profile_ready, missing_essential = _profile_ready_for_mock_test(user, profile)
+    if not profile_ready:
+        labels = ", ".join(item["label"] for item in missing_essential)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Complete your Essential Placement Profile before joining this mock test. Missing: {labels}.",
+        )
     now = utcnow()
     dl = _aware(t.accept_deadline)
     if dl is not None and dl <= now:
