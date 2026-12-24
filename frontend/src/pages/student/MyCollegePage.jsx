@@ -528,7 +528,7 @@ export default function MyCollegePage() {
                     {!profileState.complete && (
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200/80 pt-3">
                         <p className="text-xs text-emerald-800">
-                          Optional: continue completing your Advanced Placement Profile ({profileState.placement_percent ?? 0}% complete).
+                          Next: complete your Advanced Placement Profile ({profileState.placement_percent ?? 0}% complete), required for campus drive shortlisting.
                         </p>
                         <Link
                           to="/placement-profile?mode=advanced"
@@ -582,10 +582,10 @@ export default function MyCollegePage() {
                         </div>
                         <p className="text-xs text-slate-600">
                           {fullDone
-                            ? 'Your full placement profile is complete.'
+                            ? 'Your full placement profile is complete and ready for campus drive shortlisting.'
                             : essDone
-                              ? 'Your Essential Profile is done. You can join mock tests and optionally finish the Advanced Profile.'
-                              : 'Complete your placement profile so your college placement team can verify your academic details.'}
+                              ? 'Your Essential Profile is sufficient for college linking and mock tests. Complete the Advanced Profile (all 8 sections) to unlock campus drive shortlisting.'
+                              : 'Complete your Essential Profile for college linking and mock tests, then finish the Advanced Profile (all 8 sections) for campus drive shortlisting.'}
                         </p>
                       </div>
                       <Link

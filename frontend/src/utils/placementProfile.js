@@ -295,7 +295,9 @@ export function profileStatusView(state) {
   } else if (essentialComplete) {
     action = 'Complete Advanced Profile';
     to = firstMissing?.step ? `/placement-profile?mode=advanced&step=${firstMissing.step}` : '/placement-profile?mode=advanced';
-    next = firstMissing ? `Optional next: ${firstMissing.label}` : 'Continue your advanced sections anytime.';
+    next = firstMissing
+      ? `Required for campus drive shortlisting · Next: ${firstMissing.label}`
+      : 'Complete all 8 sections to unlock campus drive shortlisting.';
     percent = overallPercent;
     progressLabel = 'Full profile progress';
   }

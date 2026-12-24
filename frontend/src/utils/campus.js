@@ -233,6 +233,9 @@ export function interestState(drive) {
   if (drive.can_apply) return { label: '', action: 'interest' };
   if (drive.status !== 'published') return { label: 'Closed', action: null };
   if (drive.registration_open_at && campusTime(drive.registration_open_at) > Date.now()) return { label: `Registration opens ${formatDate(drive.registration_open_at)}`, action: null };
+  if (drive.advanced_profile_complete === false && (campusTime(drive.deadline) ?? Infinity) > Date.now()) {
+    return { label: 'Advanced profile required', action: null };
+  }
   if (drive.result === 'eligible') return { label: 'Deadline passed', action: null };
   return { label: '', action: null };
 }

@@ -66,6 +66,7 @@ test('isPlacementStaff needs an approved faculty link or admin', () => {
 });
 
 test('interestState follows the server flags', () => {
+  assert.equal(interestState({ status: 'published', result: 'eligible', can_apply: false, advanced_profile_complete: false }).label, 'Advanced profile required');
   assert.equal(interestState({ can_apply: true, status: 'published' }).action, 'interest');
   assert.equal(interestState({ application: 'interested' }).action, 'withdraw');
   assert.equal(interestState({ application: 'shortlisted' }).label, 'Shortlisted');

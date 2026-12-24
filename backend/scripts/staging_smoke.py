@@ -127,6 +127,11 @@ async def main():
         check(await faculty.post(f"/campus/drives/{drive['id']}/publish"))
         check(await faculty.put(f"/placement-preparation/practice/faculty/drives/{drive['id']}",
             json={"checklist": ["Review Python fundamentals", "Complete one timed practice"]}))
+        before = check(await student.get("/campus/my/drives"))
+        assert any(row["id"] == drive["id"] and not row["can_apply"] for row in before["drives"])
+        assert (await student.post(f"/campus/my/drives/{drive['id']}/interest")).status_code == 409
+        check(await student.put("/placement-profile/me/steps/8", json={"values": {
+            "placement_status": "looking", "preferences": {"roles": ["Software engineer"]}}}))
         mine = check(await student.get("/campus/my/drives"))
         assert any(row["id"] == drive["id"] and row["can_apply"] for row in mine["drives"])
         assert (await outsider.post(f"/campus/my/drives/{drive['id']}/interest")).status_code == 404

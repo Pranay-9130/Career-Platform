@@ -789,6 +789,13 @@ async def shortlist(db: AsyncSession, user: User, drive_id, user_ids: list) -> d
             skipped.append({"user_id": app.user_id, "name": member[0].full_name,
                             "reasons": [f"Status is {app.status.replace('_', ' ')}"]})
             continue
+        if member[1] is None or member[1].completed_at is None:
+            skipped.append({
+                "user_id": app.user_id,
+                "name": member[0].full_name,
+                "reasons": ["Advanced Placement Profile (all 8 sections) must be completed before shortlisting."],
+            })
+            continue
         outcome = evaluate(criteria, profile_values(member[1]))
         await _store_result(db, drive, app.user_id, outcome, now)
         _flag(app, outcome)
@@ -1094,13 +1101,18 @@ async def directory(
 
 # ------------------------------------------------------------------ students
 
-def _can_apply(drive: CampusDrive, result: str, app: Optional[PlacementApplication]) -> bool:
+def _can_apply(
+    drive: CampusDrive,
+    result: str,
+    app: Optional[PlacementApplication],
+    advanced_complete: bool = True,
+) -> bool:
     deadline = _aware(drive.deadline)
     reg_open = _aware(drive.registration_open_at)
     now = utcnow()
     open_now = drive.status == "published" and (deadline is None or deadline > now) and (reg_open is None or reg_open <= now)
     taken = app is not None and app.status in ("interested", "shortlisted", "not_shortlisted")
-    return open_now and result == ELIGIBLE and not taken
+    return open_now and result == ELIGIBLE and not taken and advanced_complete
 
 
 async def my_drives(db: AsyncSession, user: User, dashboard: bool = False) -> dict:
@@ -1130,6 +1142,7 @@ async def my_drives(db: AsyncSession, user: User, dashboard: bool = False) -> di
         await db.execute(select(Resume.id).where(Resume.user_id == user.id).limit(1))
     ).scalar_one_or_none() is not None
     values = profile_values(profile)
+    advanced_complete = bool(profile is not None and profile.completed_at is not None)
     drives = (
         await db.execute(
             select(CampusDrive)
@@ -1175,8 +1188,9 @@ async def my_drives(db: AsyncSession, user: User, dashboard: bool = False) -> di
             "result": outcome["result"], "reasons": outcome["reasons"],
             "missing_fields": req_gaps["missing_fields"],
             "unverified_fields": req_gaps["unverified_fields"],
+            "advanced_profile_complete": advanced_complete,
             "application": app.status if app else None, "outcome": app.outcome if app else None,
-            "can_apply": _can_apply(drive, outcome["result"], app),
+            "can_apply": _can_apply(drive, outcome["result"], app, advanced_complete=advanced_complete),
             **({"rounds": [{key: round_data[key] for key in ("name", "kind", "venue_or_link", "start_at", "scheduled_at", "date")
                            if isinstance(round_data.get(key), str)} for round_data in (drive.rounds or []) if isinstance(round_data, dict)]
                           if app and app.status == "shortlisted" else [], "registration_open_at": _aware(drive.registration_open_at),
@@ -1220,6 +1234,11 @@ async def express_interest(db: AsyncSession, user: User, drive_id, custom_answer
     profile = (
         await db.execute(select(PlacementProfile).where(PlacementProfile.user_id == user.id))
     ).scalar_one_or_none()
+    if profile is None or profile.completed_at is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Complete your Advanced Placement Profile (all 8 sections) before applying for campus drive shortlisting.",
+        )
     outcome = evaluate(await _current_criteria(db, drive), profile_values(profile))
     stored = (await db.execute(select(EligibilityResult).where(
         EligibilityResult.drive_id == drive.id, EligibilityResult.user_id == user.id,

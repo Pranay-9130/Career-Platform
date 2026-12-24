@@ -125,6 +125,8 @@ test('PlacementProfilePage removes horizontal step scroll and exposes all requir
   assert.match(page, /Submit Essential Profile/);
   assert.match(page, /Complete Advanced Profile/);
   assert.match(page, /TWELFTH_ROUTES/);
+  assert.match(page, /Sufficient for college linking/i);
+  assert.match(page, /Required for campus drive shortlisting/i);
 });
 
 test('CampusPlacementsPage links directly to missing drive fields and mock test essential requirement', () => {
@@ -132,6 +134,8 @@ test('CampusPlacementsPage links directly to missing drive fields and mock test 
   assert.match(page, /Complete only these missing details/);
   assert.match(page, /essential_profile_complete === false/);
   assert.match(page, /Complete Essential Profile/);
+  assert.match(page, /advanced_profile_complete === false/);
+  assert.match(page, /shortlisted for campus drives/i);
 });
 
 test('PlacementStudentsPage displays membership, essential, advanced and verification columns', () => {
