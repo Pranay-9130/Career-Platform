@@ -43,6 +43,15 @@ test('stepPayload trims text and turns empty text into null', () => {
   });
 });
 
+test('resume details survive the experience step and older profiles stay editable', () => {
+  assert.deepEqual(formFromValues({}).resume_details, {});
+  const details = { projects: ['Weather dashboard'], certifications: ['Cloud Fundamentals'] };
+  const form = formFromValues({ resume_details: details, has_experience: false });
+  assert.deepEqual(stepPayload(6, form), { has_experience: false, resume_details: details });
+  form.resume_details.projects.push('New project');
+  assert.deepEqual(details.projects, ['Weather dashboard']);
+});
+
 test('validateStep mirrors the backend rules', () => {
   assert.equal(validateStep(1, { full_name: ' ' }).full_name, 'Enter your full name.');
   assert.ok(validateStep(1, { full_name: 'Ravi', phone: 'call me' }).phone);

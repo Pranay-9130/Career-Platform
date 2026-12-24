@@ -7,7 +7,7 @@ export const STEP_FIELDS = {
     'diploma_score', 'diploma_scale'],
   4: ['active_backlogs', 'historical_backlogs', 'education_gap_months'],
   5: ['skills'],
-  6: ['has_experience'],
+  6: ['has_experience', 'resume_details'],
   7: ['github_url', 'linkedin_url', 'portfolio_url'],
   8: ['placement_status', 'preferences'],
 };
@@ -69,6 +69,8 @@ export function formFromValues(values = {}) {
           job_types: Array.isArray(prefs.job_types) ? [...prefs.job_types] : [],
           open_to_relocate: typeof prefs.open_to_relocate === 'boolean' ? prefs.open_to_relocate : null,
         };
+      } else if (field === 'resume_details') {
+        form.resume_details = Object.fromEntries(Object.entries(values.resume_details || {}).map(([key, items]) => [key, [...items]]));
       } else if (field === 'has_experience') {
         form.has_experience = typeof values.has_experience === 'boolean' ? values.has_experience : null;
       } else form[field] = text(values[field]);
@@ -90,7 +92,7 @@ export function stepPayload(step, form) {
   for (const field of STEP_FIELDS[step] || []) {
     const value = form[field];
     if (NUMBER_FIELDS.includes(field)) out[field] = toNumberOrNull(value);
-    else if (field === 'skills' || field === 'preferences' || field === 'has_experience') out[field] = value;
+    else if (field === 'skills' || field === 'preferences' || field === 'has_experience' || field === 'resume_details') out[field] = value;
     else out[field] = String(value ?? '').trim() || null;
   }
   return out;

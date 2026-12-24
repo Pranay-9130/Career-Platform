@@ -8,6 +8,7 @@ import Input from '@/components/common/Input';
 import Select from '@/components/common/Select';
 import Textarea from '@/components/common/Textarea';
 import { placementProfileService } from '@/services/placementProfileService';
+import ResumeProfileImport, { ResumeDetailFields } from '@/components/placement/ResumeProfileImport';
 import { apiError } from '@/utils/institutions';
 import {
   BRANCH_OPTIONS,
@@ -221,6 +222,7 @@ function StepBody({ step, form, setForm, errors, data }) {
               <p>Add internships and jobs in the <Link className="font-medium text-brand-primary underline" to="/resume-builder">resume builder</Link>. They show here automatically.</p>
             )}
           </div>
+          <ResumeDetailFields value={form.resume_details} onChange={(value) => setValue('resume_details', value)} />
         </div>
       );
     case 7:
@@ -229,6 +231,8 @@ function StepBody({ step, form, setForm, errors, data }) {
           <div className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
             {data.resume?.has_resume ? (
               <><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Resume ready: {data.resume.title}</>
+            ) : data.resume_imported_at ? (
+              <><CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Resume details imported and reviewed.</>
             ) : (
               <>No resume yet. <Link className="font-medium text-brand-primary underline" to="/resume-builder">Build one</Link></>
             )}
@@ -530,6 +534,16 @@ export default function PlacementProfilePage() {
         </Alert>
       )}
 
+      <ResumeProfileImport data={data} initialResumeId={new URLSearchParams(location.search).get('resumeId')}
+        disabled={Boolean(busy)} onImported={(next) => {
+          const before = formFromValues(data.values);
+          const updated = formFromValues(next.values);
+          for (const key of Object.keys(form)) {
+            if (JSON.stringify(form[key]) !== JSON.stringify(before[key])) updated[key] = form[key];
+          }
+          setData(next); setForm(updated); setErrors({});
+        }} />
+
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist" aria-label="Placement profile mode">
         <button
           type="button"
@@ -576,7 +590,7 @@ export default function PlacementProfilePage() {
       )}
 
       {mode === 'essential' ? (
-        <form className={panel} noValidate onSubmit={(event) => { event.preventDefault(); saveEssential('submit'); }}>
+        <form id="placement-form" className={panel} noValidate onSubmit={(event) => { event.preventDefault(); saveEssential('submit'); }}>
           <div className="mb-5 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">Essential Placement Profile</h2>
@@ -760,7 +774,7 @@ export default function PlacementProfilePage() {
             </ol>
           </nav>
 
-          <form className={panel} noValidate onSubmit={(event) => { event.preventDefault(); save('next'); }}>
+          <form id="placement-form" className={panel} noValidate onSubmit={(event) => { event.preventDefault(); save('next'); }}>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-slate-900">Step {step} of {TOTAL_STEPS}: {stepName}</h2>
               {data.completed_at && <Badge variant="approved" size="sm">Done once</Badge>}

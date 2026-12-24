@@ -231,6 +231,9 @@ export default function ResumeEditorPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" leftIcon={UserRound} disabled={Boolean(busy)} onClick={async () => {
+            if (await flushOrWarn()) navigate(`/placement-profile?resumeId=${resume.id}`);
+          }}>Use in Placement Profile</Button>
           <Button variant="outline" size="sm" leftIcon={UserRound} onClick={() => setImportOpen(true)}>
             Import
           </Button>

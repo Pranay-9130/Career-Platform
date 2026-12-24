@@ -119,6 +119,18 @@ export default function StudentReviewPage() {
         </ul>
       </section>
 
+      {Object.values(data.values.resume_details || {}).some((items) => items.length) && (
+        <section className={`${panel} p-5`} aria-labelledby="resume-details-heading">
+          <h2 id="resume-details-heading" className="font-semibold text-slate-900">Student-confirmed resume details</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {Object.entries(data.values.resume_details).filter(([, items]) => items.length).map(([key, items]) => (
+              <div key={key}><h3 className="text-sm font-semibold capitalize text-slate-700">{key}</h3>
+                <ul className="mt-1 list-disc space-y-1 break-words pl-5 text-sm text-slate-600">{items.map((item) => <li key={item}>{item}</li>)}</ul></div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {data.pending_changes.length > 0 && (
         <section className={`${panel} p-5`} aria-labelledby="changes-heading">
           <h2 id="changes-heading" className="mb-3 text-base font-semibold text-slate-900">Changes waiting</h2>

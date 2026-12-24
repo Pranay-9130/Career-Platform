@@ -12,6 +12,7 @@ import uuid
 from datetime import datetime, timezone
 
 import httpx
+from docx import Document
 from openpyxl import Workbook
 from sqlalchemy import select, func
 
@@ -130,6 +131,24 @@ async def main():
         assert any(row["id"] == drive["id"] and row["can_apply"] for row in mine["drives"])
         assert (await outsider.post(f"/campus/my/drives/{drive['id']}/interest")).status_code == 404
         check(await student.post(f"/campus/my/drives/{drive['id']}/interest"))
+        dashboard = check(await student.get("/campus/my/drives?dashboard=true"))
+        assert dashboard["linked"] and dashboard["announcements"]
+        assert any(row["id"] == drive["id"] and row["application"] == "interested" for row in dashboard["drives"])
+        document = Document()
+        for line in ("Location: Hyderabad", "Education", "B.Tech in Computer Science", "CGPA: 6.0/10",
+                     "Projects", "Synthetic staging project"):
+            document.add_paragraph(line)
+        buffer = io.BytesIO()
+        document.save(buffer)
+        preview = check(await student.post("/placement-profile/me/resume-preview/upload", files={
+            "file": ("synthetic.docx", buffer.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}))
+        assert "cgpa" not in preview["values"] and preview["values"]["resume_details"]["projects"] == ["Synthetic staging project"]
+        imported = check(await student.post("/placement-profile/me/resume-import", json={
+            "values": preview["values"], "preview_token": preview["preview_token"]}))
+        assert imported["values"]["cgpa"] == 8.4 and imported["verification"]["cgpa"] == "verified"
+        assert imported["resume_imported_at"] and imported["values"]["current_city"] == "Hyderabad"
+        saved_resume = check(await student.post("/resume-builder/resumes", json={"title": "Synthetic staging resume",
+            "projects": [{"name": "Saved resume browser project"}], "skills": ["Kotlin"]}), 201)
         prepared = check(await student.get("/placement-preparation/practice/drives"))
         assert any(row["id"] == drive["id"] and row["checklist"] for row in prepared)
         # Resume/ATS continues to work when Gemini is unavailable.
@@ -179,7 +198,7 @@ async def main():
         assert graded["passed"] == graded["total"] == 4
         fixture = os.environ.get("ASPIRE_STAGING_FIXTURE")
         if fixture:
-            Path(fixture).write_text(json.dumps({"emails": email, "college_id": college}), encoding="utf-8")
+            Path(fixture).write_text(json.dumps({"emails": email, "college_id": college, "resume_id": saved_resume["id"]}), encoding="utf-8")
         print("PostgreSQL staging verified: authenticated roles, college isolation, native Excel, concurrent claim, career attempt, immutable mock, interview consent, scoped analytics and actual coding runner.")
     finally:
         await asyncio.gather(*(client.aclose() for client in clients.values()))

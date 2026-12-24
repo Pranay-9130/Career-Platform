@@ -36,6 +36,28 @@ async def test_eligible_students_are_told_once(client, db_session, setup):
     assert len(await titles(db_session, setup["good"])) == 1
 
 
+async def test_dashboard_announcements_and_rounds_are_scoped(client, db_session, setup):
+    act_as(setup["teacher"])
+    drive = await new_drive(client, rounds=[{"name": "Technical interview", "kind": "technical", "start_at": "2030-01-01T10:00:00Z", "private_notes": "faculty only"}])
+    await client.post(f"/api/campus/drives/{drive['id']}/publish")
+    db_session.add(Notification(user_id=setup["low"].id, title="Private college update", message="Secret", link_url="/campus-placements"))
+    db_session.add(Notification(user_id=setup["good"].id, title="Unrelated update", message="Other", link_url="/jobs"))
+    await db_session.commit()
+    act_as(setup["good"])
+    response = await client.get("/api/campus/my/drives?dashboard=true")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["link_state"] == "approved" and data["drives"][0]["rounds"] == []
+    assert [notice["title"] for notice in data["announcements"]] == ["You are eligible for Graduate engineer at Acme"]
+    assert (await client.post(f"/api/campus/my/drives/{drive['id']}/interest")).status_code == 200
+    app = (await db_session.execute(select(PlacementApplication).where(PlacementApplication.user_id == setup["good"].id))).scalar_one()
+    app.status = "shortlisted"
+    await db_session.commit()
+    act_as(setup["good"])
+    data = (await client.get("/api/campus/my/drives?dashboard=true")).json()
+    assert data["drives"][0]["rounds"] == [{"name": "Technical interview", "kind": "technical", "start_at": "2030-01-01T10:00:00Z"}]
+
+
 @pytest.mark.asyncio
 async def test_draft_sends_nothing(client, db_session, setup):
     act_as(setup["teacher"])

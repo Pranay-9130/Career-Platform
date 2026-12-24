@@ -82,7 +82,7 @@ export const campusService = {
     return (await api.get('/campus/my/summary')).data;
   },
   async myDrives() {
-    return (await api.get('/campus/my/drives')).data;
+    return (await api.get('/campus/my/drives', { params: { dashboard: true } })).data;
   },
   async interest(id) {
     return (await api.post(`/campus/my/drives/${id}/interest`)).data;

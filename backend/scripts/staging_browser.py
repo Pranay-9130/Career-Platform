@@ -44,6 +44,19 @@ with sync_playwright() as pw:
     student.goto(URL + "/career-discovery")
     expect(student.get_by_text("Your career overview", exact=True)).to_be_visible(timeout=20000)
     assert student.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Mobile career layout overflow"
+    student.goto(URL + "/campus-placements")
+    expect(student.get_by_role("heading", name="Opportunities", exact=True)).to_be_visible(timeout=30000)
+    student.get_by_role("group", name="Filter campus opportunities").get_by_role("button", name="Applications").click()
+    expect(student.get_by_role("heading", name="Synthetic graduate internship")).to_be_visible()
+    expect(student.get_by_role("heading", name="College announcements")).to_be_visible()
+    assert student.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Mobile campus layout overflow"
+    student.goto(URL + f"/resume-builder/{fixture['resume_id']}")
+    student.get_by_role("button", name="Use in Placement Profile").click()
+    expect(student.get_by_role("heading", name="Review suggested details")).to_be_visible(timeout=30000)
+    expect(student.get_by_label("Projects", exact=True)).to_have_value("Saved resume browser project")
+    student.get_by_role("button", name="Confirm and add to profile").click()
+    expect(student.get_by_text("Resume details saved.", exact=False)).to_be_visible(timeout=20000)
+    assert student.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Mobile profile layout overflow"
 
     admin = browser.new_context(viewport={"width": 1280, "height": 800}).new_page()
     admin.on("pageerror", lambda error: errors.append(str(error)))
@@ -54,5 +67,5 @@ with sync_playwright() as pw:
     expect(admin.get_by_label("Isolated coding practice (runner required)")).to_be_checked(timeout=20000)
     expect(admin.get_by_label("Optional voice interview practice")).to_be_checked()
     assert not errors, errors
-    print("Staging browser verified mobile coding grading, local voice recording/playback, career overview and admin flags.")
+    print("Staging browser verified campus opportunities, resume import, coding grading, local voice recording/playback, career overview and admin flags.")
     browser.close()

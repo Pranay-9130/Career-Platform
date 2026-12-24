@@ -3,8 +3,10 @@ from datetime import datetime
 from typing import Any, List, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies.auth import get_current_active_user
@@ -13,7 +15,10 @@ from app.core.profile_links import clean_social_profile_url, normalize_profile_u
 from app.models.institution import Institution
 from app.models.placement_profile import VERIFIABLE_FIELDS, PlacementProfile
 from app.models.user import User
+from app.models.resume import Resume
 from app.services import placement_profile as placement
+from app.services import placement_resume
+from app.api.routes.resumes import extract_resume_file_text, ai_rate_limiter
 
 router = APIRouter(prefix="/placement-profile", tags=["Placement profile"])
 campus_router = APIRouter(prefix="/campus", tags=["Campus review"])
@@ -37,6 +42,12 @@ class StepInput(BaseModel):
 
     values: dict = Field(default_factory=dict)
     note: Optional[str] = Field(None, max_length=1000)
+
+
+class ResumeImportInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    values: dict = Field(default_factory=dict)
+    preview_token: str = Field(..., max_length=2000)
 
 
 class EssentialInput(BaseModel):
@@ -109,6 +120,7 @@ async def _profile_out(
         "wizard_step": profile.wizard_step,
         "completed_at": profile.completed_at,
         "resume": placement.resume_summary(resume),
+        "resume_imported_at": profile.resume_imported_at,
         "progress": progress,
         "essential": essential,
         **status_info,
@@ -129,6 +141,45 @@ async def my_placement_profile(user: User = Depends(get_current_active_user), db
 @router.get("/me/state")
 async def my_profile_state(user: User = Depends(get_current_active_user), db: AsyncSession = Depends(get_db)):
     return await placement.profile_state(db, user)
+
+
+async def _resume_preview(db, user, suggestions):
+    profile = await placement.get_or_create(db, user)
+    existing, _ = await placement_resume.existing_values(db, user, profile)
+    values = placement_resume.available_suggestions(suggestions, existing, profile.verification or {})
+    if "cgpa" in values and "cgpa_scale" not in values and not existing.get("cgpa_scale"):
+        values["cgpa_scale"] = ""
+    await db.commit()
+    return {"values": values, "retained": sorted(set(suggestions) - set(values)),
+            "preview_token": placement_resume.preview_token(user) if suggestions else None}
+
+
+@router.post("/me/resume-preview/upload", dependencies=[Depends(ai_rate_limiter)])
+async def preview_uploaded_resume(file: UploadFile = File(...), user: User = Depends(get_current_active_user),
+                                  db: AsyncSession = Depends(get_db)):
+    extracted = await extract_resume_file_text(file, user)
+    suggestions = await run_in_threadpool(placement_resume.extract_text_suggestions, extracted.extracted_text)
+    return await _resume_preview(db, user, suggestions)
+
+
+@router.post("/me/resume-preview/saved/{resume_id}")
+async def preview_saved_resume(resume_id: UUID, user: User = Depends(get_current_active_user),
+                               db: AsyncSession = Depends(get_db)):
+    resume = (await db.execute(select(Resume).where(Resume.id == resume_id, Resume.user_id == user.id))).scalar_one_or_none()
+    if resume is None:
+        raise HTTPException(404, "Resume not found.")
+    return await _resume_preview(db, user, placement_resume.extract_saved_suggestions(resume))
+
+
+@router.post("/me/resume-import")
+async def import_reviewed_resume(body: ResumeImportInput, user: User = Depends(get_current_active_user),
+                                 db: AsyncSession = Depends(get_db)):
+    placement_resume.check_preview(body.preview_token, user)
+    profile, imported = await placement_resume.apply_reviewed(db, user, body.values)
+    from app.api.routes.users import invalidate_dashboard_summary_cache
+
+    invalidate_dashboard_summary_cache(user.id)
+    return {**await _profile_out(db, user, profile), "imported_fields": imported}
 
 
 @router.put("/me/essential")

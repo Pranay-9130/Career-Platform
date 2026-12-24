@@ -12,6 +12,20 @@ export const placementProfileService = {
     return response.data;
   },
 
+  async previewUpload(file) {
+    const body = new FormData();
+    body.append('file', file);
+    return (await api.post('/placement-profile/me/resume-preview/upload', body)).data;
+  },
+
+  async previewSaved(id) {
+    return (await api.post(`/placement-profile/me/resume-preview/saved/${id}`)).data;
+  },
+
+  async importResume(values, previewToken) {
+    return (await api.post('/placement-profile/me/resume-import', { values, preview_token: previewToken })).data;
+  },
+
   async saveEssential(values, { submit = false, note = null } = {}) {
     const response = await api.put('/placement-profile/me/essential', {
       values,
